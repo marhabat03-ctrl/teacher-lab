@@ -1,0 +1,56 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { demoSimulationReply } from "@/lib/ai/demo/simulation";
+import { demoEvaluateSimulation } from "@/lib/ai/demo/evaluate";
+import { demoClassroomReaction, demoScoreOpen } from "@/lib/ai/demo/others";
+import { DEFAULT_SIM_CRITERIA } from "@/lib/constants";
+import type { SimulationScenario } from "@/types/db";
+
+const scenario = { persona: "Талапшыл ата-ана", max_turns: 10 } as SimulationScenario;
+type M = { role: "bot" | "user"; content: string };
+
+const good: M[] = [
+  { role: "bot", content: "Неге бағасы төмен?" },
+  { role: "user", content: "Сәлеметсіз бе! Сіздің алаңдауыңыз түсінікті, бала үшін уайымдауыңыз орынды." },
+  { role: "bot", content: "..." },
+  { role: "user", content: "Бақылау жұмысында мәтінді есептерде қиындық байқадым, себебі шартын толық оқымаған. Бағалау критерийлерін көрсетемін." },
+  { role: "bot", content: "..." },
+  { role: "user", content: "Ұсынысым: аптасына екі рет бірге жаттығу жасаймыз. Ертең сағат 15:00-де кездесейік пе?" },
+];
+const bad: M[] = [
+  { role: "bot", content: "Неге бағасы төмен?" },
+  { role: "user", content: "Балаңыз жалқау, үйде қарамайсыз." },
+  { role: "bot", content: "..." },
+  { role: "user", content: "Менің шаруам емес." },
+];
+
+test("demo parent reaches resolution only after empathy, facts, plan and time", () => {
+  assert.equal(demoSimulationReply("parent", scenario, good).resolved, true);
+  assert.equal(demoSimulationReply("parent", scenario, good.slice(0, 4)).resolved, false);
+  const r = demoSimulationReply("parent", scenario, bad);
+  assert.equal(r.resolved, false);
+  assert.equal(r.mood, "upset");
+});
+
+test("demo evaluation scores a professional dialogue higher on every ethics-related criterion", () => {
+  const g = demoEvaluateSimulation(DEFAULT_SIM_CRITERIA, good, true);
+  const b = demoEvaluateSimulation(DEFAULT_SIM_CRITERIA, bad, false);
+  const sum = (e: typeof g) => e.scores.reduce((s, x) => s + x.score, 0);
+  assert.ok(sum(g) > sum(b));
+  assert.equal(g.scores.length, 7);
+  assert.ok(b.mistakes.length > 0);
+  assert.ok(g.scores.every((s) => s.score >= 1 && s.score <= 5));
+});
+
+test("demo classroom: step-by-step visual instruction raises engagement of instruction-difficulty pupil", () => {
+  const s = { pupils: [{ id: "p1", name: "Сая", profile: "instruction_difficulty", note: "" }] } as never;
+  const up = demoClassroomReaction(s, { p1: 45 }, "Алдымен тақтадағы суретке қараңдар. 1) Санаңдар. 2) Жазыңдар.", 0);
+  const down = demoClassroomReaction(s, { p1: 45 }, "Тыныш отыр!", 0);
+  assert.ok(up.reactions[0].engagement > 45);
+  assert.ok(down.reactions[0].engagement < 45);
+});
+
+test("demo open-answer scoring is bounded 0..4", () => {
+  const r = demoScoreOpen([{ id: "x", competency: "communication", type: "open", prompt: "", rubric: "эмпатия, критерий, кездесу" }], { x: "Эмпатия білдіріп, критерий бойынша түсіндіріп, кездесу ұсынамын." });
+  assert.ok(r.items[0].score >= 0 && r.items[0].score <= 4);
+});

@@ -1,0 +1,46 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+
+const PUBLIC = ["/", "/login", "/register"];
+
+/**
+ * Refreshes the Supabase session cookie (when configured) and redirects signed-out
+ * visitors away from private pages. Real authorization happens server-side in every
+ * page, server action and API route (lib/auth/guards.ts).
+ */
+export async function middleware(req: NextRequest) {
+  let res = NextResponse.next({ request: req });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let signedIn = false;
+
+  if (url && anon && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const supabase = createServerClient(url, anon, {
+      cookies: {
+        getAll: () => req.cookies.getAll(),
+        setAll: (list) => {
+          list.forEach(({ name, value }) => req.cookies.set(name, value));
+          res = NextResponse.next({ request: req });
+          list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
+        },
+      },
+    });
+    const { data } = await supabase.auth.getUser();
+    signedIn = !!data.user;
+  } else {
+    signedIn = !!req.cookies.get("tl_session")?.value;
+  }
+
+  const path = req.nextUrl.pathname;
+  const isPublic = PUBLIC.includes(path);
+  if (!signedIn && !isPublic && !path.startsWith("/api/")) {
+    const login = new URL("/login", req.url);
+    login.searchParams.set("next", path);
+    return NextResponse.redirect(login);
+  }
+  return res;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|icon.svg|favicon.ico|.*\\.(?:png|jpg|svg|webp)$).*)"],
+};

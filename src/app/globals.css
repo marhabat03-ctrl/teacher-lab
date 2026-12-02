@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root { color-scheme: light; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3, h4 { @apply text-ink tracking-tight; }
+  ::selection { background: #e2cfa8; color: #13261f; }
+  :focus-visible { outline: 2px solid #b99a60; outline-offset: 2px; border-radius: 6px; }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+}
+
+@layer components {
+  .ornament-bg {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23B99A60' stroke-opacity='0.16' stroke-width='1.2'%3E%3Cpath d='M32 6 L58 32 L32 58 L6 32 Z'/%3E%3Cpath d='M32 18 C26 18 24 24 28 26 C31 27 32 24 32 22 M32 18 C38 18 40 24 36 26 C33 27 32 24 32 22'/%3E%3Cpath d='M32 46 C26 46 24 40 28 38 C31 37 32 40 32 42 M32 46 C38 46 40 40 36 38 C33 37 32 40 32 42'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 64px 64px;
+  }
+  .prose-tl { @apply text-[15px] leading-7 text-ink; }
+  .prose-tl h2 { @apply mt-8 mb-3 text-xl font-semibold; }
+  .prose-tl h3 { @apply mt-6 mb-2 text-lg font-semibold; }
+  .prose-tl p { @apply my-3; }
+  .prose-tl ul { @apply my-3 list-disc space-y-1.5 pl-5 marker:text-gold; }
+  .prose-tl ol { @apply my-3 list-decimal space-y-1.5 pl-5 marker:text-gold-600 marker:font-semibold; }
+  .prose-tl blockquote { @apply my-5 border-l-[3px] border-gold bg-gold-50 px-5 py-3 italic text-ink rounded-r-xl; }
+  .prose-tl strong { @apply font-semibold text-forest; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #c4d3c8 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
