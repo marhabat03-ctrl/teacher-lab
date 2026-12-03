@@ -37,7 +37,7 @@ function ObjectListField({ f, initial }: { f: Extract<FieldDef, { type: "objectL
       {items.map((it, i) => {
         const title = String(it[f.fields[0].name] ?? it[f.fields[1]?.name] ?? "").slice(0, 80) || `${f.itemLabel} ${i + 1}`;
         return (
-          <div key={i} className="rounded-xl border border-[#dbe5ef] bg-canvas/40">
+          <div key={i} className="rounded-xl border border-[#e6e0d2] bg-canvas/40">
             <div className="flex items-center gap-2 px-3 py-2">
               <button type="button" onClick={() => setOpen(open === i ? null : i)} className="flex-1 truncate text-left text-[13px] font-semibold"><span className="mr-2 text-gold-600">{i + 1}.</span>{title}</button>
               <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="rounded p-1 text-ink-muted hover:bg-white disabled:opacity-30" aria-label="Жоғары"><ChevronUp className="h-4 w-4" /></button>
@@ -45,7 +45,7 @@ function ObjectListField({ f, initial }: { f: Extract<FieldDef, { type: "objectL
               <button type="button" onClick={() => setItems((l) => l.filter((_, j) => j !== i))} className="rounded p-1 text-[#9b3b2f] hover:bg-white" aria-label="Жою"><Trash2 className="h-4 w-4" /></button>
             </div>
             {open === i && (
-              <div className="grid gap-3 border-t border-[#dbe5ef] bg-white p-3 sm:grid-cols-2">
+              <div className="grid gap-3 border-t border-[#e6e0d2] bg-white p-3 sm:grid-cols-2">
                 {f.fields.map((sf) => (
                   <Field key={sf.name} label={sf.label} className={sf.type === "textarea" || sf.type === "lines" ? "sm:col-span-2" : ""}>
                     {sf.type === "select" ? (
@@ -80,7 +80,7 @@ function MarkdownField({ f, initial }: { f: { name: string; rows?: number; maxLe
         <button type="button" onClick={() => setPreview(true)} className={cn("rounded-lg px-3 py-1 text-[12px] font-semibold", preview ? "bg-forest text-white" : "bg-surface")}>Алдын ала қарау</button>
       </div>
       <Textarea name={f.name} rows={f.rows ?? 12} value={value} onChange={(e) => setValue(e.target.value)} maxLength={f.maxLength} className={cn("font-mono text-[13px]", preview && "hidden")} />
-      {preview && <div className="min-h-[200px] rounded-xl border border-[#dbe5ef] bg-white p-5"><Markdown source={value || "_Мазмұн бос_"} /></div>}
+      {preview && <div className="min-h-[200px] rounded-xl border border-[#e6e0d2] bg-white p-5"><Markdown source={value || "_Мазмұн бос_"} /></div>}
     </div>
   );
 }
@@ -112,7 +112,7 @@ export function EntityForm({ entity, id, initial, options, status }: { entity: s
               ) : f.type === "select" ? (
                 <SelectField f={f} value={v === null || v === undefined ? "" : String(v)} options={f.options ?? options[f.optionsFrom ?? ""] ?? []} />
               ) : f.type === "multiselect" ? (
-                <div className="grid max-h-56 gap-1.5 overflow-y-auto rounded-xl border border-[#dbe5ef] bg-white p-3 scrollbar-thin sm:grid-cols-2">
+                <div className="grid max-h-56 gap-1.5 overflow-y-auto rounded-xl border border-[#e6e0d2] bg-white p-3 scrollbar-thin sm:grid-cols-2">
                   {(options[f.optionsFrom] ?? []).length === 0 && <p className="text-[12.5px] text-ink-muted">Таңдауға элемент жоқ.</p>}
                   {(options[f.optionsFrom] ?? []).map((o) => (
                     <label key={o.value} className="flex items-start gap-2 text-[13px]"><input type="checkbox" name={f.name} value={o.value} defaultChecked={Array.isArray(v) && v.includes(o.value)} className="mt-0.5 accent-[#244538]" />{o.label}</label>
@@ -125,7 +125,7 @@ export function EntityForm({ entity, id, initial, options, status }: { entity: s
           );
         })}
       </div>
-      <div className="flex flex-wrap items-end gap-3 border-t border-[#e4ecf4] pt-5">
+      <div className="flex flex-wrap items-end gap-3 border-t border-[#efeadf] pt-5">
         {def.hasStatus && (
           <Field label="Күйі" htmlFor="status" className="w-48">
             <Select id="status" name="status" defaultValue={status ?? "draft"}>

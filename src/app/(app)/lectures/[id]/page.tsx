@@ -71,7 +71,7 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
                 </div>
               )}
               {lecture.video_url && !video && (
-                <a href={lecture.video_url} target="_blank" rel="noopener noreferrer" className="mt-7 flex items-center gap-2 rounded-xl border border-[#dbe5ef] p-4 text-[14px] font-semibold text-forest hover:border-sage"><Video className="h-4 w-4" /> Бейнелекцияны ашу</a>
+                <a href={lecture.video_url} target="_blank" rel="noopener noreferrer" className="mt-7 flex items-center gap-2 rounded-xl border border-[#e6e0d2] p-4 text-[14px] font-semibold text-forest hover:border-sage"><Video className="h-4 w-4" /> Бейнелекцияны ашу</a>
               )}
               {attachments.filter(isVideoFile).map((a) => (
                 <video key={a.id} controls preload="metadata" className="mt-7 w-full rounded-2xl" src={fileUrl(a.file_path, a.file_name)} />
@@ -109,7 +109,7 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
               <CardHeader><CardTitle>Материалдар</CardTitle></CardHeader>
               <CardBody className="space-y-2">
                 {attachments.filter((a) => !isVideoFile(a)).map((a) => (
-                  <a key={a.id} href={fileUrl(a.file_path, a.file_name)} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-xl border border-[#e4ecf4] p-3 transition hover:border-sage">
+                  <a key={a.id} href={fileUrl(a.file_path, a.file_name)} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-xl border border-[#efeadf] p-3 transition hover:border-sage">
                     <FileText className="h-5 w-5 shrink-0 text-[#9b3b2f]" />
                     <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold">{a.file_name}</span><span className="text-[11.5px] text-ink-muted">{formatSize(a.size_bytes)}</span></span>
                     <Download className="h-4 w-4 text-ink-muted" />
@@ -123,7 +123,7 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
               <CardHeader><CardTitle className="flex items-center gap-2"><Puzzle className="h-4 w-4 text-gold" /> Байланысты тапсырмалар</CardTitle></CardHeader>
               <CardBody className="space-y-2">
                 {assignments.map((a) => (
-                  <Link key={a.id} href={`/gamification/${a.id}`} className="block rounded-xl border border-[#e4ecf4] p-3 transition hover:border-sage">
+                  <Link key={a.id} href={`/gamification/${a.id}`} className="block rounded-xl border border-[#efeadf] p-3 transition hover:border-sage">
                     <p className="text-[13px] font-semibold">{a.title}</p>
                     <p className="text-[11.5px] text-ink-muted">{ACTIVITY_LABELS[a.activity_type]} · +{a.xp_reward} XP</p>
                   </Link>
@@ -136,7 +136,7 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
               <CardHeader><CardTitle className="flex items-center gap-2"><ClipboardList className="h-4 w-4 text-gold" /> Педагогикалық жағдаяттар</CardTitle></CardHeader>
               <CardBody className="space-y-2">
                 {cases.map((c) => (
-                  <Link key={c.id} href={`/case-studies/${c.id}`} className="block rounded-xl border border-[#e4ecf4] p-3 text-[13px] font-semibold transition hover:border-sage">{c.title}</Link>
+                  <Link key={c.id} href={`/case-studies/${c.id}`} className="block rounded-xl border border-[#efeadf] p-3 text-[13px] font-semibold transition hover:border-sage">{c.title}</Link>
                 ))}
               </CardBody>
             </Card>
@@ -146,7 +146,7 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
               <CardHeader><CardTitle className="flex items-center gap-2"><Gem className="h-4 w-4 text-gold" /> Ұлттық мұра</CardTitle></CardHeader>
               <CardBody className="space-y-2">
                 {linkedHeritage.map((h) => (
-                  <Link key={h.id} href={`/heritage#${h.id}`} className="block rounded-xl border border-[#e4ecf4] p-3 text-[13px] font-semibold transition hover:border-sage">{h.title}</Link>
+                  <Link key={h.id} href={`/heritage#${h.id}`} className="block rounded-xl border border-[#efeadf] p-3 text-[13px] font-semibold transition hover:border-sage">{h.title}</Link>
                 ))}
               </CardBody>
             </Card>

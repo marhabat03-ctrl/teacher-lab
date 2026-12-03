@@ -36,7 +36,7 @@ export default async function ClassroomPage() {
               {sessions.length === 0 ? <p className="text-[13px] text-ink-muted">Әлі сабақ өткізген жоқсыз.</p> : (
                 <ul className="space-y-2">
                   {sessions.map((s) => (
-                    <li key={s.id}><Link href={`/virtual-classroom/${s.id}`} className="block rounded-xl border border-[#e4ecf4] p-3 hover:border-sage">
+                    <li key={s.id}><Link href={`/virtual-classroom/${s.id}`} className="block rounded-xl border border-[#efeadf] p-3 hover:border-sage">
                       <p className="line-clamp-1 text-[13px] font-semibold">{s.topic}</p>
                       <div className="mt-1 flex justify-between text-[11.5px] text-ink-muted"><span>{formatDate(s.started_at)}</span>{s.feedback ? <b className="text-forest">{s.feedback.score}/100</b> : <Badge tone="gold">Жалғасуда</Badge>}</div>
                     </Link></li>

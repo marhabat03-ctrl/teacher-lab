@@ -97,7 +97,7 @@ export function QuestionEditor({ assignmentId, initial }: { assignmentId: string
       {items.map((q, i) => {
         const h = HELP[q.type];
         return (
-          <div key={i} className="rounded-xl border border-[#dbe5ef]">
+          <div key={i} className="rounded-xl border border-[#e6e0d2]">
             <div className="flex items-center gap-2 px-4 py-2.5">
               <button type="button" onClick={() => setOpen(open === i ? null : i)} className="flex-1 truncate text-left text-[13.5px] font-semibold">
                 <span className="mr-2 text-gold-600">{i + 1}.</span>{q.prompt || "Жаңа сұрақ"} <span className="ml-2 text-[11.5px] font-medium text-ink-muted">{QUESTION_TYPE_LABELS[q.type]}</span>
@@ -107,7 +107,7 @@ export function QuestionEditor({ assignmentId, initial }: { assignmentId: string
               <button type="button" onClick={() => setItems((l) => l.filter((_, j) => j !== i))} className="rounded p-1 text-[#9b3b2f] hover:bg-canvas" aria-label="Жою"><Trash2 className="h-4 w-4" /></button>
             </div>
             {open === i && (
-              <div className="grid gap-3 border-t border-[#e4ecf4] bg-canvas/30 p-4 sm:grid-cols-2">
+              <div className="grid gap-3 border-t border-[#efeadf] bg-canvas/30 p-4 sm:grid-cols-2">
                 <Field label="Сұрақ мәтіні" className="sm:col-span-2"><Textarea rows={2} value={q.prompt} onChange={(e) => up(i, "prompt", e.target.value)} /></Field>
                 {GAME_OPTIONS[q.type] && (
                   <Field label="Ойын режимі" className="sm:col-span-2">

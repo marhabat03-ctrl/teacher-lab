@@ -28,9 +28,9 @@ export default async function HeritagePage({ searchParams }: { searchParams: Pro
         actions={isStaff(user) ? <LinkButton href="/admin/content/heritage" variant="outline"><Settings2 className="h-4 w-4" /> Материалдарды басқару</LinkButton> : undefined} />
       <OrnamentBand className="mb-6 opacity-60" />
       <div className="mb-6 flex flex-wrap gap-2">
-        <Link href="/heritage" className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !category ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>Барлығы</Link>
+        <Link href="/heritage" className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !category ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>Барлығы</Link>
         {HERITAGE_CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => (
-          <Link key={c} href={`/heritage?category=${encodeURIComponent(c)}`} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", category === c ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>{c}</Link>
+          <Link key={c} href={`/heritage?category=${encodeURIComponent(c)}`} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", category === c ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>{c}</Link>
         ))}
       </div>
       {list.length === 0 ? <EmptyState icon={Gem} title="Материалдар әлі жоқ" /> : (
@@ -51,7 +51,7 @@ export default async function HeritagePage({ searchParams }: { searchParams: Pro
                   {linked.length > 0 && (
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       <span className="text-[12px] font-semibold text-ink-muted">Байланысты лекциялар:</span>
-                      {linked.map((l) => <Link key={l.id} href={`/lectures/${l.id}`} className="inline-flex items-center gap-1 rounded-full border border-[#dbe5ef] px-2.5 py-0.5 text-[12px] font-semibold text-forest hover:border-sage"><BookOpen className="h-3 w-3" />{l.title}</Link>)}
+                      {linked.map((l) => <Link key={l.id} href={`/lectures/${l.id}`} className="inline-flex items-center gap-1 rounded-full border border-[#e6e0d2] px-2.5 py-0.5 text-[12px] font-semibold text-forest hover:border-sage"><BookOpen className="h-3 w-3" />{l.title}</Link>)}
                     </div>
                   )}
                 </CardBody>

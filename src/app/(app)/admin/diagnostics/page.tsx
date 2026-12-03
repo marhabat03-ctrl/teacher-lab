@@ -44,7 +44,7 @@ export default async function AdminDiagnostics({ searchParams }: { searchParams:
         <CardBody>
           {paired.length === 0 ? <p className="text-[13px] text-ink-muted">Екі кезеңнен өткен студенттер әлі жоқ.</p> : (
             <table className="w-full text-[13px]"><thead className="text-left text-[11.5px] uppercase text-ink-muted"><tr><th className="py-2">Студент</th><th>Топ</th><th>Бастапқы</th><th>Соңғы</th><th>Өзгеріс</th></tr></thead>
-              <tbody className="divide-y divide-[#e9eff6]">{paired.map((r) => { const d = (r.final ?? 0) - (r.initial ?? 0); return <tr key={r.id}><td className="py-2 font-semibold">{r.name}</td><td>{r.group}</td><td>{r.initial}%</td><td>{r.final}%</td><td className={d >= 0 ? "font-bold text-forest" : "font-bold text-[#9b3b2f]"}>{d >= 0 ? "+" : ""}{d}</td></tr>; })}</tbody></table>
+              <tbody className="divide-y divide-[#f1ede4]">{paired.map((r) => { const d = (r.final ?? 0) - (r.initial ?? 0); return <tr key={r.id}><td className="py-2 font-semibold">{r.name}</td><td>{r.group}</td><td>{r.initial}%</td><td>{r.final}%</td><td className={d >= 0 ? "font-bold text-forest" : "font-bold text-[#9b3b2f]"}>{d >= 0 ? "+" : ""}{d}</td></tr>; })}</tbody></table>
           )}
           <Notice tone="info" className="mt-4">{DISCLAIMER_AI_SCORES} Топтық салыстыру тек осы платформадағы бірдей құрылымды тапсырмаларға негізделген.</Notice>
         </CardBody>

@@ -6,16 +6,16 @@ import {
 } from "recharts";
 
 const AXIS = { fontSize: 12, fill: "#7D817A" };
-const tooltipStyle = { borderRadius: 12, border: "1px solid #dbe5ef", fontSize: 12.5, boxShadow: "0 8px 24px rgba(38,52,45,0.08)" };
+const tooltipStyle = { borderRadius: 12, border: "1px solid #e6e0d2", fontSize: 12.5, boxShadow: "0 8px 24px rgba(38,52,45,0.08)" };
 
 export function WeeklyActivityChart({ data }: { data: { day: string; xp: number; actions: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="#e4ecf4" />
+        <CartesianGrid vertical={false} stroke="#efeadf" />
         <XAxis dataKey="day" tick={AXIS} axisLine={false} tickLine={false} />
         <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} />
-        <Tooltip cursor={{ fill: "#EEF4FA" }} contentStyle={tooltipStyle} formatter={(v: number, n: string) => [v, n === "xp" ? "XP" : "Әрекет"]} />
+        <Tooltip cursor={{ fill: "#F5F1E8" }} contentStyle={tooltipStyle} formatter={(v: number, n: string) => [v, n === "xp" ? "XP" : "Әрекет"]} />
         <Bar dataKey="xp" fill="#244538" radius={[6, 6, 0, 0]} maxBarSize={34} />
       </BarChart>
     </ResponsiveContainer>
@@ -32,7 +32,7 @@ export function XpTrendChart({ data }: { data: { date: string; xp: number }[] })
             <stop offset="100%" stopColor="#B99A60" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid vertical={false} stroke="#e4ecf4" />
+        <CartesianGrid vertical={false} stroke="#efeadf" />
         <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
         <YAxis tick={AXIS} axisLine={false} tickLine={false} />
         <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [`${v} XP`, "Жинақталған"]} />
@@ -46,7 +46,7 @@ export function CompetencyRadar({ data, series }: { data: Record<string, string 
   return (
     <ResponsiveContainer width="100%" height={320}>
       <RadarChart data={data} outerRadius="72%">
-        <PolarGrid stroke="#dbe5ef" />
+        <PolarGrid stroke="#e6e0d2" />
         <PolarAngleAxis dataKey="label" tick={{ fontSize: 11.5, fill: "#26342D" }} />
         <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#7D817A" }} axisLine={false} />
         {series.map((s) => (
@@ -63,10 +63,10 @@ export function GroupBarChart({ data, bars }: { data: Record<string, string | nu
   return (
     <ResponsiveContainer width="100%" height={280}>
       <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="#e4ecf4" />
+        <CartesianGrid vertical={false} stroke="#efeadf" />
         <XAxis dataKey="label" tick={AXIS} axisLine={false} tickLine={false} interval={0} />
         <YAxis tick={AXIS} axisLine={false} tickLine={false} domain={[0, 100]} />
-        <Tooltip cursor={{ fill: "#EEF4FA" }} contentStyle={tooltipStyle} />
+        <Tooltip cursor={{ fill: "#F5F1E8" }} contentStyle={tooltipStyle} />
         {bars.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
         {bars.map((b) => <Bar key={b.key} dataKey={b.key} name={b.label} fill={b.color} radius={[6, 6, 0, 0]} maxBarSize={28} />)}
       </BarChart>

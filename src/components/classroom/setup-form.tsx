@@ -20,7 +20,7 @@ export function ClassroomSetup({ scenarios, methods }: { scenarios: Scn[]; metho
       {state.error && <Notice tone="error">{state.error}</Notice>}
       <ol className="flex flex-wrap gap-2 text-[12.5px] font-semibold">
         {["Тақырып", "Мақсаттар", "Әдістер"].map((l, i) => (
-          <li key={l}><button type="button" onClick={() => setStep(i + 1)} className={cn("rounded-full px-3 py-1", step === i + 1 ? "bg-forest text-white" : "bg-white text-ink-muted border border-[#dbe5ef]")}>{i + 1}. {l}</button></li>
+          <li key={l}><button type="button" onClick={() => setStep(i + 1)} className={cn("rounded-full px-3 py-1", step === i + 1 ? "bg-forest text-white" : "bg-white text-ink-muted border border-[#e6e0d2]")}>{i + 1}. {l}</button></li>
         ))}
       </ol>
       <div className={cn("space-y-4", step !== 1 && "hidden")}>
@@ -34,7 +34,7 @@ export function ClassroomSetup({ scenarios, methods }: { scenarios: Scn[]; metho
             <p className="text-[13.5px] text-ink-muted">{s.description}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {s.pupils.map((p) => (
-                <div key={p.id} className="rounded-xl border border-[#e4ecf4] bg-canvas/50 p-3">
+                <div key={p.id} className="rounded-xl border border-[#efeadf] bg-canvas/50 p-3">
                   <p className="text-[13.5px] font-semibold">{p.name}</p>
                   <p className="text-[12px] text-gold-700">{CLASSROOM_PROFILE_LABELS[p.profile]}</p>
                   <p className="mt-0.5 text-[12px] text-ink-muted">{p.note}</p>
@@ -54,7 +54,7 @@ export function ClassroomSetup({ scenarios, methods }: { scenarios: Scn[]; metho
         <legend className="mb-2 text-[13px] font-semibold">Оқыту әдістері (кемінде біреуі)</legend>
         <div className="grid gap-2 sm:grid-cols-3">
           {methods.map((m) => (
-            <label key={m} className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#dbe5ef] bg-white px-3 py-2.5 text-[13px] has-[:checked]:border-forest has-[:checked]:bg-forest-50">
+            <label key={m} className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#e6e0d2] bg-white px-3 py-2.5 text-[13px] has-[:checked]:border-forest has-[:checked]:bg-forest-50">
               <input type="checkbox" name="methods" value={m} className="accent-[#244538]" /> {m}
             </label>
           ))}

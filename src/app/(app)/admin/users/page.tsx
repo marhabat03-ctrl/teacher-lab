@@ -23,7 +23,7 @@ export default async function UsersPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-[13px]">
             <thead className="bg-canvas/70 text-[11.5px] uppercase tracking-wider text-ink-muted"><tr><th className="py-3 pl-5">Пайдаланушы</th><th>Топ</th><th>Тіркелген</th><th>Рөл</th></tr></thead>
-            <tbody className="divide-y divide-[#e9eff6]">
+            <tbody className="divide-y divide-[#f1ede4]">
               {profiles.map((p, i) => (
                 <tr key={p.id}>
                   <td className="py-2.5 pl-5"><div className="flex items-center gap-2.5"><Avatar name={p.full_name} color={p.avatar_color} size={30} /><div><p className="font-semibold">{p.full_name}</p><p className="text-[12px] text-ink-muted">{p.email}</p></div></div></td>

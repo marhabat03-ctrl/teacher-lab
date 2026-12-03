@@ -52,9 +52,9 @@ export default async function GamificationPage({ searchParams }: { searchParams:
       {tab === "tasks" && (
         <>
           <div className="mb-5 flex flex-wrap gap-2">
-            <Link href="/gamification?tab=tasks" className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !type ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>Барлығы</Link>
+            <Link href="/gamification?tab=tasks" className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !type ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>Барлығы</Link>
             {types.map((t) => (
-              <Link key={t} href={`/gamification?tab=tasks&type=${t}`} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", type === t ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>{ACTIVITY_LABELS[t]}</Link>
+              <Link key={t} href={`/gamification?tab=tasks&type=${t}`} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", type === t ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>{ACTIVITY_LABELS[t]}</Link>
             ))}
           </div>
           {filtered.length === 0 ? (
@@ -112,7 +112,7 @@ async function Leaderboard({ userId, groupId, scope }: { userId: string; groupId
       </CardHeader>
       <CardBody>
         {rows.length === 0 ? <p className="py-8 text-center text-sm text-ink-muted">Рейтингте әзірге ешкім жоқ.</p> : (
-          <ol className="divide-y divide-[#e9eff6]">
+          <ol className="divide-y divide-[#f1ede4]">
             {rows.map(({ p, xp }, i) => {
               const Icon = icons[i];
               return (
@@ -145,7 +145,7 @@ async function Levels({ userId }: { userId: string }) {
             const reached = info.xp >= l.min_xp;
             const current = l.level === info.current.level;
             return (
-              <div key={l.level} className={cn("flex items-center gap-4 rounded-xl border p-4", current ? "border-gold bg-gold-50/60" : "border-[#e4ecf4]", !reached && "opacity-60")}>
+              <div key={l.level} className={cn("flex items-center gap-4 rounded-xl border p-4", current ? "border-gold bg-gold-50/60" : "border-[#efeadf]", !reached && "opacity-60")}>
                 <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[15px] font-bold", reached ? "bg-forest text-white" : "bg-surface text-ink-muted")}>{l.level}</span>
                 <div className="flex-1">
                   <p className="text-[14px] font-semibold">{l.title}</p>

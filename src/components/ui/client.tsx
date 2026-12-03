@@ -52,7 +52,7 @@ export function QueryTabs({ tabs, param = "tab", className }: { tabs: { value: s
             scroll={false}
             className={cn(
               "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition",
-              isActive ? "bg-forest text-white" : "bg-white text-ink-muted hover:text-ink border border-[#dbe5ef]",
+              isActive ? "bg-forest text-white" : "bg-white text-ink-muted hover:text-ink border border-[#e6e0d2]",
             )}
           >
             {t.label}

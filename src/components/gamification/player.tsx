@@ -165,7 +165,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
 
   return (
     <div className="space-y-5">
-      <div className="sticky top-14 z-20 flex items-center gap-4 rounded-2xl border border-[#dbe5ef] bg-white/95 px-5 py-3 shadow-card backdrop-blur lg:top-3">
+      <div className="sticky top-14 z-20 flex items-center gap-4 rounded-2xl border border-[#e6e0d2] bg-white/95 px-5 py-3 shadow-card backdrop-blur lg:top-3">
         <div className="flex-1">
           <p className="mb-1.5 text-[12px] font-semibold text-ink-muted">Жауап берілді: {answered}/{questions.length}</p>
           <Progress value={(answered / Math.max(1, questions.length)) * 100} className="h-1.5" />

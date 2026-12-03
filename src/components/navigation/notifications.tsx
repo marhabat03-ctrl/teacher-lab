@@ -24,13 +24,13 @@ export function NotificationBell({ items }: { items: NotificationView[] }) {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="relative rounded-xl border border-[#dbe5ef] bg-white p-2.5 text-ink transition hover:border-sage" aria-label={`Хабарламалар${unread ? `, оқылмаған: ${unread}` : ""}`} aria-expanded={open}>
+      <button onClick={() => setOpen((o) => !o)} className="relative rounded-xl border border-[#e6e0d2] bg-white p-2.5 text-ink transition hover:border-sage" aria-label={`Хабарламалар${unread ? `, оқылмаған: ${unread}` : ""}`} aria-expanded={open}>
         <Bell className="h-[18px] w-[18px]" />
         {unread > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold px-1 text-[10.5px] font-bold text-white">{unread}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[340px] max-w-[calc(100vw-2rem)] animate-fade-up rounded-2xl border border-[#dbe5ef] bg-white shadow-lift">
-          <div className="flex items-center justify-between border-b border-[#e4ecf4] px-4 py-3">
+        <div className="absolute right-0 z-40 mt-2 w-[340px] max-w-[calc(100vw-2rem)] animate-fade-up rounded-2xl border border-[#e6e0d2] bg-white shadow-lift">
+          <div className="flex items-center justify-between border-b border-[#efeadf] px-4 py-3">
             <p className="text-sm font-semibold">Хабарламалар</p>
             {unread > 0 && (
               <button disabled={pending} onClick={() => start(() => markAllNotificationsRead())} className="inline-flex items-center gap-1 text-[12px] font-semibold text-forest hover:underline disabled:opacity-50">

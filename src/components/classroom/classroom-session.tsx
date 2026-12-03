@@ -63,7 +63,7 @@ export function ClassroomSession(props: { sessionId: string; pupils: ClassroomPu
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex h-[calc(100vh-190px)] min-h-[540px] flex-col overflow-hidden rounded-2xl border border-[#e3ddcf] bg-white shadow-card">
-        <div className="flex items-center justify-between border-b border-[#e4ecf4] px-5 py-3">
+        <div className="flex items-center justify-between border-b border-[#efeadf] px-5 py-3">
           <p className="text-[14px] font-semibold">Сынып · {turns}/{props.maxTurns} нұсқаулық</p>
           <span className="text-[12.5px] text-ink-muted">Орташа белсенділік: <b className="text-forest">{avg}%</b></span>
         </div>
@@ -84,11 +84,11 @@ export function ClassroomSession(props: { sessionId: string; pupils: ClassroomPu
           {busy && <p className="flex items-center gap-2 text-[13px] text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" /> Оқушылар әрекет етіп жатыр...</p>}
           <div ref={endRef} />
         </div>
-        <div className="space-y-2 border-t border-[#e4ecf4] p-3 sm:p-4">
+        <div className="space-y-2 border-t border-[#efeadf] p-3 sm:p-4">
           {notice && <Notice tone="warning">{notice}</Notice>}
           {error && <Notice tone="error">{error}</Notice>}
           <div className="scrollbar-thin flex gap-1.5 overflow-x-auto pb-1">
-            {QUICK.map((q) => <button key={q} type="button" onClick={() => setText(q)} className="shrink-0 rounded-full border border-[#dbe5ef] px-3 py-1 text-[12px] text-ink-muted hover:border-gold hover:text-ink">{q}</button>)}
+            {QUICK.map((q) => <button key={q} type="button" onClick={() => setText(q)} className="shrink-0 rounded-full border border-[#e6e0d2] px-3 py-1 text-[12px] text-ink-muted hover:border-gold hover:text-ink">{q}</button>)}
           </div>
           <form onSubmit={send} className="flex items-end gap-2">
             <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} maxLength={1500}

@@ -57,11 +57,11 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
         <button className="rounded-xl bg-forest px-5 text-sm font-semibold text-white hover:bg-forest-600">Іздеу</button>
       </form>
       <div className="mb-6 flex flex-wrap gap-2">
-        <Link href={params({ category: undefined })} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !category ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>Барлық санат</Link>
+        <Link href={params({ category: undefined })} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !category ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>Барлық санат</Link>
         {RESOURCE_CATEGORIES.map((c) => (
-          <Link key={c} href={params({ category: c })} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", category === c ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>{c}</Link>
+          <Link key={c} href={params({ category: c })} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", category === c ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>{c}</Link>
         ))}
-        <Link href={params({ fav: fav ? undefined : "1" })} className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12.5px] font-semibold", fav ? "border-[#c9867b] bg-[#fbf0ee] text-[#9b3b2f]" : "border-[#dbe5ef] bg-white text-ink-muted")}><Heart className="h-3.5 w-3.5" /> Таңдаулылар ({favIds.size})</Link>
+        <Link href={params({ fav: fav ? undefined : "1" })} className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12.5px] font-semibold", fav ? "border-[#c9867b] bg-[#fbf0ee] text-[#9b3b2f]" : "border-[#e6e0d2] bg-white text-ink-muted")}><Heart className="h-3.5 w-3.5" /> Таңдаулылар ({favIds.size})</Link>
       </div>
 
       {preview && (
@@ -96,7 +96,7 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
                 <h3 className="mt-3 text-[15px] font-semibold leading-snug">{r.title}</h3>
                 <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-muted">{r.description}</p>
                 <div className="mt-3 flex flex-wrap gap-1">{r.tags.slice(0, 4).map((t) => <span key={t} className="rounded-md bg-canvas px-2 py-0.5 text-[11px] text-ink-muted">#{t}</span>)}</div>
-                <div className="mt-4 flex items-center justify-between border-t border-[#e9eff6] pt-3">
+                <div className="mt-4 flex items-center justify-between border-t border-[#f1ede4] pt-3">
                   <span className="text-[12px] text-ink-muted">{r.grade_level}</span>
                   <div className="flex gap-1.5">
                     <LinkButton href={params({ open: r.id })} size="sm" variant="outline"><Eye className="h-3.5 w-3.5" /> Қарау</LinkButton>

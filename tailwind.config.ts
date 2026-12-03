@@ -5,11 +5,11 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#EEF4FA",
+        canvas: "#F5F1E8",
         forest: { DEFAULT: "#244538", 50: "#EEF3F0", 100: "#DCE6E0", 600: "#2E5546", 700: "#244538", 800: "#1B342A", 900: "#13261F" },
         sage: { DEFAULT: "#617D68", 50: "#F0F4F1", 100: "#E1E9E3", 200: "#C4D3C8", 500: "#617D68", 600: "#506A57" },
         gold: { DEFAULT: "#B99A60", 50: "#F8F3EA", 100: "#F0E6D2", 200: "#E2CFA8", 500: "#B99A60", 600: "#9D8150", 700: "#7E6740" },
-        surface: "#DDE7F1",
+        surface: "#E8E4D9",
         ink: { DEFAULT: "#26342D", muted: "#7D817A" },
       },
       fontFamily: {

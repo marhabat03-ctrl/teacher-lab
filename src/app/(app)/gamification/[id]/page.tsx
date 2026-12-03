@@ -53,7 +53,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
                         <Badge tone={a.passed ? "green" : "neutral"}>{a.passed ? "Өтті" : "Өтпеді"}</Badge>
                       </div>
                       <p className="mt-1 text-[11.5px] text-ink-muted">{formatDateTime(a.submitted_at)}{a.xp_awarded ? ` · +${a.xp_awarded} XP` : ""}</p>
-                      {a.teacher_feedback && <p className="mt-2 border-t border-[#dbe5ef] pt-2 text-[12.5px]"><span className="font-semibold text-forest">Оқытушы: </span>{a.teacher_feedback}</p>}
+                      {a.teacher_feedback && <p className="mt-2 border-t border-[#e6e0d2] pt-2 text-[12.5px]"><span className="font-semibold text-forest">Оқытушы: </span>{a.teacher_feedback}</p>}
                     </li>
                   ))}
                 </ul>

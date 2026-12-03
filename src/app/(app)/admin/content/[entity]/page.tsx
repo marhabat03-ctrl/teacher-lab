@@ -32,7 +32,7 @@ export default async function ContentList({ params, searchParams }: { params: Pr
       {archived && <Notice tone="warning" className="mb-4">Жазбаға байланысты студент нәтижелері бар болғандықтан, ол жойылмай мұрағатталды.</Notice>}
       <div className="mb-4 flex flex-wrap gap-2">
         {[undefined, "published", "draft", "archived"].map((s) => (
-          <Link key={s ?? "all"} href={s ? `${def.path}?status=${s}` : def.path} className={`rounded-full border px-3 py-1 text-[12.5px] font-semibold ${status === s ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted"}`}>{s ? STATUS_LABELS[s as ContentStatus] : "Барлығы"} ({(rows as unknown as Record<string, unknown>[]).filter((r) => !s || r.status === s).length})</Link>
+          <Link key={s ?? "all"} href={s ? `${def.path}?status=${s}` : def.path} className={`rounded-full border px-3 py-1 text-[12.5px] font-semibold ${status === s ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted"}`}>{s ? STATUS_LABELS[s as ContentStatus] : "Барлығы"} ({(rows as unknown as Record<string, unknown>[]).filter((r) => !s || r.status === s).length})</Link>
         ))}
       </div>
       {items.length === 0 ? <EmptyState icon={FileText} title="Жазбалар жоқ" description="Жаңа жазба құрып бастаңыз." /> : (
@@ -42,7 +42,7 @@ export default async function ContentList({ params, searchParams }: { params: Pr
               <thead className="bg-canvas/70 text-[12px] uppercase tracking-wider text-ink-muted">
                 <tr><th className="px-5 py-3 font-semibold">Атауы</th><th className="px-3 py-3 font-semibold">Күйі</th><th className="px-3 py-3 font-semibold">Автор</th><th className="px-3 py-3 font-semibold">Жаңартылды</th><th className="px-5 py-3" /></tr>
               </thead>
-              <tbody className="divide-y divide-[#e9eff6]">
+              <tbody className="divide-y divide-[#f1ede4]">
                 {items.map((r) => {
                   const owner = r[def.ownerField] as string | null;
                   const editable = canManage(user, owner);

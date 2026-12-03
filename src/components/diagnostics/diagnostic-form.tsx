@@ -22,7 +22,7 @@ export function DiagnosticForm({ id, items }: { id: string; items: DiagnosticIte
           ) : (
             <div className={item.type === "likert" ? "grid gap-2 sm:grid-cols-5" : "grid gap-2"}>
               {item.options?.map((o, oi) => (
-                <label key={oi} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#dbe5ef] px-3 py-2.5 text-[13.5px] transition has-[:checked]:border-forest has-[:checked]:bg-forest-50">
+                <label key={oi} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#e6e0d2] px-3 py-2.5 text-[13.5px] transition has-[:checked]:border-forest has-[:checked]:bg-forest-50">
                   <input type="radio" name={item.id} value={oi} required className="accent-[#244538]" /> {o}
                 </label>
               ))}

@@ -27,8 +27,8 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
       <PageHeader art="cases" eyebrow="Кейс-әдіс" title="Педагогикалық жағдаяттар" description="Бастауыш мектептегі шынайы жағдаяттарды талдап, кәсіби шешім ұсыныңыз. Жауабыңыз рубрика бойынша талданады, содан кейін ұсынылған шешіммен салыстыра аласыз."
         actions={isStaff(user) ? <LinkButton href="/admin/content/cases" variant="outline"><Settings2 className="h-4 w-4" /> Жағдаяттарды басқару</LinkButton> : undefined} />
       <div className="mb-6 flex flex-wrap gap-2">
-        <Link href="/case-studies" className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !category ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>Барлығы</Link>
-        {used.map((c) => <Link key={c} href={`/case-studies?category=${encodeURIComponent(c)}`} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", category === c ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>{c}</Link>)}
+        <Link href="/case-studies" className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !category ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>Барлығы</Link>
+        {used.map((c) => <Link key={c} href={`/case-studies?category=${encodeURIComponent(c)}`} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", category === c ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>{c}</Link>)}
       </div>
       {list.length === 0 ? <EmptyState icon={ClipboardList} title="Жағдаяттар табылмады" /> : (
         <div className="grid gap-4 md:grid-cols-2">

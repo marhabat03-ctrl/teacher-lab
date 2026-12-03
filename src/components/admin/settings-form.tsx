@@ -28,7 +28,7 @@ export function SettingsForm({ levels: l0, missions: m0 }: { levels: Level[]; mi
         <h2 className="mb-3 text-[16px] font-semibold">Деңгейлер</h2>
         <div className="space-y-2">
           {levels.map((l, i) => (
-            <div key={i} className="grid gap-2 rounded-xl border border-[#e4ecf4] p-3 sm:grid-cols-[1fr_120px_2fr_auto]">
+            <div key={i} className="grid gap-2 rounded-xl border border-[#efeadf] p-3 sm:grid-cols-[1fr_120px_2fr_auto]">
               <Input aria-label="Атауы" value={l.title} onChange={(e) => upL(i, "title", e.target.value)} />
               <Input aria-label="Ең аз XP" type="number" value={l.min_xp} onChange={(e) => upL(i, "min_xp", e.target.value)} />
               <Input aria-label="Сипаттамасы" value={l.description} onChange={(e) => upL(i, "description", e.target.value)} />
@@ -42,7 +42,7 @@ export function SettingsForm({ levels: l0, missions: m0 }: { levels: Level[]; mi
         <h2 className="mb-3 text-[16px] font-semibold">Апталық миссиялар</h2>
         <div className="space-y-2">
           {missions.map((m, i) => (
-            <div key={i} className="grid gap-2 rounded-xl border border-[#e4ecf4] p-3 sm:grid-cols-[1fr_2fr_180px_80px_80px_auto]">
+            <div key={i} className="grid gap-2 rounded-xl border border-[#efeadf] p-3 sm:grid-cols-[1fr_2fr_180px_80px_80px_auto]">
               <Input aria-label="Атауы" value={m.title} onChange={(e) => upM(i, "title", e.target.value)} />
               <Input aria-label="Сипаттамасы" value={m.description} onChange={(e) => upM(i, "description", e.target.value)} />
               <Select aria-label="Көрсеткіш" value={m.metric} onChange={(e) => upM(i, "metric", e.target.value)}>{METRICS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
