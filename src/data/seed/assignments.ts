@@ -24,10 +24,17 @@ export const A_IDS = {
   memory: sid("asg:game-memory"),
   sort: sid("asg:game-sort"),
   word: sid("asg:game-word"),
+  altybakan: sid("asg:game-altybakan"),
+  aksuiek: sid("asg:game-aksuiek"),
+  arqanStats: sid("asg:game-arqan-correlation"),
 };
 
 /** Interactive game assignments (added in content version 2). */
 export const GAME_ASSIGNMENT_IDS = ["arqan", "asyq", "memory", "sort", "word"] as const;
+/** Animated national games «Алтыбақан» and «Ақсүйек» (added in content version 3). */
+export const SCENE_GAME_ASSIGNMENT_IDS = ["altybakan", "aksuiek"] as const;
+/** «Арқан тартыс» on correlation and dependency modelling (added in content version 4). */
+export const STATS_GAME_ASSIGNMENT_IDS = ["arqanStats"] as const;
 
 const common = { status: "published" as const, pass_threshold: 0.6, time_limit_seconds: null };
 
@@ -321,6 +328,51 @@ export const assignments: A[] = [
       { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Сабақ соңында оқушының өз жұмысын саналы талдауы." }, answer: { blanks: [["РЕФЛЕКСИЯ"]] }, explanation: "Рефлексия.", points: 1 },
       { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Адамгершілік қасиеттерді мақсатты қалыптастыру үдерісі." }, answer: { blanks: [["ТӘРБИЕ"]] }, explanation: "Тәрбие.", points: 1 },
       { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Қазақ балаларының ептілік пен санауды дамытатын көне ойын құралы." }, answer: { blanks: [["АСЫҚ"]] }, explanation: "Асық ату — ұлттық ойын.", points: 1 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.altybakan, course_id: C.psychology, lecture_id: L.childAge, author_id: TEACHER_ID,
+    title: "Алтыбақан: оқыту мен тәрбие", activity_type: "quiz", difficulty: "easy", xp_reward: 70,
+    description: "Анимациялы ұлттық ойын: әр дұрыс жауап алтыбақанды биікке көтереді.",
+    instructions: "Әр сұраққа 25 секунд беріледі. Дұрыс жауап берген сайын алтыбақан биіктей түседі, қате жауап оны баяулатады. Алтыбақанды ең биікке жеткізіңіз!",
+    questions: [
+      { type: "single_choice", prompt: "Оқушының оқуға деген ішкі қызығушылығын арттыру — бұл ...", payload: { game: "altybakan", options: ["Жаттау", "Ішкі мотивация", "Сыртқы бақылау", "Жазалау"] }, answer: { correct: 1 }, explanation: "Ішкі мотивация — оқудың өзіне деген қызығушылық.", points: 1 },
+      { type: "single_choice", prompt: "Л.С. Выготскийдің «жақын даму аймағы» нені білдіреді?", payload: { game: "altybakan", options: ["Баланың физикалық өсуі", "Сыныптағы орын", "Үй тапсырмасының көлемі", "Бала ересектің көмегімен орындай алатын деңгей"] }, answer: { correct: 3 }, explanation: "Жақын даму аймағы — көмекпен қол жеткізілетін деңгей.", points: 1 },
+      { type: "single_choice", prompt: "Сабақта топтық жұмысты ұйымдастырудың басты мақсаты:", payload: { game: "altybakan", options: ["Ынтымақтастық пен бірлесіп оқу", "Мұғалімнің демалуы", "Бағаны көбейту", "Уақытты созу"] }, answer: { correct: 0 }, explanation: "Топтық жұмыс ынтымақтастыққа үйретеді.", points: 1 },
+      { type: "single_choice", prompt: "Ұлттық ойындарды сабақта қолданудың тәрбиелік мәні:", payload: { game: "altybakan", options: ["Сабақ уақытын толтыру", "Оқушыларды жарыстыру ғана", "Ұлттық құндылықтарды сіңіру", "Тек көңіл көтеру"] }, answer: { correct: 2 }, explanation: "Ұлттық ойын — ұлттық құндылықтарды тәрбиелеу құралы.", points: 1 },
+      { type: "single_choice", prompt: "«Алтыбақан» ойыны ауыл жастарының қандай қасиетін дамытқан?", payload: { game: "altybakan", options: ["Жалғыз ойнауды", "Бәсекелестікті ғана", "Қарым-қатынас пен өнерге баулу", "Тек күш-қуатты"] }, answer: { correct: 2 }, explanation: "Алтыбақан — ән, өлең, жастардың тілдесу алаңы.", points: 1 },
+      { type: "single_choice", prompt: "Оқушының жауабына берілетін нақты әрі жылы кері байланыс:", payload: { game: "altybakan", options: ["Сындарлы кері байланыс", "Сөгіс", "Үнсіздік", "Тек баға қою"] }, answer: { correct: 0 }, explanation: "Сындарлы кері байланыс оқушыны дамытады.", points: 1 },
+      { type: "single_choice", prompt: "Сабақ басында оқушыларды жұмысқа жұмылдыру кезеңі:", payload: { game: "altybakan", options: ["Рефлексия", "Үй тапсырмасы", "Қорытынды", "Ұйымдастыру кезеңі"] }, answer: { correct: 3 }, explanation: "Сабақ ұйымдастыру кезеңінен басталады.", points: 1 },
+      { type: "single_choice", prompt: "Бастауыш сынып оқушысының назары көбіне қандай болады?", payload: { game: "altybakan", options: ["Мүлде болмайды", "Тұрақсыз, еріксіз зейін басым", "Әрқашан тұрақты", "Тек ерікті"] }, answer: { correct: 1 }, explanation: "Кіші мектеп жасында еріксіз зейін басым.", points: 1 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.aksuiek, course_id: C.pedagogy, lecture_id: L.upbringingMethods, author_id: TEACHER2_ID,
+    title: "Ақсүйек: түнгі іздеу", activity_type: "quiz", difficulty: "medium", xp_reward: 70,
+    description: "Анимациялы ұлттық ойын: дұрыс жауаптар шамның жарығын жасырын ақсүйекке жақындатады.",
+    instructions: "Әр сұраққа 25 секунд беріледі. Дұрыс жауап шамды ақсүйекке жақындатады, қате жауап жолдан адастырады. Сұрақтардың көбіне дұрыс жауап беріп, ақсүйекті табыңыз!",
+    questions: [
+      { type: "single_choice", prompt: "Сабақтың мақсатын оқушыға түсінікті тілде жеткізу — бұл ...", payload: { game: "aksuiek", options: ["Сергіту сәті", "Оқу мақсатын айқындау", "Үй тапсырмасы", "Бағалау"] }, answer: { correct: 1 }, explanation: "Оқу мақсаты оқушыға түсінікті болуы керек.", points: 1 },
+      { type: "single_choice", prompt: "Ы. Алтынсарин балаларға арнап жазған кітабы:", payload: { game: "aksuiek", options: ["«Абай жолы»", "«Қан мен тер»", "«Көшпенділер»", "«Қазақ хрестоматиясы»"] }, answer: { correct: 3 }, explanation: "«Қазақ хрестоматиясы» — Ыбырайдың оқу кітабы.", points: 1 },
+      { type: "single_choice", prompt: "Оқушының жеке ерекшелігін ескеріп оқыту принципі:", payload: { game: "aksuiek", options: ["Жеке тұлғалық тәсіл", "Бірыңғай талап", "Жаппай оқыту", "Тек тест"] }, answer: { correct: 0 }, explanation: "Жеке тұлғалық тәсіл.", points: 1 },
+      { type: "single_choice", prompt: "«Ақсүйек» ойыны балаларда қандай қасиетті дамытады?", payload: { game: "aksuiek", options: ["Жалқаулықты", "Үнсіз отыруды", "Зейін, ептілік, командалық рух", "Тек жүгіруді"] }, answer: { correct: 2 }, explanation: "Ақсүйек — түнгі іздеу ойыны: зейін мен ұйымшылдық.", points: 1 },
+      { type: "single_choice", prompt: "Ата-анамен тиімді байланыс орнатудың алғышарты:", payload: { game: "aksuiek", options: ["Шағым айту", "Кездеспеу", "Сенім мен құрмет", "Тек ескерту"] }, answer: { correct: 2 }, explanation: "Сенім мен құрмет — серіктестіктің негізі.", points: 1 },
+      { type: "single_choice", prompt: "Инклюзивті білім берудің негізгі идеясы:", payload: { game: "aksuiek", options: ["Әр баланың сапалы білім алуға тең құқығы", "Балаларды бөліп оқыту", "Тек дарындыларды оқыту", "Бағдарламаны қысқарту"] }, answer: { correct: 0 }, explanation: "Инклюзия — барлығына тең мүмкіндік.", points: 1 },
+      { type: "single_choice", prompt: "Оқушы өз жұмысын критерий бойынша бағалауы:", payload: { game: "aksuiek", options: ["Сыртқы бағалау", "Жиынтық бағалау", "Емтихан", "Өзін-өзі бағалау"] }, answer: { correct: 3 }, explanation: "Өзін-өзі бағалау.", points: 1 },
+      { type: "single_choice", prompt: "Тәрбие әдісі ретінде «жеке үлгі» нені білдіреді?", payload: { game: "aksuiek", options: ["Ескерту", "Ересектің өнегелі мінез-құлқы", "Жазалау", "Бұйрық беру"] }, answer: { correct: 1 }, explanation: "Ұстаздың жеке үлгісі — ең әсерлі тәрбие әдісі.", points: 1 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.arqanStats, course_id: null, lecture_id: null, author_id: TEACHER_ID,
+    title: "Арқан тартыс: корреляция және тәуелділіктерді модельдеу", activity_type: "quiz", difficulty: "medium", xp_reward: 70,
+    description: "13.1 Пирсонның сызықтық корреляция коэффициенті. 13.2 Рангтік корреляция, реттік мәліметтер арасындағы байланыс. 13.3 Тәуелділіктерді модельдеу негіздері.",
+    instructions: "Әр сұраққа 25 секунд беріледі. Дұрыс жауап берсеңіз, команда арқанды өз жағына тартады. Сұрақтардың көбіне дұрыс жауап беріп, жеңіске жетіңіз!",
+    questions: [
+      { type: "single_choice", prompt: "Пирсонның сызықтық корреляция коэффициенті (r) қандай аралықта болады?", payload: { game: "arqan", options: ["0-ден 1-ге дейін", "–1-ден +1-ге дейін", "0-ден 100-ге дейін", "–∞-тен +∞-ке дейін"] }, answer: { correct: 1 }, explanation: "r әрқашан –1 мен +1 аралығында болады: –1 — толық кері, +1 — толық тура сызықтық байланыс, 0 — сызықтық байланыс жоқ.", points: 1 },
+      { type: "single_choice", prompt: "Екі айнымалы арасында r = –0,85 шықты. Бұл нені білдіреді?", payload: { game: "arqan", options: ["Әлсіз оң байланыс", "Байланыс мүлде жоқ", "Күшті кері (теріс) сызықтық байланыс", "Бір айнымалы екіншісінің себебі екені дәлелденді"] }, answer: { correct: 2 }, explanation: "|r| = 0,85 — күшті байланыс, ал минус таңбасы бір айнымалы өскенде екіншісі кемитінін көрсетеді. Корреляция себеп-салдарды дәлелдемейді.", points: 1 },
+      { type: "single_choice", prompt: "Реттік (рангтік) мәліметтер арасындағы байланысты бағалау үшін қай көрсеткіш қолданылады?", payload: { game: "arqan", options: ["Орташа арифметикалық", "Дисперсия", "Вариация коэффициенті", "Спирменнің рангтік корреляция коэффициенті"] }, answer: { correct: 3 }, explanation: "Реттік шкаладағы мәліметтер үшін Спирменнің (немесе Кендаллдың) рангтік корреляция коэффициенті қолданылады.", points: 1 },
+      { type: "single_choice", prompt: "Спирмен формуласындағы ρ = 1 – 6Σd² / (n(n² – 1)) d нені білдіреді?", payload: { game: "arqan", options: ["Әр объектінің екі айнымалы бойынша рангтерінің айырмасы", "Стандартты ауытқу", "Іріктеме көлемі", "Айнымалылардың орташа мәні"] }, answer: { correct: 0 }, explanation: "d — бір объектінің екі белгі бойынша алған рангтерінің айырмасы, n — объектілер саны.", points: 1 },
+      { type: "single_choice", prompt: "Сызықтық регрессия теңдеуіндегі y = a + bx b коэффициенті нені көрсетеді?", payload: { game: "arqan", options: ["x = 0 болғандағы y мәнін", "x бір бірлікке өзгергенде y-тің орташа өзгерісін", "Байланыстың тығыздығын (r)", "Модельдің қателігін"] }, answer: { correct: 1 }, explanation: "b — регрессия коэффициенті (түзудің көлбеуі): x бір бірлікке артқанда y орта есеппен b-ға өзгереді; a — бос мүше.", points: 1 },
     ],
   },
 ];

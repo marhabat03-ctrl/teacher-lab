@@ -3,7 +3,6 @@ import Link from "next/link";
 import { CheckCircle2, Crown, Medal, Puzzle, Settings2, Sparkles } from "lucide-react";
 import { PageHeader, EmptyState, Avatar, Progress } from "@/components/ui/misc";
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { QueryTabs } from "@/components/ui/client";
 import { MissionList } from "@/components/dashboard/widgets";
@@ -18,6 +17,14 @@ import type { ActivityType } from "@/types/db";
 
 export const metadata: Metadata = { title: "Ойын тапсырмалары" };
 
+/** Geometric card headers — rotating through the brand palette. */
+const THEMES = [
+  { bg: "bg-forest", stroke: "#B69A63", chip: "bg-ivory/15 text-ivory ring-1 ring-ivory/20" },
+  { bg: "bg-sage-100", stroke: "#203D32", chip: "bg-white/80 text-forest" },
+  { bg: "bg-gold-100", stroke: "#977D4C", chip: "bg-white/80 text-gold-700" },
+  { bg: "bg-forest-600", stroke: "#DCE5DC", chip: "bg-ivory/15 text-ivory ring-1 ring-ivory/20" },
+];
+
 export default async function GamificationPage({ searchParams }: { searchParams: Promise<{ tab?: string; type?: string; scope?: string }> }) {
   const user = await requireUser();
   await ensureSeeded();
@@ -27,7 +34,7 @@ export default async function GamificationPage({ searchParams }: { searchParams:
     db.select("assignment_attempts", { where: { user_id: user.id, status: "submitted" } }),
     db.select("assignment_questions", { where: { position: 1 } }),
   ]);
-  const GAME_LABELS: Record<string, string> = { arqan: "🪢 Арқан тартыс", asyq: "🦴 Асық ату", memory: "🃏 Жұп тап", categories: "🧺 Сұрыпта", word: "🔤 Сөз құрастыр" };
+  const GAME_LABELS: Record<string, string> = { arqan: "🪢 Арқан тартыс", asyq: "🦴 Асық ату", altybakan: "🌙 Алтыбақан", aksuiek: "✨ Ақсүйек", memory: "🃏 Жұп тап", categories: "🧺 Сұрыпта", word: "🔤 Сөз құрастыр" };
   const gameOf = (id: string) => {
     const q = gameQuestions.find((x) => x.assignment_id === id);
     const key = (q?.payload.game ?? q?.payload.mode) as string | undefined;
@@ -41,40 +48,54 @@ export default async function GamificationPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <PageHeader art="games"
+      <PageHeader art="games" variant="dark"
         eyebrow="Геймификация"
         title="Ойын тапсырмалары"
         description="Интерактивті тапсырмаларды орындап, XP жинаңыз, деңгейіңізді көтеріп, жетістіктерге қол жеткізіңіз."
-        actions={isStaff(user) ? <LinkButton href="/admin/content/assignments" variant="outline"><Settings2 className="h-4 w-4" /> Тапсырмаларды басқару</LinkButton> : undefined}
+        actions={isStaff(user) ? <LinkButton href="/admin/content/assignments" variant="ivory"><Settings2 className="h-4 w-4" /> Тапсырмаларды басқару</LinkButton> : undefined}
       />
       <QueryTabs className="mb-6" tabs={[{ value: "tasks", label: "Тапсырмалар", count: assignments.length }, { value: "leaderboard", label: "Рейтинг" }, { value: "levels", label: "Деңгейлер мен миссиялар" }]} />
 
       {tab === "tasks" && (
         <>
           <div className="mb-5 flex flex-wrap gap-2">
-            <Link href="/gamification?tab=tasks" className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !type ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>Барлығы</Link>
+            <Link href="/gamification?tab=tasks" className={cn("chip", !type ? "chip-active" : "chip-idle")}>Барлығы</Link>
             {types.map((t) => (
-              <Link key={t} href={`/gamification?tab=tasks&type=${t}`} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", type === t ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>{ACTIVITY_LABELS[t]}</Link>
+              <Link key={t} href={`/gamification?tab=tasks&type=${t}`} className={cn("chip", type === t ? "chip-active" : "chip-idle")}>{ACTIVITY_LABELS[t]}</Link>
             ))}
           </div>
           {filtered.length === 0 ? (
             <EmptyState icon={Puzzle} title="Тапсырмалар табылмады" description="Басқа сүзгіні таңдаңыз немесе кейінірек қайта кіріңіз." />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filtered.map((a) => (
-                <Link key={a.id} href={`/gamification/${a.id}`} className="group flex flex-col rounded-2xl border border-[#ebe6da] bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
-                  <div className="flex items-center justify-between">
-                    {gameOf(a.id) ? <Badge tone="gold">{gameOf(a.id)}</Badge> : <Badge tone="sage">{ACTIVITY_LABELS[a.activity_type as ActivityType]}</Badge>}
-                    {passed.has(a.id) ? <CheckCircle2 className="h-5 w-5 text-forest" aria-label="Орындалды" /> : <Badge tone="gold"><Sparkles className="h-3 w-3" /> {a.xp_reward} XP</Badge>}
-                  </div>
-                  <h2 className="mt-4 text-[15.5px] font-semibold leading-snug group-hover:text-forest">{a.title}</h2>
-                  <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-muted">{a.description}</p>
-                  <div className="mt-4 flex items-center justify-between text-[12px] text-ink-muted">
-                    <span>{DIFFICULTY_LABELS[a.difficulty]}{a.time_limit_seconds ? ` · ${Math.round(a.time_limit_seconds / 60)} мин` : ""}</span>
-                    {best.has(a.id) && <span className="font-semibold text-ink">Ең жақсы: {best.get(a.id)}%</span>}
-                  </div>
-                </Link>
-              ))}
+              {filtered.map((a, idx) => {
+                const game = gameOf(a.id);
+                const theme = THEMES[idx % THEMES.length];
+                return (
+                  <Link key={a.id} href={`/gamification/${a.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-gold-200 hover:shadow-lift">
+                    <div className={cn("relative h-24 overflow-hidden", theme.bg)}>
+                      <svg viewBox="0 0 320 96" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+                        <g fill="none" stroke={theme.stroke} strokeWidth="1.2">
+                          {[0, 1, 2, 3, 4, 5, 6].map((k) => <path key={k} d={`M${k * 52 - 10} 48 L${k * 52 + 16} 22 L${k * 52 + 42} 48 L${k * 52 + 16} 74 Z`} strokeOpacity={k % 2 ? 0.35 : 0.7} className="origin-center transition-transform duration-700 group-hover:translate-x-3" />)}
+                        </g>
+                        <circle cx="280" cy="20" r="34" fill={theme.stroke} fillOpacity="0.12" />
+                      </svg>
+                      <div className="absolute inset-x-4 bottom-3 flex items-end justify-between">
+                        <span className={cn("rounded-full px-2.5 py-1 text-[11.5px] font-bold backdrop-blur", theme.chip)}>{game ?? ACTIVITY_LABELS[a.activity_type as ActivityType]}</span>
+                        {passed.has(a.id) ? <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-forest shadow" aria-label="Орындалды"><CheckCircle2 className="h-5 w-5" /></span> : <span className="num inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-bold text-gold-700 shadow-sm"><Sparkles className="h-3 w-3" /> {a.xp_reward} XP</span>}
+                      </div>
+                    </div>
+                    <div className="flex flex-1 flex-col p-5">
+                      <h2 className="text-[15.5px] font-semibold leading-snug transition group-hover:text-forest">{a.title}</h2>
+                      <p className="mt-1.5 line-clamp-3 flex-1 text-[13px] leading-relaxed text-ink-muted">{a.description}</p>
+                      <div className="mt-4 flex items-center justify-between border-t border-line-soft pt-3 text-[12px] text-ink-muted">
+                        <span className="inline-flex items-center gap-1.5"><span className={cn("h-1.5 w-1.5 rotate-45", a.difficulty === "hard" ? "bg-danger-400" : a.difficulty === "medium" ? "bg-gold" : "bg-sage")} />{DIFFICULTY_LABELS[a.difficulty]}{a.time_limit_seconds ? ` · ${Math.round(a.time_limit_seconds / 60)} мин` : ""}</span>
+                        {best.has(a.id) ? <span className="num font-semibold text-ink">Ең жақсы: {best.get(a.id)}%</span> : <span className="font-semibold text-forest opacity-0 transition group-hover:opacity-100">Ойнау →</span>}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </>
@@ -112,12 +133,12 @@ async function Leaderboard({ userId, groupId, scope }: { userId: string; groupId
       </CardHeader>
       <CardBody>
         {rows.length === 0 ? <p className="py-8 text-center text-sm text-ink-muted">Рейтингте әзірге ешкім жоқ.</p> : (
-          <ol className="divide-y divide-[#f1ede4]">
+          <ol className="divide-y divide-line-soft">
             {rows.map(({ p, xp }, i) => {
               const Icon = icons[i];
               return (
-                <li key={p.id} className={cn("flex items-center gap-4 py-3", p.id === userId && "-mx-3 rounded-xl bg-gold-50/70 px-3")}>
-                  <span className={cn("flex h-8 w-8 items-center justify-center rounded-full text-[13px] font-bold", i < 3 ? "bg-gold text-white" : "bg-canvas text-ink-muted")}>{Icon ? <Icon className="h-4 w-4" /> : i + 1}</span>
+                <li key={p.id} className={cn("flex items-center gap-4 py-3", p.id === userId && "-mx-3 rounded-xl bg-gold-50 px-3 ring-1 ring-inset ring-gold/25")}>
+                  <span className={cn("flex h-8 w-8 items-center justify-center rounded-full text-[13px] font-bold", i === 0 ? "bg-gold text-white shadow-gold" : i < 3 ? "bg-forest text-gold-200" : "bg-ivory text-ink-muted")}>{Icon ? <Icon className="h-4 w-4" /> : i + 1}</span>
                   <Avatar name={p.full_name} color={p.avatar_color} size={34} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold">{display(p)}{p.id === userId && " (сіз)"}</p>
@@ -145,8 +166,8 @@ async function Levels({ userId }: { userId: string }) {
             const reached = info.xp >= l.min_xp;
             const current = l.level === info.current.level;
             return (
-              <div key={l.level} className={cn("flex items-center gap-4 rounded-xl border p-4", current ? "border-gold bg-gold-50/60" : "border-[#efeadf]", !reached && "opacity-60")}>
-                <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[15px] font-bold", reached ? "bg-forest text-white" : "bg-surface text-ink-muted")}>{l.level}</span>
+              <div key={l.level} className={cn("flex items-center gap-4 rounded-xl border p-4", current ? "border-gold/50 bg-gold-50 shadow-gold" : "border-line-soft", !reached && "opacity-60")}>
+                <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[15px] font-bold", reached ? "bg-forest text-gold-200" : "bg-surface text-ink-muted")}>{l.level}</span>
                 <div className="flex-1">
                   <p className="text-[14px] font-semibold">{l.title}</p>
                   <p className="text-[12.5px] text-ink-muted">{l.description}</p>

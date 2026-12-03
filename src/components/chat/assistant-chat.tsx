@@ -59,24 +59,24 @@ export function AssistantChat() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-200px)] min-h-[520px] flex-col overflow-hidden rounded-2xl border border-[#e3ddcf] bg-white shadow-card">
-      <div className="flex-1 space-y-4 overflow-y-auto p-5 scrollbar-thin sm:p-7">
+    <div className="flex h-[calc(100vh-200px)] min-h-[520px] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <div className="lab-grid-light flex-1 space-y-4 overflow-y-auto p-5 scrollbar-thin sm:p-7">
         {messages.length === 0 && (
           <div className="mx-auto max-w-xl py-6 text-center">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-50 text-gold-600"><Sparkles className="h-7 w-7" /></span>
+            <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-forest-900 text-gold-200 shadow-lift"><span className="lab-grid absolute inset-0 rounded-2xl" /><Sparkles className="relative h-7 w-7" /></span>
             <h2 className="mt-4 text-[18px] font-semibold">Сәлеметсіз бе! Мен — AI педагог-ассистентпін.</h2>
             <p className="mt-2 text-[13.5px] text-ink-muted">Терминдерді түсіндіремін, әдіс ұсынамын, сабақ жоспарын құруға көмектесемін. Жалпы педагогикалық ұсыныстарды ресми талаптардан ажыратып көрсетемін.</p>
             <div className="mt-6 grid gap-2 sm:grid-cols-2">
-              {SUGGESTIONS.map((s) => <button key={s} onClick={() => ask(s)} className="rounded-xl border border-[#e6e0d2] bg-canvas/50 px-3 py-2.5 text-left text-[13px] transition hover:border-gold hover:bg-gold-50">{s}</button>)}
+              {SUGGESTIONS.map((s) => <button key={s} onClick={() => ask(s)} className="group rounded-xl border border-line bg-ivory-50 px-3.5 py-3 text-left text-[13px] leading-snug transition hover:-translate-y-0.5 hover:border-gold-200 hover:bg-white hover:shadow-card">{s}</button>)}
             </div>
           </div>
         )}
         {messages.map((m, i) => (
           <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
             {m.role === "user" ? (
-              <p className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-tr-md bg-forest px-4 py-2.5 text-[14px] text-white">{m.content}</p>
+              <p className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-tr-md bg-forest px-4 py-2.5 text-[14px] text-ivory shadow-sm">{m.content}</p>
             ) : (
-              <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-[#efeadf] bg-canvas/40 px-5 py-3">
+              <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-line bg-white px-5 py-4 shadow-card">
                 <Markdown source={m.content} className="text-[14px] [&_h2]:mt-3 [&_h2]:text-base" />
                 {m.mode && <div className="mt-2"><ModeBadge mode={m.mode} /></div>}
               </div>
@@ -86,12 +86,12 @@ export function AssistantChat() {
         {loading && <div className="flex items-center gap-2 text-[13px] text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" /> Ассистент жауап дайындап жатыр...</div>}
         <div ref={endRef} />
       </div>
-      <div className="space-y-2 border-t border-[#efeadf] p-3 sm:p-4">
+      <div className="space-y-2 border-t border-line-soft p-3 sm:p-4">
         {notice && <Notice tone="warning">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="flex items-end gap-2">
           <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }} rows={1} maxLength={4000} placeholder="Сұрағыңызды жазыңыз..." aria-label="Сұрақ"
-            className="max-h-40 min-h-[46px] flex-1 resize-none rounded-2xl border border-[#ddd7c9] bg-canvas/60 px-4 py-3 text-[14px] focus:border-sage focus:outline-none focus:ring-4 focus:ring-sage-100" />
+            className="max-h-40 min-h-[46px] flex-1 resize-none rounded-2xl border border-line-strong bg-ivory-50 px-4 py-3 text-[14px] focus:border-forest/40 focus:outline-none focus:ring-4 focus:ring-sage-100" />
           <Button type="submit" size="icon" className="h-[46px] w-[46px] rounded-full" disabled={!text.trim() || loading} aria-label="Жіберу"><SendHorizontal className="h-4 w-4" /></Button>
           {messages.length > 0 && <Button type="button" variant="ghost" size="icon" className="h-[46px] w-[46px]" onClick={() => setMessages([])} aria-label="Тарихты тазалау" title="Тарихты тазалау"><Trash2 className="h-4 w-4" /></Button>}
         </form>

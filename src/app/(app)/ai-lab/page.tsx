@@ -39,14 +39,14 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader art="lab"
+      <PageHeader art="lab" variant="lab"
         eyebrow="Педагогикалық симуляция зертханасы"
         title="AI Situation Lab"
         description="Шынайы педагогикалық жағдаяттарды қауіпсіз ортада жаттықтырыңыз. Кейіпкер сіздің нақты жауабыңызға әрекет етеді, ал симуляция соңында бүкіл диалог рубрика бойынша бағаланады."
         actions={
           <>
             <LinkButton href="/ai-lab/assistant" variant="gold"><Sparkles className="h-4 w-4" /> AI педагог-ассистент</LinkButton>
-            {isStaff(user) && <LinkButton href="/admin/content/scenarios" variant="outline"><Settings2 className="h-4 w-4" /> Симуляция құрастырушы</LinkButton>}
+            {isStaff(user) && <LinkButton href="/admin/content/scenarios" variant="ivory"><Settings2 className="h-4 w-4" /> Симуляция құрастырушы</LinkButton>}
           </>
         }
       />
@@ -63,11 +63,12 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
           const count = scenarios.filter((s) => botKind(s.bot_id) === k).length;
           const active = kind === k;
           return (
-            <Link key={k} href={active ? qs(undefined, difficulty) : qs(k, difficulty)} className={cn("rounded-2xl border p-5 shadow-card transition hover:-translate-y-0.5", active ? "border-forest bg-forest text-white" : "border-[#ebe6da] bg-white")}>
-              <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl", active ? "bg-white/15 text-gold-200" : "bg-forest-50 text-forest")}><Meta.icon className="h-5 w-5" /></span>
-              <p className="mt-4 text-[14.5px] font-semibold">{BOT_KIND_LABELS[k]}</p>
-              <p className={cn("mt-1 text-[12.5px] leading-relaxed", active ? "text-white/75" : "text-ink-muted")}>{Meta.text}</p>
-              <p className={cn("mt-3 text-[12px] font-semibold", active ? "text-gold-200" : "text-gold-600")}>{count} сценарий</p>
+            <Link key={k} href={active ? qs(undefined, difficulty) : qs(k, difficulty)} aria-pressed={active} className={cn("group relative overflow-hidden rounded-2xl border p-5 shadow-card transition duration-300 hover:-translate-y-0.5", active ? "border-forest-900 bg-forest-900 text-ivory shadow-lift" : "border-line bg-white hover:border-sage-300")}>
+              <span className={cn("pointer-events-none absolute inset-0", active ? "lab-grid" : "lab-grid-light opacity-0 transition group-hover:opacity-100")} aria-hidden />
+              <span className="relative flex items-center justify-between"><span className={cn("flex h-10 w-10 items-center justify-center rounded-xl ring-1", active ? "bg-ivory/10 text-gold-200 ring-ivory/15" : "bg-sage-50 text-forest ring-forest/10")}><Meta.icon className="h-5 w-5" strokeWidth={1.75} /></span><span className={cn("font-mono text-[11px] tracking-wider", active ? "text-sage-200" : "text-ink-soft")}>0{(Object.keys(KIND_META) as string[]).indexOf(k) + 1}</span></span>
+              <p className="relative mt-4 text-[14.5px] font-semibold">{BOT_KIND_LABELS[k]}</p>
+              <p className={cn("relative mt-1 text-[12.5px] leading-relaxed", active ? "text-ivory/70" : "text-ink-muted")}>{Meta.text}</p>
+              <p className={cn("relative mt-3 inline-flex items-center gap-1.5 font-mono text-[11.5px] font-medium", active ? "text-gold-200" : "text-gold-600")}><span className="h-1.5 w-1.5 rounded-full bg-current" />{count} сценарий</p>
             </Link>
           );
         })}
@@ -78,7 +79,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <span className="text-[13px] font-semibold text-ink-muted">Күрделілігі:</span>
             {[undefined, "easy", "medium", "hard"].map((d) => (
-              <Link key={d ?? "all"} href={qs(kind, d)} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", difficulty === d ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>
+              <Link key={d ?? "all"} href={qs(kind, d)} className={cn("chip", difficulty === d ? "chip-active" : "chip-idle")}>
                 {d ? DIFFICULTY_LABELS[d as "easy"] : "Барлығы"}
               </Link>
             ))}
@@ -90,30 +91,30 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
               {filtered.map((s) => {
                 const k = botKind(s.bot_id);
                 return (
-                  <Card key={s.id} className="flex flex-col">
-                    <CardBody className="flex flex-1 flex-col">
-                      <div className="flex flex-wrap gap-1.5">
-                        {k && <Badge tone="sage">{BOT_KIND_SHORT[k]}</Badge>}
-                        <Badge tone="outline">{DIFFICULTY_LABELS[s.difficulty]}</Badge>
-                        <Badge tone="gold">{s.persona}</Badge>
-                      </div>
+                  <div key={s.id} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-sage-300 hover:shadow-lift">
+                    <div className="flex items-center justify-between border-b border-line-soft bg-ivory-50 px-5 py-2.5 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
+                      <span className="inline-flex items-center gap-1.5"><span className={cn("h-1.5 w-1.5 rounded-full", s.difficulty === "hard" ? "bg-danger-400" : s.difficulty === "medium" ? "bg-gold" : "bg-sage")} />{k ? BOT_KIND_SHORT[k] : "AI"}</span>
+                      <span>{DIFFICULTY_LABELS[s.difficulty]}</span>
+                    </div>
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="flex flex-wrap gap-1.5"><Badge tone="gold">{s.persona}</Badge></div>
                       <h3 className="mt-3 text-[15px] font-semibold leading-snug">{s.title}</h3>
                       <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-muted">{s.description}</p>
-                      <div className="mt-4 flex items-center justify-between">
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-line-soft pt-4">
                         <span className="text-[12px] text-ink-muted">{s.category} · {s.max_turns} хабарламаға дейін</span>
                         <form action={startSimulation}>
                           <input type="hidden" name="scenarioId" value={s.id} />
                           <SubmitButton size="sm" pendingText="Ашылуда..."><Play className="h-3.5 w-3.5" /> Бастау</SubmitButton>
                         </form>
                       </div>
-                    </CardBody>
-                  </Card>
+                    </div>
+                  </div>
                 );
               })}
             </div>
           )}
         </div>
-        <aside className="space-y-5">
+        <aside className="space-y-5 lg:sticky lg:top-6 lg:h-fit">
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><History className="h-4 w-4 text-gold" /> Менің симуляцияларым</CardTitle><ModeBadge mode={mode} /></CardHeader>
             <CardBody>
@@ -124,7 +125,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
                     const ev = evals.find((e) => e.session_id === s.id);
                     return (
                       <li key={s.id}>
-                        <Link href={`/ai-lab/session/${s.id}`} className="block rounded-xl border border-[#efeadf] p-3 transition hover:border-sage">
+                        <Link href={`/ai-lab/session/${s.id}`} className="row-link">
                           <p className="line-clamp-1 text-[13px] font-semibold">{sc?.title ?? "Сценарий"}</p>
                           <div className="mt-1 flex items-center justify-between text-[11.5px] text-ink-muted">
                             <span>{formatDate(s.started_at)}</span>

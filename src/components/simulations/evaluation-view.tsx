@@ -1,6 +1,6 @@
 import { ArrowRight, Lightbulb, ThumbsUp, TriangleAlert } from "lucide-react";
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ModeBadge, Notice, Progress } from "@/components/ui/misc";
+import { ModeBadge, Notice, Progress, ProgressRing } from "@/components/ui/misc";
 import { DISCLAIMER_AI_SCORES } from "@/lib/constants";
 import type { EvaluationCriterion, SimulationEvaluation } from "@/types/db";
 import { cn } from "@/lib/utils";
@@ -8,16 +8,19 @@ import { cn } from "@/lib/utils";
 export function EvaluationView({ evaluation, criteria }: { evaluation: SimulationEvaluation; criteria: EvaluationCriterion[] }) {
   const [summary, ...justifications] = evaluation.summary.split("\n");
   const just = (label: string) => justifications.find((j) => j.startsWith(`${label}:`))?.slice(label.length + 1).trim();
-  const tone = evaluation.total >= 80 ? "text-forest" : evaluation.total >= 60 ? "text-gold-600" : "text-[#9b3b2f]";
+  const tone = evaluation.total >= 80 ? "text-sage-200" : evaluation.total >= 60 ? "text-gold-200" : "text-danger-200";
   return (
     <div className="space-y-5">
       <Card>
         <CardBody className="grid gap-6 p-7 md:grid-cols-[200px_1fr]">
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-canvas p-5 text-center">
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-ink-muted">Жалпы балл</p>
-            <p className={cn("mt-1 text-[46px] font-extrabold leading-none", tone)}>{evaluation.total}</p>
-            <p className="text-[12px] text-ink-muted">/ 100</p>
-            <div className="mt-3"><ModeBadge mode={evaluation.mode} /></div>
+          <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl bg-forest-900 p-5 text-center text-ivory">
+            <span className="lab-grid pointer-events-none absolute inset-0" aria-hidden />
+            <p className="relative font-mono text-[11px] uppercase tracking-[0.18em] text-ivory/60">Жалпы балл</p>
+            <ProgressRing value={evaluation.total} size={112} stroke={6} track="rgba(244,240,231,0.12)" className="relative mt-3">
+              <span className={cn("num text-[38px] font-extrabold leading-none", tone)}>{evaluation.total}</span>
+              <span className="text-[11px] text-ivory/55">/ 100</span>
+            </ProgressRing>
+            <div className="relative mt-3"><ModeBadge mode={evaluation.mode} /></div>
           </div>
           <div>
             <h2 className="text-[17px] font-semibold">Қорытынды бағалау</h2>
@@ -77,8 +80,8 @@ export function EvaluationView({ evaluation, criteria }: { evaluation: Simulatio
       <Card>
         <CardHeader><div><CardTitle>Бағалау рубрикасы</CardTitle><CardDescription>Әр критерий 1–5 шкаласымен бағаланады</CardDescription></div></CardHeader>
         <CardBody>
-          <div className="mb-4 grid grid-cols-5 gap-2 text-center text-[11.5px]">
-            {["1 — көрсетілмеген", "2 — әлсіз", "3 — қанағаттанарлық", "4 — жақсы", "5 — үлгілі"].map((l) => <span key={l} className="rounded-lg bg-canvas px-1 py-1.5">{l}</span>)}
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5 text-center text-[11.5px]">
+            {["1 — көрсетілмеген", "2 — әлсіз", "3 — қанағаттанарлық", "4 — жақсы", "5 — үлгілі"].map((l) => <span key={l} className="rounded-lg bg-ivory px-1 py-1.5">{l}</span>)}
           </div>
           <dl className="grid gap-3 sm:grid-cols-2">
             {criteria.map((c) => <div key={c.key}><dt className="text-[13px] font-semibold">{c.label}</dt><dd className="text-[12.5px] text-ink-muted">{c.description}</dd></div>)}

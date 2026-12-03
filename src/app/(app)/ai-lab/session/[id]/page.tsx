@@ -29,7 +29,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
 
   return (
     <div>
-      <Link href="/ai-lab" className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted hover:text-forest"><ArrowLeft className="h-4 w-4" /> AI Situation Lab</Link>
+      <Link href="/ai-lab" className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-white/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-forest"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> AI Situation Lab</Link>
       {session.is_preview && <Notice tone="warning" className="mb-4">Алдын ала қарау режимі: бұл сессия студент статистикасына кірмейді және XP берілмейді.</Notice>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">

@@ -122,7 +122,7 @@ function validateSpecial(key: string, row: Record<string, unknown>) {
     if (new Set(ids).size !== ids.length) throw new FieldError("Оқушы идентификаторлары бірегей болуы керек.");
   }
   if ((key === "courses" || key === "bots") && row[key === "courses" ? "color" : "avatar_color"] && !/^#[0-9a-fA-F]{6}$/.test(String(row[key === "courses" ? "color" : "avatar_color"]))) {
-    throw new FieldError("Түс HEX форматында болуы керек (мысалы, #244538).");
+    throw new FieldError("Түс HEX форматында болуы керек (мысалы, #203D32).");
   }
 }
 

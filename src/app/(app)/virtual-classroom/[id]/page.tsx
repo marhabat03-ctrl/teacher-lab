@@ -4,7 +4,7 @@ import { ArrowLeft, Lightbulb, Target, ThumbsUp } from "lucide-react";
 import { ClassroomSession } from "@/components/classroom/classroom-session";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ModeBadge, Notice } from "@/components/ui/misc";
+import { ModeBadge, Notice, ProgressRing } from "@/components/ui/misc";
 import { requireUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { DISCLAIMER_AI_SCORES } from "@/lib/constants";
@@ -19,9 +19,10 @@ export default async function ClassroomSessionPage({ params }: { params: Promise
   const fb = session.feedback;
   return (
     <div>
-      <Link href="/virtual-classroom" className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted hover:text-forest"><ArrowLeft className="h-4 w-4" /> Виртуалды сынып</Link>
+      <Link href="/virtual-classroom" className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-white/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-forest"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> Виртуалды сынып</Link>
       <div className="mb-5">
-        <h1 className="text-[24px] font-bold">{session.topic}</h1>
+        <p className="eyebrow mb-2">Виртуалды сынып</p>
+        <h1 className="text-[26px] font-bold sm:text-[30px]" style={{ letterSpacing: "-0.02em" }}>{session.topic}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <Badge tone="sage">{scenario.title}</Badge>
           {session.methods.map((m) => <Badge key={m} tone="outline">{m}</Badge>)}
@@ -34,8 +35,8 @@ export default async function ClassroomSessionPage({ params }: { params: Promise
         <div className="space-y-5">
           <Card>
             <CardBody className="grid gap-6 p-7 md:grid-cols-[180px_1fr]">
-              <div className="flex flex-col items-center justify-center rounded-2xl bg-canvas p-5"><p className="text-[12px] font-semibold uppercase text-ink-muted">Сабақ бағасы</p><p className="text-[44px] font-extrabold text-forest">{fb.score}</p><ModeBadge mode={fb.mode} /></div>
-              <div><h2 className="text-[17px] font-semibold">Педагогикалық кері байланыс</h2><p className="mt-2 text-[14.5px] leading-relaxed">{fb.summary}</p><p className="mt-3 rounded-xl bg-gold-50 p-3 text-[13.5px]"><b>Мақсатқа сәйкестік:</b> {fb.objective_alignment}</p></div>
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-forest p-5 text-ivory"><p className="text-[11px] font-semibold uppercase tracking-eyebrow text-ivory/60">Сабақ бағасы</p><ProgressRing value={fb.score} size={108} stroke={6} track="rgba(244,240,231,0.12)"><span className="num text-[34px] font-extrabold leading-none text-gold-200">{fb.score}</span></ProgressRing><ModeBadge mode={fb.mode} /></div>
+              <div><h2 className="text-[17px] font-semibold">Педагогикалық кері байланыс</h2><p className="mt-2 text-[14.5px] leading-relaxed">{fb.summary}</p><p className="mt-3 rounded-xl border-l-2 border-gold bg-gold-50 p-3 text-[13.5px]"><b>Мақсатқа сәйкестік:</b> {fb.objective_alignment}</p></div>
             </CardBody>
           </Card>
           <div className="grid gap-5 md:grid-cols-2">

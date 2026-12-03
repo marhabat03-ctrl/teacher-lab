@@ -2,7 +2,7 @@ import "server-only";
 import { buildSeed, DEMO_PASSWORD, seedUsers } from "@/data/seed";
 import { isSupabaseConfigured } from "@/lib/env";
 import { db } from "@/lib/db";
-import { A_IDS, GAME_ASSIGNMENT_IDS } from "@/data/seed/assignments";
+import { A_IDS, GAME_ASSIGNMENT_IDS, SCENE_GAME_ASSIGNMENT_IDS, STATS_GAME_ASSIGNMENT_IDS } from "@/data/seed/assignments";
 import { CONTENT_VERSION } from "@/data/seed/ids";
 import { AGE_L } from "@/data/seed/age-psychology";
 import { AGE_PSY_DESCRIPTION, AGE_PSY_TITLE, C, L, PEDAGOGY_DESCRIPTION } from "@/data/seed/lectures";
@@ -54,9 +54,11 @@ async function run() {
 
 export { CONTENT_VERSION };
 
-/** v2: built-in games (inserted once, by stable id). */
-async function addGames(seed: ReturnType<typeof buildSeed>) {
-  const ids = GAME_ASSIGNMENT_IDS.map((k) => A_IDS[k]);
+/** v2–v4: built-in games, only those introduced after the installed version (inserted once, by stable id). */
+async function addGames(seed: ReturnType<typeof buildSeed>, current: number) {
+  const keys = [...(current < 2 ? GAME_ASSIGNMENT_IDS : []), ...(current < 3 ? SCENE_GAME_ASSIGNMENT_IDS : []), ...(current < 4 ? STATS_GAME_ASSIGNMENT_IDS : [])];
+  const ids = keys.map((k) => A_IDS[k]);
+  if (!ids.length) return "+0 assignments";
   const existing = new Set((await db.select("assignments", { where: { id: ids } })).map((a) => a.id));
   const missing = ids.filter((id) => !existing.has(id));
   if (missing.length) {
@@ -68,7 +70,7 @@ async function addGames(seed: ReturnType<typeof buildSeed>) {
 }
 
 /**
- * v3: «Педагогиканың жалпы негіздері», «Дидактика», «Тәрбие теориясы» are merged into «Педагогика»
+ * v5: «Педагогиканың жалпы негіздері», «Дидактика», «Тәрбие теориясы» are merged into «Педагогика»
  * (their lectures, games and enrollments move over, then the empty courses are removed);
  * «Педагогикалық психология» becomes «Жас ерекшелік психологиясы» with 4 new lectures.
  */
@@ -121,8 +123,8 @@ async function syncContent() {
   if (current >= CONTENT_VERSION) return;
   const seed = buildSeed();
   const log: string[] = [];
-  if (current < 2) log.push(await addGames(seed));
-  if (current < 3) log.push(await mergeCourses(seed));
+  if (current < 4) log.push(await addGames(seed, current));
+  if (current < 5) log.push(await mergeCourses(seed));
   if (row) await db.update("app_settings", { key: "content_version" }, { value: CONTENT_VERSION });
   else await db.insert("app_settings", { key: "content_version", value: CONTENT_VERSION });
   console.log(`[bootstrap] content updated to v${CONTENT_VERSION}: ${log.join("; ")}`);
