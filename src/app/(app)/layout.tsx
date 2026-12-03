@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const mode = appMode();
 
   return (
-    <div className="min-h-screen">
+    <div className="edu-bg min-h-screen">
       <Sidebar user={{ fullName: user.fullName, role: user.role, avatarColor: user.avatarColor, groupName: group?.name ?? null }} />
       <div className="lg:pl-[264px]">
         <div className="mx-auto flex max-w-[1200px] items-center justify-end gap-3 px-4 pt-4 sm:px-8 lg:pt-6">

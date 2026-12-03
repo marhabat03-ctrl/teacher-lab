@@ -24,7 +24,7 @@ export default async function HeritagePage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader eyebrow="Тақырыптық бөлім" title="Ұлттық мұра және педагогика" description="Қазақ халқының педагогикалық мұрасы — ұлттық ойындар, мақал-мәтелдер, ауыз әдебиеті, қолөнер — сабақтың нақты оқу мақсатына қызмет ететін құрал ретінде."
+      <PageHeader art="heritage" eyebrow="Тақырыптық бөлім" title="Ұлттық мұра және педагогика" description="Қазақ халқының педагогикалық мұрасы — ұлттық ойындар, мақал-мәтелдер, ауыз әдебиеті, қолөнер — сабақтың нақты оқу мақсатына қызмет ететін құрал ретінде."
         actions={isStaff(user) ? <LinkButton href="/admin/content/heritage" variant="outline"><Settings2 className="h-4 w-4" /> Материалдарды басқару</LinkButton> : undefined} />
       <OrnamentBand className="mb-6 opacity-60" />
       <div className="mb-6 flex flex-wrap gap-2">

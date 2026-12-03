@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/compon
 import { Notice, Progress, StatCard } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { WeeklyActivityChart, XpTrendChart } from "@/components/charts/charts";
+import { ModuleArt } from "@/components/brand/edu-art";
 import { BadgeGrid, MissionList, NextTaskCard, RecentActivity } from "@/components/dashboard/widgets";
 import { requireUser } from "@/lib/auth/guards";
 import { studentOverview } from "@/lib/queries";
@@ -32,7 +33,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {denied && <Notice tone="warning">Бұл бетке кіруге рұқсатыңыз жоқ.</Notice>}
       <section className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Card className="relative overflow-hidden">
-          <CardBody className="p-7">
+          <ModuleArt art="dashboard" className="pointer-events-none absolute -right-4 -top-2 hidden h-40 w-44 opacity-90 md:block" />
+          <CardBody className="relative p-7">
             <p className="text-[13px] font-semibold text-gold-600">{greeting()}, {firstName}!</p>
             <h1 className="mt-2 text-[28px] font-bold leading-tight">{user.fullName}</h1>
             <div className="mt-5 flex flex-wrap items-center gap-2">

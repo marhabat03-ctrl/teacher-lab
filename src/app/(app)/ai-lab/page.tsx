@@ -39,7 +39,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader
+      <PageHeader art="lab"
         eyebrow="Педагогикалық симуляция зертханасы"
         title="AI Situation Lab"
         description="Шынайы педагогикалық жағдаяттарды қауіпсіз ортада жаттықтырыңыз. Кейіпкер сіздің нақты жауабыңызға әрекет етеді, ал симуляция соңында бүкіл диалог рубрика бойынша бағаланады."

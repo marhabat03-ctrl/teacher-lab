@@ -32,7 +32,7 @@ export default async function GamificationPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <PageHeader
+      <PageHeader art="games"
         eyebrow="Геймификация"
         title="Ойын тапсырмалары"
         description="Интерактивті тапсырмаларды орындап, XP жинаңыз, деңгейіңізді көтеріп, жетістіктерге қол жеткізіңіз."

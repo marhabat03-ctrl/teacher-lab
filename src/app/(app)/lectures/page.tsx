@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BookOpen, Settings2 } from "lucide-react";
 import { PageHeader, Progress, EmptyState } from "@/components/ui/misc";
 import { LinkButton } from "@/components/ui/button";
+import { CourseGlyph } from "@/components/brand/edu-art";
 import { requireUser, isStaff } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 
@@ -19,7 +20,7 @@ export default async function LecturesPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader art="lectures"
         eyebrow="Теориялық білім"
         title="Лекциялар"
         description="Пәндер бойынша құрылымдалған лекциялар. Әр лекцияны өзін-өзі тексеру сұрақтарымен аяқтап, XP жинаңыз."
@@ -34,7 +35,7 @@ export default async function LecturesPage() {
             const completed = ls.filter((l) => done.has(l.id)).length;
             return (
               <Link key={c.id} href={`/lectures/course/${c.id}`} className="group flex flex-col rounded-2xl border border-[#ebe6da] bg-white p-6 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl text-white" style={{ background: c.color }}><BookOpen className="h-5 w-5" /></span>
+                <div className="flex items-center justify-between"><CourseGlyph title={c.title} /><span className="h-2.5 w-10 rounded-full" style={{ background: c.color }} /></div>
                 <h2 className="mt-5 text-[17px] font-semibold leading-snug group-hover:text-forest">{c.title}</h2>
                 <p className="mt-2 flex-1 text-[13.5px] leading-relaxed text-ink-muted">{c.description}</p>
                 <div className="mt-5">

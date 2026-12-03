@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Info, type LucideIcon } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
+import { ModuleArt, type ArtKey } from "@/components/brand/edu-art";
 
 export function Progress({ value, className, tone = "forest" }: { value: number; className?: string; tone?: "forest" | "gold" | "sage" }) {
   const v = Math.max(0, Math.min(100, value));
@@ -34,13 +35,16 @@ export function EmptyState({ icon: Icon, title, description, action }: { icon: L
   );
 }
 
-export function PageHeader({ title, description, eyebrow, actions }: { title: string; description?: string; eyebrow?: string; actions?: React.ReactNode }) {
+export function PageHeader({ title, description, eyebrow, actions, art }: { title: string; description?: string; eyebrow?: string; actions?: React.ReactNode; art?: ArtKey }) {
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex max-w-3xl items-center gap-5">
+      {art && <ModuleArt art={art} className="hidden sm:block" />}
       <div className="max-w-2xl">
         {eyebrow && <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-gold-600">{eyebrow}</p>}
         <h1 className="text-[26px] font-bold leading-tight sm:text-[30px]">{title}</h1>
         {description && <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{description}</p>}
+      </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

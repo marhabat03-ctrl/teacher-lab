@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, ClipboardCheck, Gem, Library, MessagesSquare, Puzzle, Radar, School } from "lucide-react";
 import { Logo, OrnamentBand } from "@/components/brand/logo";
+import { HeroScene } from "@/components/brand/edu-art";
 import { LinkButton } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
 export default async function Landing() {
   const user = await getCurrentUser();
   return (
-    <div className="min-h-screen">
+    <div className="edu-bg min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
         <Logo />
         <nav className="flex items-center gap-2">
@@ -54,27 +55,12 @@ export default async function Landing() {
           </div>
 
           <div className="relative">
-            <div className="ornament-bg absolute -inset-6 rounded-[28px] opacity-80" />
-            <div className="relative rounded-2xl border border-[#e7e1d3] bg-white p-5 shadow-lift">
-              <div className="flex items-center gap-3 border-b border-[#efeadf] pb-4">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold text-sm font-bold text-white">АА</span>
-                <div>
-                  <p className="text-sm font-semibold">Ата-ана · Талапшыл</p>
-                  <p className="text-[12px] text-ink-muted">Симуляция · Төмен баға</p>
-                </div>
-              </div>
-              <div className="space-y-3 py-4 text-[13.5px]">
-                <p className="max-w-[85%] rounded-2xl rounded-tl-sm bg-surface px-4 py-2.5">Сәлеметсіз бе! Баламның соңғы бақылау жұмысынан бағасы неге төмен? Үйде жақсы дайындалған еді.</p>
-                <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-forest px-4 py-2.5 text-white">Сәлеметсіз бе! Алаңдауыңыз түсінікті. Жұмысын критерийлер бойынша бірге қарап шығайық...</p>
-                <p className="max-w-[70%] rounded-2xl rounded-tl-sm bg-surface px-4 py-2.5">Жарайды, қашан келсем болады?</p>
-              </div>
-              <div className="grid grid-cols-3 gap-2 border-t border-[#efeadf] pt-4 text-center">
-                {[["Коммуникация", "4/5"], ["Эмпатия", "5/5"], ["Шешім", "4/5"]].map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-canvas px-2 py-2.5">
-                    <p className="text-[11px] text-ink-muted">{k}</p>
-                    <p className="text-[15px] font-bold text-forest">{v}</p>
-                  </div>
-                ))}
+            <HeroScene className="w-full drop-shadow-sm" />
+            <div className="absolute -bottom-4 left-4 right-4 rounded-2xl border border-[#e7e1d3] bg-white/95 p-4 shadow-lift backdrop-blur sm:left-10 sm:right-10">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold text-xs font-bold text-white">АА</span>
+                <p className="flex-1 text-[13px]"><b>Ата-ана:</b> Баламның бағасы неге төмен?</p>
+                <span className="rounded-full bg-forest-50 px-2 py-0.5 text-[11px] font-bold text-forest">AI симуляция</span>
               </div>
             </div>
           </div>

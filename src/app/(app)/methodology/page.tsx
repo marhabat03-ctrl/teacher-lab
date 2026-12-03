@@ -41,7 +41,7 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader eyebrow="Цифрлық әдістемелік кітапхана" title="Әдістемелік қоржын" description="Сабақ жоспарлары, дидактикалық ойындар, бағалау және рефлексия тәсілдері — бастауыш сынып мұғаліміне қажетті ресурстар."
+      <PageHeader art="library" eyebrow="Цифрлық әдістемелік кітапхана" title="Әдістемелік қоржын" description="Сабақ жоспарлары, дидактикалық ойындар, бағалау және рефлексия тәсілдері — бастауыш сынып мұғаліміне қажетті ресурстар."
         actions={<>
           <LinkButton href="/heritage" variant="outline">Ұлттық мұра және педагогика</LinkButton>
           {isStaff(user) && <LinkButton href="/admin/content/resources" variant="outline"><Settings2 className="h-4 w-4" /> Ресурстарды басқару</LinkButton>}

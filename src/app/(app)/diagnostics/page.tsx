@@ -34,7 +34,7 @@ export default async function DiagnosticsPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader eyebrow="Кәсіби құзыреттер" title="Педагогикалық диагностика" description="Жеті құзырет бойынша бастапқы, аралық және қорытынды диагностика. Барлық кезеңде бірдей рубрика мен баламалы тапсырмалар қолданылады."
+      <PageHeader art="diagnostics" eyebrow="Кәсіби құзыреттер" title="Педагогикалық диагностика" description="Жеті құзырет бойынша бастапқы, аралық және қорытынды диагностика. Барлық кезеңде бірдей рубрика мен баламалы тапсырмалар қолданылады."
         actions={isStaff(user) ? <LinkButton href="/admin/diagnostics" variant="outline"><Settings2 className="h-4 w-4" /> Топ нәтижелері</LinkButton> : undefined} />
       {result && <Notice tone="success" className="mb-6">Диагностика аяқталды! Нәтижеңіз төменде көрсетілген.</Notice>}
 
