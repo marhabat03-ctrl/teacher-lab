@@ -11,6 +11,7 @@ import { Notice, Progress } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { isAnswered, QuestionRenderer } from "./questions";
 import { ArqanGame, AsyqGame, GameResultBanner, StarRating } from "./games";
+import { GameMusic } from "./game-music";
 import { playSound } from "@/lib/sound";
 import { Confetti } from "@/components/brand/edu-art";
 import { cn } from "@/lib/utils";
@@ -152,10 +153,13 @@ export function AssignmentPlayer({ info }: { info: Info }) {
     );
   }
 
+  const music = phase === "running" ? <GameMusic /> : null;
+
   if (gameKind && attemptId) {
     const Game = gameKind === "arqan" ? ArqanGame : AsyqGame;
     return (
       <div className="space-y-4">
+        {music}
         <Game key={attemptId} attemptId={attemptId} questions={questions} progress={progress} onFinish={submit} />
         {pending && <p className="flex items-center gap-2 text-[13px] text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" /> Нәтиже есептелуде...</p>}
         {error && <Notice tone="error">{error}</Notice>}
@@ -165,6 +169,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
 
   return (
     <div className="space-y-5">
+      {music}
       <div className="sticky top-14 z-20 flex items-center gap-4 rounded-2xl border border-[#e6e0d2] bg-white/95 px-5 py-3 shadow-card backdrop-blur lg:top-3">
         <div className="flex-1">
           <p className="mb-1.5 text-[12px] font-semibold text-ink-muted">Жауап берілді: {answered}/{questions.length}</p>
