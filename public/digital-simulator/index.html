@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070d19">
+  <title>Қорқыт Ата Цифрлық Университеті: Интерактивті Симулятор</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 3D сахна -->
+  <canvas id="scene" aria-label="Цифрлық аудиторияның 3D кеңістігі"></canvas>
+  <div id="hotspotLayer" class="hotspot-layer"></div>
+  <div id="scanSweep" aria-hidden="true"></div>
+  <div class="crosshair" aria-hidden="true"></div>
+
+  <!-- Жоғарғы панель -->
+  <header id="topbar" class="topbar glass">
+    <div class="brand">
+      <div class="logo">ҚА</div>
+      <div class="brand-text"><b>Қорқыт Ата Цифрлық Университеті</b><small>Интерактивті симулятор</small></div>
+    </div>
+
+    <div id="progress" class="progress-box" title="Квест прогресі">
+      <span>Зерттелген технологиялар: <b id="progressText">0 / 5</b></span>
+      <div class="pbar"><i id="progressBar"></i></div>
+    </div>
+
+    <div class="timeline" role="group" aria-label="Қазіргі кез мен цифрлық университет">
+      <button id="btnBefore" class="seg">Қазіргі кез</button>
+      <input id="mixSlider" type="range" min="0" max="100" value="100" aria-label="Уақыт жүгірткісі">
+      <button id="btnAfter" class="seg active">Цифрлық университет</button>
+    </div>
+
+    <div class="tools">
+      <button id="btnMode" class="icon-btn" hidden title="Көрініс режимі">🖼 <span>Фото 2.5D</span></button>
+      <div class="upload-wrap">
+        <button id="btnUpload" class="icon-btn" title="Суретті жүктеу">📁 <span>Суретті жүктеу</span></button>
+        <div id="uploadMenu" class="upload-menu glass" hidden>
+          <label class="up">Цифрлық аудитория (digital.png)<input type="file" accept="image/*" data-kind="digital"></label>
+          <label class="up">Қазіргі күйі (before.png, міндетті емес)<input type="file" accept="image/*" data-kind="before"></label>
+          <small>Сурет тек браузеріңізде өңделеді, ешқайда жіберілмейді.</small>
+        </div>
+      </div>
+      <button id="btnSound" class="icon-btn" title="Дыбыс (M)">🔊</button>
+      <button id="btnHelp" class="icon-btn" title="Нұсқаулық (H)">?</button>
+      <button id="btnFull" class="icon-btn" title="Толық экран">⛶</button>
+    </div>
+  </header>
+
+  <!-- Жақын нысан туралы кеңес -->
+  <div id="prompt" class="prompt glass" hidden></div>
+
+  <!-- Төменгі сол: қозғалыс -->
+  <div class="hud hud-left" aria-label="Қозғалыс батырмалары">
+    <div class="dpad">
+      <button class="pad up" data-act="fwd"><b>W</b><small>Алға</small></button>
+      <button class="pad left" data-act="left"><b>A</b><small>Солға</small></button>
+      <button class="pad run" data-toggle="run"><b>⇧</b><small>Жылдам</small></button>
+      <button class="pad right" data-act="right"><b>D</b><small>Оңға</small></button>
+      <button class="pad down" data-act="back"><b>S</b><small>Артқа</small></button>
+    </div>
+  </div>
+
+  <!-- Төменгі оң: камера -->
+  <div class="hud hud-right" aria-label="Камераны басқару">
+    <button id="btnInteract" class="interact" disabled><b>E</b><small>Ашу</small></button>
+    <div class="cam-grid">
+      <button class="pad" data-act="lookU" title="Жоғары қарау">▲</button>
+      <button class="pad" data-act="turnL" title="Солға бұрылу">↺</button>
+      <button class="pad" data-act="turnR" title="Оңға бұрылу">↻</button>
+      <button class="pad" data-act="lookD" title="Төмен қарау">▼</button>
+    </div>
+    <button id="btnReset" class="reset">⟲ Бастапқы нүкте</button>
+  </div>
+
+  <!-- Модальдар -->
+  <div id="infoModal" class="modal"></div>
+  <div id="certModal" class="modal"></div>
+
+  <div id="helpModal" class="modal">
+    <div class="modal-card glass help">
+      <button class="x" data-close-help aria-label="Жабу">✕</button>
+      <h2>Басқару нұсқаулығы</h2>
+      <div class="keys">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><span>Алға, солға, артқа, оңға жүру</span></div>
+        <div><kbd>Shift</kbd><span>Жылдам жүру</span></div>
+        <div><kbd>Тінтуір</kbd><span>Басып тұрып сүйреу — жан-жаққа қарау. Екі рет шерту — тінтуірді бекіту (Esc — босату)</span></div>
+        <div><kbd>E</kbd> / <kbd>Enter</kbd><span>Жақын тұрған цифрлық нысанды ашу</span></div>
+        <div><kbd>T</kbd><span>«Қазіргі кез ↔ Цифрлық университет» ауыстыру</span></div>
+        <div><kbd>R</kbd><span>Бастапқы нүктеге оралу</span></div>
+        <div><kbd>M</kbd><span>Дыбысты қосу / өшіру</span></div>
+        <div><kbd>Alt</kbd> + шерту<span>Нүкте координатын көрсету (hotspot баптауға арналған)</span></div>
+      </div>
+      <p class="sub">Телефонда: экранды саусақпен сүйреп жан-жаққа қараңыз, төменгі батырмалармен жүріңіз. Жарқыраған нүктелерді басып, 5 технологияның бәрін зерттеңіз.</p>
+      <div class="modal-foot"><button class="btn primary" data-close-help>Түсінікті</button></div>
+    </div>
+  </div>
+
+  <!-- Бастапқы экран -->
+  <div id="intro" class="intro">
+    <div class="intro-bg" aria-hidden="true"></div>
+    <div class="intro-card glass">
+      <div class="logo big">ҚА</div>
+      <p class="kicker">Қорқыт Ата атындағы Қызылорда университеті</p>
+      <h1>Қорқыт Ата Цифрлық Университеті</h1>
+      <p class="lead">Интерактивті симулятор: болашақтың цифрлық аудиториясын аралап, 5 инновациялық технологияны зерттеңіз.</p>
+      <div class="intro-actions">
+        <button id="btnStart" class="btn primary big">▶ Турды бастау</button>
+      </div>
+      <ul class="intro-tips">
+        <li><kbd>W A S D</kbd> — жүру</li>
+        <li><kbd>Тінтуір</kbd> — қарау</li>
+        <li><kbd>E</kbd> — нысанды ашу</li>
+        <li><kbd>T</kbd> — уақытты ауыстыру</li>
+      </ul>
+      <div id="fileStatus" class="file-status"></div>
+    </div>
+  </div>
+
+  <!-- Кіріспе видео -->
+  <div id="videoLayer" class="video-layer" hidden>
+    <video id="introVideo" playsinline preload="auto"></video>
+    <button id="btnSkip" class="btn ghost skip">Өткізіп жіберу ⏭</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">Симулятор жұмыс істеуі үшін JavaScript қосулы болуы керек.</p></noscript>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/photo.js"></script>
+  <script src="js/controls.js"></script>
+  <script src="js/hotspots.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
