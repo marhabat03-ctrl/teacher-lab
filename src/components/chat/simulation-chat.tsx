@@ -13,7 +13,7 @@ const MOOD: Record<string, { label: string; cls: string }> = {
   calm: { label: "Сабырлы", cls: "bg-forest-50 text-forest" },
   neutral: { label: "Бейтарап", cls: "bg-surface text-ink" },
   tense: { label: "Шиеленісті", cls: "bg-gold-50 text-gold-700" },
-  upset: { label: "Ренжулі", cls: "bg-[#fbf0ee] text-[#9b3b2f]" },
+  upset: { label: "Ренжулі", cls: "bg-danger-50 text-danger" },
   satisfied: { label: "Риза", cls: "bg-forest text-white" },
 };
 
@@ -94,26 +94,26 @@ export function SimulationChat(props: {
   const userTurns = messages.filter((m) => m.role === "user").length;
 
   return (
-    <div className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden rounded-2xl border border-[#e3ddcf] bg-white shadow-card">
-      <header className={cn("flex items-center gap-3 px-5 py-3.5", props.messenger ? "bg-forest text-white" : "border-b border-[#efeadf]")}>
+    <div className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <header className={cn("flex items-center gap-3 px-5 py-3.5", props.messenger ? "bg-forest text-ivory" : "relative bg-forest-900 text-ivory")}>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ring-2 ring-white/30" style={{ background: props.avatarColor }}>
           {props.botName.slice(0, 2).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14.5px] font-semibold">{props.botName}</p>
-          <p className={cn("truncate text-[12px]", props.messenger ? "text-white/70" : "text-ink-muted")}>{sending ? "жазып жатыр..." : props.botSubtitle}</p>
+          <p className={cn("truncate text-[12px]", "text-ivory/65")}>{sending ? "жазып жатыр..." : props.botSubtitle}</p>
         </div>
         {mood && <span className={cn("hidden rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold sm:inline", MOOD[mood]?.cls)}>{MOOD[mood]?.label}</span>}
-        <span className={cn("rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", props.messenger ? "bg-white/15" : "bg-canvas")}>{turns}/{props.maxTurns}</span>
+        <span className={cn("rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", "num bg-ivory/10 font-mono ring-1 ring-ivory/15")}>{turns}/{props.maxTurns}</span>
       </header>
 
-      <div className={cn("flex-1 space-y-3 overflow-y-auto px-4 py-5 scrollbar-thin sm:px-6", props.messenger ? "bg-[#EFEBE1] ornament-bg" : "bg-canvas/50")} aria-live="polite">
+      <div className={cn("flex-1 space-y-3 overflow-y-auto px-4 py-5 scrollbar-thin sm:px-6", props.messenger ? "bg-[#EFEBE1] ornament-bg" : "lab-grid-light bg-ivory-50")} aria-live="polite">
         <p className="mx-auto w-fit rounded-full bg-white/80 px-3 py-1 text-[11.5px] text-ink-muted shadow-sm">Сіз мұғалім рөліндесіз. Жауабыңызды өз сөзіңізбен жазыңыз.</p>
         {messages.map((m) => (
           <div key={m.id} className={cn("flex animate-fade-up", m.role === "user" ? "justify-end" : "justify-start")}>
             <div className={cn(
               "relative max-w-[82%] px-3.5 pb-1.5 pt-2 text-[14px] leading-relaxed shadow-sm sm:max-w-[70%]",
-              m.role === "user" ? "rounded-2xl rounded-tr-md bg-[#DCE6E0] text-ink" : "rounded-2xl rounded-tl-md bg-white text-ink",
+              m.role === "user" ? "rounded-2xl rounded-tr-md bg-sage-100 text-ink" : "rounded-2xl rounded-tl-md bg-white text-ink ring-1 ring-line-soft",
             )}>
               <p className="whitespace-pre-wrap break-words">{m.content}</p>
               <p className="mt-0.5 flex items-center justify-end gap-1 text-[10.5px] text-ink-muted">
@@ -132,7 +132,7 @@ export function SimulationChat(props: {
         <div ref={endRef} />
       </div>
 
-      <div className="space-y-2 border-t border-[#efeadf] bg-white p-3 sm:p-4">
+      <div className="space-y-2 border-t border-line-soft bg-white p-3 sm:p-4">
         {notice && <Notice tone="warning">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         {(resolved || limit) && (
@@ -150,7 +150,7 @@ export function SimulationChat(props: {
             disabled={sending || limit || finishing}
             placeholder={limit ? "Хабарлама шегі жетті" : "Хабарлама жазыңыз... (Enter — жіберу)"}
             aria-label="Хабарлама"
-            className="max-h-36 min-h-[46px] flex-1 resize-none rounded-2xl border border-[#ddd7c9] bg-canvas/60 px-4 py-3 text-[14px] focus:border-sage focus:outline-none focus:ring-4 focus:ring-sage-100"
+            className="max-h-36 min-h-[46px] flex-1 resize-none rounded-2xl border border-line-strong bg-ivory-50 px-4 py-3 text-[14px] focus:border-forest/40 focus:outline-none focus:ring-4 focus:ring-sage-100"
           />
           <Button type="submit" size="icon" className="h-[46px] w-[46px] rounded-full" disabled={!text.trim() || sending || limit} aria-label="Жіберу">
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizontal className="h-4 w-4" />}

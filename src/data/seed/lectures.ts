@@ -17,13 +17,13 @@ export const C = {
 };
 
 export const courses: SeedCourse[] = [
-  { id: C.pedagogy, title: "Педагогика", slug: "pedagogika", description: "Педагогика ғылымының пәні, міндеттері, категориялары және бастауыш сынып мұғалімінің кәсіби қызметі.", color: "#244538", position: 1, owner_id: TEACHER_ID, status: "published" },
-  { id: C.foundations, title: "Педагогиканың жалпы негіздері", slug: "zhalpy-negizder", description: "Тұлғаның дамуы, тәрбиеленуі және білім беру жүйесінің әдіснамалық негіздері.", color: "#617D68", position: 2, owner_id: TEACHER_ID, status: "published" },
-  { id: C.upbringing, title: "Тәрбие теориясы", slug: "tarbie-teoriyasy", description: "Тәрбие мақсаты, принциптері, әдістері мен формалары; ұлттық тәрбие дәстүрлері.", color: "#B99A60", position: 3, owner_id: TEACHER_ID, status: "published" },
-  { id: C.didactics, title: "Дидактика", slug: "didaktika", description: "Оқыту теориясы: оқыту принциптері, мазмұны, әдістері, формалары және бағалау.", color: "#2E5546", position: 4, owner_id: TEACHER2_ID, status: "published" },
-  { id: C.psychology, title: "Педагогикалық психология", slug: "ped-psihologiya", description: "Кіші мектеп жасындағы баланың танымдық, эмоциялық және әлеуметтік дамуы.", color: "#7E6740", position: 5, owner_id: TEACHER_ID, status: "published" },
-  { id: C.methods, title: "Бастауыш мектептегі оқыту әдістемесі", slug: "oqytu-adistemesi", description: "Бастауыш сыныптағы сабақты жоспарлау, белсенді оқыту әдістері және саралау.", color: "#506A57", position: 6, owner_id: TEACHER2_ID, status: "published" },
-  { id: C.inclusive, title: "Инклюзивті білім беру", slug: "inklyuziv", description: "Ерекше білім беру қажеттіліктері бар балаларды оқыту мен қолдаудың тәсілдері.", color: "#9D8150", position: 7, owner_id: TEACHER_ID, status: "published" },
+  { id: C.pedagogy, title: "Педагогика", slug: "pedagogika", description: "Педагогика ғылымының пәні, міндеттері, категориялары және бастауыш сынып мұғалімінің кәсіби қызметі.", color: "#203D32", position: 1, owner_id: TEACHER_ID, status: "published" },
+  { id: C.foundations, title: "Педагогиканың жалпы негіздері", slug: "zhalpy-negizder", description: "Тұлғаның дамуы, тәрбиеленуі және білім беру жүйесінің әдіснамалық негіздері.", color: "#5E7B68", position: 2, owner_id: TEACHER_ID, status: "published" },
+  { id: C.upbringing, title: "Тәрбие теориясы", slug: "tarbie-teoriyasy", description: "Тәрбие мақсаты, принциптері, әдістері мен формалары; ұлттық тәрбие дәстүрлері.", color: "#B69A63", position: 3, owner_id: TEACHER_ID, status: "published" },
+  { id: C.didactics, title: "Дидактика", slug: "didaktika", description: "Оқыту теориясы: оқыту принциптері, мазмұны, әдістері, формалары және бағалау.", color: "#2A4C3F", position: 4, owner_id: TEACHER2_ID, status: "published" },
+  { id: C.psychology, title: "Педагогикалық психология", slug: "ped-psihologiya", description: "Кіші мектеп жасындағы баланың танымдық, эмоциялық және әлеуметтік дамуы.", color: "#76613A", position: 5, owner_id: TEACHER_ID, status: "published" },
+  { id: C.methods, title: "Бастауыш мектептегі оқыту әдістемесі", slug: "oqytu-adistemesi", description: "Бастауыш сыныптағы сабақты жоспарлау, белсенді оқыту әдістері және саралау.", color: "#4C6655", position: 6, owner_id: TEACHER2_ID, status: "published" },
+  { id: C.inclusive, title: "Инклюзивті білім беру", slug: "inklyuziv", description: "Ерекше білім беру қажеттіліктері бар балаларды оқыту мен қолдаудың тәсілдері.", color: "#977D4C", position: 7, owner_id: TEACHER_ID, status: "published" },
   { id: C.parents, title: "Ата-аналармен педагогикалық жұмыс", slug: "ata-analarmen-zhumys", description: "Отбасы мен мектептің ынтымақтастығы, ата-анамен тиімді коммуникация.", color: "#1B342A", position: 8, owner_id: TEACHER_ID, status: "published" },
 ];
 

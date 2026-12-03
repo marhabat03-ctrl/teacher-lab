@@ -45,7 +45,7 @@ export function FeedbackForm({ kind, id, initial }: { kind: "attempt" | "case"; 
     <form action={action} className="mt-2 space-y-2">
       <input type="hidden" name="id" value={id} />
       <Textarea name="feedback" rows={2} defaultValue={initial ?? ""} placeholder="Студентке пікір..." maxLength={2000} className="min-h-[64px]" aria-label="Пікір" />
-      <div className="flex items-center gap-2"><SubmitButton size="sm" variant="outline">Пікірді сақтау</SubmitButton>{s.ok && <span className="text-[12px] text-forest">{s.ok}</span>}{s.error && <span className="text-[12px] text-[#9b3b2f]">{s.error}</span>}</div>
+      <div className="flex items-center gap-2"><SubmitButton size="sm" variant="outline">Пікірді сақтау</SubmitButton>{s.ok && <span className="text-[12px] text-forest">{s.ok}</span>}{s.error && <span className="text-[12px] text-danger">{s.error}</span>}</div>
     </form>
   );
 }

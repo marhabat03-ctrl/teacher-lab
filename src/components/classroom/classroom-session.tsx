@@ -9,7 +9,7 @@ import { CLASSROOM_PROFILE_LABELS } from "@/lib/constants";
 import type { ClassroomPupil, ClassroomTurn } from "@/types/db";
 import { cn, initials } from "@/lib/utils";
 
-const COLORS = ["#617D68", "#B99A60", "#2E5546", "#9D8150", "#506A57", "#7E6740"];
+const COLORS = ["#5E7B68", "#B69A63", "#2A4C3F", "#977D4C", "#4C6655", "#76613A"];
 const QUICK = ["Алдымен тақтадағы суретке қарайық.", "Көршіңмен жұпта талқылаңдар: ...", "Жарайсыңдар! Енді келесі қадам: ...", "Кім қосымша күрделі тапсырма алғысы келеді?", "Орындарымыздан тұрып, сергіту жасайық!"];
 
 export function ClassroomSession(props: { sessionId: string; pupils: ClassroomPupil[]; transcript: ClassroomTurn[]; engagement: Record<string, number>; maxTurns: number }) {
@@ -62,38 +62,38 @@ export function ClassroomSession(props: { sessionId: string; pupils: ClassroomPu
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="flex h-[calc(100vh-190px)] min-h-[540px] flex-col overflow-hidden rounded-2xl border border-[#e3ddcf] bg-white shadow-card">
-        <div className="flex items-center justify-between border-b border-[#efeadf] px-5 py-3">
-          <p className="text-[14px] font-semibold">Сынып · {turns}/{props.maxTurns} нұсқаулық</p>
-          <span className="text-[12.5px] text-ink-muted">Орташа белсенділік: <b className="text-forest">{avg}%</b></span>
+      <div className="flex h-[calc(100vh-190px)] min-h-[540px] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+        <div className="flex items-center justify-between border-b border-line-soft bg-forest px-5 py-3 text-ivory">
+          <p className="text-[14px] font-semibold text-ivory">Сынып · {turns}/{props.maxTurns} нұсқаулық</p>
+          <span className="text-[12.5px] text-ivory/65">Орташа белсенділік: <b className="num text-gold-200">{avg}%</b></span>
         </div>
-        <div className="flex-1 space-y-3 overflow-y-auto bg-canvas/50 p-5 scrollbar-thin" aria-live="polite">
+        <div className="kerege-bg flex-1 space-y-3 overflow-y-auto bg-ivory-50 p-5 scrollbar-thin" aria-live="polite">
           {transcript.map((t, i) => {
             if (t.role === "narrator") return <p key={i} className="mx-auto max-w-[90%] text-center text-[12.5px] italic text-ink-muted">{t.content}</p>;
             if (t.role === "teacher") return (
-              <div key={i} className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-tr-md bg-forest px-4 py-2.5 text-[14px] text-white"><p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold text-gold-200"><Megaphone className="h-3 w-3" /> Мұғалім</p>{t.content}</div></div>
+              <div key={i} className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-tr-md bg-forest px-4 py-2.5 text-[14px] text-ivory shadow-sm"><p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold text-gold-200"><Megaphone className="h-3 w-3" /> Мұғалім</p>{t.content}</div></div>
             );
             const p = pupil(t.pupil_id);
             return (
               <div key={i} className="flex items-start gap-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white" style={{ background: color(t.pupil_id) }}>{initials(p?.name ?? "?")}</span>
-                <div className="max-w-[80%] rounded-2xl rounded-tl-md bg-white px-4 py-2 text-[14px] shadow-sm"><p className="text-[11px] font-semibold text-ink-muted">{p?.name}</p>{t.content}</div>
+                <div className="max-w-[80%] rounded-2xl rounded-tl-md bg-white px-4 py-2 text-[14px] shadow-sm ring-1 ring-line-soft"><p className="text-[11px] font-semibold text-ink-muted">{p?.name}</p>{t.content}</div>
               </div>
             );
           })}
           {busy && <p className="flex items-center gap-2 text-[13px] text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" /> Оқушылар әрекет етіп жатыр...</p>}
           <div ref={endRef} />
         </div>
-        <div className="space-y-2 border-t border-[#efeadf] p-3 sm:p-4">
+        <div className="space-y-2 border-t border-line-soft p-3 sm:p-4">
           {notice && <Notice tone="warning">{notice}</Notice>}
           {error && <Notice tone="error">{error}</Notice>}
           <div className="scrollbar-thin flex gap-1.5 overflow-x-auto pb-1">
-            {QUICK.map((q) => <button key={q} type="button" onClick={() => setText(q)} className="shrink-0 rounded-full border border-[#e6e0d2] px-3 py-1 text-[12px] text-ink-muted hover:border-gold hover:text-ink">{q}</button>)}
+            {QUICK.map((q) => <button key={q} type="button" onClick={() => setText(q)} className="shrink-0 rounded-full border border-line bg-white px-3 py-1 text-[12px] text-ink-muted transition hover:border-gold hover:text-ink">{q}</button>)}
           </div>
           <form onSubmit={send} className="flex items-end gap-2">
             <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} maxLength={1500}
               disabled={busy || turns >= props.maxTurns} placeholder="Сыныпқа нұсқаулық беріңіз немесе сұрақ қойыңыз..." aria-label="Нұсқаулық"
-              className="min-h-[52px] flex-1 resize-none rounded-2xl border border-[#ddd7c9] bg-canvas/60 px-4 py-3 text-[14px] focus:border-sage focus:outline-none focus:ring-4 focus:ring-sage-100" />
+              className="min-h-[52px] flex-1 resize-none rounded-2xl border border-line-strong bg-ivory-50 px-4 py-3 text-[14px] focus:border-forest/40 focus:outline-none focus:ring-4 focus:ring-sage-100" />
             <Button type="submit" disabled={busy || text.trim().length < 3 || turns >= props.maxTurns}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Айту"}</Button>
           </form>
           <div className="flex justify-end">
@@ -104,14 +104,15 @@ export function ClassroomSession(props: { sessionId: string; pupils: ClassroomPu
         </div>
       </div>
       <aside className="space-y-3">
+        <p className="eyebrow-plain px-1">Сынып</p>
         {props.pupils.map((p) => {
           const v = engagement[p.id] ?? 0;
           return (
-            <div key={p.id} className="rounded-2xl border border-[#ebe6da] bg-white p-4 shadow-card">
+            <div key={p.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full text-[12px] font-bold text-white" style={{ background: color(p.id) }}>{initials(p.name)}</span>
                 <div className="min-w-0 flex-1"><p className="text-[13.5px] font-semibold">{p.name}</p><p className="truncate text-[11.5px] text-ink-muted">{CLASSROOM_PROFILE_LABELS[p.profile]}</p></div>
-                <span className={cn("text-[13px] font-bold", v >= 65 ? "text-forest" : v >= 45 ? "text-gold-600" : "text-[#9b3b2f]")}>{v}%</span>
+                <span className={cn("text-[13px] font-bold", v >= 65 ? "text-forest" : v >= 45 ? "text-gold-600" : "text-danger")}>{v}%</span>
               </div>
               <Progress value={v} className="mt-2.5 h-1.5" tone={v >= 65 ? "forest" : v >= 45 ? "gold" : "sage"} />
             </div>

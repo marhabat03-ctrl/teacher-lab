@@ -90,14 +90,14 @@ function OptionsGrid({ q, picked, verdict, busy, onPick }: { q: ClientQuestion; 
           disabled={busy || !!verdict}
           onClick={() => onPick(i)}
           className={cn(
-            "rounded-xl border-2 px-4 py-3 text-left text-[14px] font-medium transition active:scale-[0.98]",
+            "rounded-xl border-2 px-4 py-3.5 text-left text-[14px] font-medium transition duration-200 hover:-translate-y-0.5 active:scale-[0.98]",
             picked === i && verdict?.correct && "animate-pop border-forest bg-forest text-white",
-            picked === i && verdict && !verdict.correct && "animate-shake border-[#c9867b] bg-[#fbf0ee]",
-            picked !== i && ["border-[#4D96FF]/40 bg-[#EEF5FF] hover:border-[#4D96FF]", "border-[#6BCB77]/40 bg-[#EFFAF1] hover:border-[#6BCB77]", "border-[#FF9F45]/40 bg-[#FFF4E8] hover:border-[#FF9F45]", "border-[#C77DFF]/40 bg-[#F7EEFF] hover:border-[#C77DFF]"][i % 4],
+            picked === i && verdict && !verdict.correct && "animate-shake border-danger-400 bg-danger-50",
+            picked !== i && ["border-forest/15 bg-forest-50 hover:border-forest/50", "border-gold/30 bg-gold-50 hover:border-gold", "border-sage-200 bg-sage-50 hover:border-sage", "border-[#C98B6B]/30 bg-[#F7EEE8] hover:border-[#C98B6B]"][i % 4],
             picked === i && !verdict && "border-gold bg-gold-50",
           )}
         >
-          <span className={cn("mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-extrabold text-white", ["bg-[#4D96FF]", "bg-[#6BCB77]", "bg-[#FF9F45]", "bg-[#C77DFF]"][i % 4])}>{String.fromCharCode(65 + i)}</span>{o}
+          <span className={cn("mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-extrabold text-white", ["bg-forest", "bg-gold", "bg-sage", "bg-[#B5785A]"][i % 4])}>{String.fromCharCode(65 + i)}</span>{o}
         </button>
       ))}
     </div>
@@ -106,7 +106,7 @@ function OptionsGrid({ q, picked, verdict, busy, onPick }: { q: ClientQuestion; 
 
 function TimerBadge({ left }: { left: number }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[14px] font-bold", left <= 5 ? "bg-[#fbf0ee] text-[#9b3b2f]" : "bg-canvas text-forest")}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[14px] font-bold", left <= 5 ? "bg-danger-50 text-danger" : "bg-canvas text-forest")}>
       <Timer className="h-4 w-4" />{left}с
     </span>
   );
@@ -143,7 +143,7 @@ function Kid({ x, shirt, hat, dir, cheer }: { x: number; shirt: string; hat: str
         <path d="M-1 92 L22 98" stroke={skin} strokeWidth="7" strokeLinecap="round" />
         <circle cx="0" cy="58" r="19" fill={skin} stroke="#2B2B40" strokeWidth="2.5" />
         <path d="M-19 54 Q-18 34 0 34 Q18 34 19 54 Q10 46 0 46 Q-10 46 -19 54 Z" fill={hat} stroke="#2B2B40" strokeWidth="2.5" />
-        <path d="M-12 44 l4 -4 l4 4 l4 -4 l4 4 l4 -4" stroke="#FFE27A" strokeWidth="2" fill="none" />
+        <path d="M-12 44 l4 -4 l4 4 l4 -4 l4 4 l4 -4" stroke="#F0E7D3" strokeWidth="2" fill="none" />
         <circle cx="7" cy="58" r="2.6" fill="#2B2B40" />
         <circle cx="-3" cy="58" r="2.6" fill="#2B2B40" />
         <circle cx="12" cy="65" r="3.5" fill="#FF8FA3" opacity="0.7" />
@@ -176,45 +176,45 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
 
   return (
     <div className="space-y-5">
-      <div className="overflow-hidden rounded-3xl border-4 border-white shadow-lift">
-        <div className="relative bg-gradient-to-b from-[#7EC8F2] via-[#BFE6FB] to-[#E9F7FF] px-3 pt-3">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white p-1.5 shadow-lift">
+        <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-b from-[#C9DBD3] via-[#E1EAE3] to-[#F4F0E7] px-3 pt-3">
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="rounded-full bg-[#2D9CDB] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">🔵 Сіздің команда</span>
+            <span className="rounded-full bg-forest px-3 py-1 text-[12.5px] font-extrabold text-ivory shadow">🔵 Сіздің команда</span>
             <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
-            <span className="rounded-full bg-[#EB5757] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">Қарсылас 🔴</span>
+            <span className="rounded-full bg-[#A65F45] px-3 py-1 text-[12.5px] font-extrabold text-ivory shadow">Қарсылас 🔴</span>
           </div>
           {shout > 0 && (
             <div key={shout} className="pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center" aria-live="polite">
-              <span className="animate-shout rounded-2xl bg-[#FFD93D] px-5 py-1.5 text-[26px] font-black tracking-wide text-[#C1121F] shadow-lg ring-4 ring-white sm:text-[34px]">АЛҒА! АЛҒА!</span>
+              <span className="animate-shout rounded-2xl bg-gold px-5 py-1.5 text-[26px] font-black tracking-wide text-forest-900 shadow-lg ring-4 ring-ivory sm:text-[34px]">АЛҒА! АЛҒА!</span>
             </div>
           )}
           <svg viewBox="0 0 520 190" className="relative -mt-4 w-full" role="img" aria-label="Арқан тартыс">
-            <circle cx="460" cy="40" r="22" fill="#FFD93D" />
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M460 8 V0" transform={`rotate(${a} 460 40)`} stroke="#FFD93D" strokeWidth="4" strokeLinecap="round" />)}
+            <circle cx="460" cy="40" r="22" fill="#E2D0A9" />
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M460 8 V0" transform={`rotate(${a} 460 40)`} stroke="#E2D0A9" strokeWidth="4" strokeLinecap="round" />)}
             <g fill="#fff" opacity="0.95"><ellipse cx="90" cy="40" rx="30" ry="12" /><ellipse cx="112" cy="32" rx="20" ry="12" /><ellipse cx="300" cy="28" rx="26" ry="10" /></g>
-            <path d="M0 120 Q120 92 260 118 T520 112 V190 H0 Z" fill="#8BD17C" />
-            <path d="M0 140 Q140 124 280 142 T520 138 V190 H0 Z" fill="#6CBF5B" />
+            <path d="M0 120 Q120 92 260 118 T520 112 V190 H0 Z" fill="#A6BCAA" />
+            <path d="M0 140 Q140 124 280 142 T520 138 V190 H0 Z" fill="#86A08D" />
             <g transform="translate(380 74) scale(0.7)">
               <path d="M8 36 Q32 6 56 36 Z" fill="#FFF7E6" stroke="#8A5A3B" strokeWidth="2.5" /><rect x="8" y="36" width="48" height="20" fill="#fff" stroke="#8A5A3B" strokeWidth="2.5" />
-              <path d="M8 42 H56" stroke="#E2574C" strokeWidth="4" /><path d="M26 56 V46 Q32 42 38 46 V56 Z" fill="#E2574C" />
+              <path d="M8 42 H56" stroke="#B69A63" strokeWidth="4" /><path d="M26 56 V46 Q32 42 38 46 V56 Z" fill="#203D32" />
             </g>
             <path d="M260 120 V170" stroke="#fff" strokeWidth="4" strokeDasharray="8 6" />
             <g style={{ transform: `translateX(${shift}px)`, transition: "transform .8s cubic-bezier(.3,1.6,.5,1)" }}>
               <path d="M40 96 Q260 104 480 96" stroke="#A0522D" strokeWidth="7" fill="none" strokeLinecap="round" />
               <path d="M40 96 Q260 104 480 96" stroke="#D99058" strokeWidth="3" fill="none" strokeDasharray="6 6" />
-              <g transform="translate(260 100)"><path d="M0 0 V-34" stroke="#5B3A29" strokeWidth="3" /><path d="M0 -34 L26 -26 L0 -18 Z" fill="#FFD93D" stroke="#5B3A29" strokeWidth="2" /></g>
-              <Kid x={70} shirt="#2D9CDB" hat="#9B51E0" dir={1} cheer={cheerA} />
-              <Kid x={120} shirt="#27AE60" hat="#F2994A" dir={1} cheer={cheerA} />
-              <Kid x={170} shirt="#56CCF2" hat="#EB5757" dir={1} cheer={cheerA} />
-              <Kid x={350} shirt="#EB5757" hat="#2D9CDB" dir={-1} cheer={cheerB} />
-              <Kid x={400} shirt="#F2994A" hat="#27AE60" dir={-1} cheer={cheerB} />
-              <Kid x={450} shirt="#BB6BD9" hat="#F2C94C" dir={-1} cheer={cheerB} />
+              <g transform="translate(260 100)"><path d="M0 0 V-34" stroke="#5B3A29" strokeWidth="3" /><path d="M0 -34 L26 -26 L0 -18 Z" fill="#B69A63" stroke="#5B3A29" strokeWidth="2" /></g>
+              <Kid x={70} shirt="#203D32" hat="#B69A63" dir={1} cheer={cheerA} />
+              <Kid x={120} shirt="#2A4C3F" hat="#977D4C" dir={1} cheer={cheerA} />
+              <Kid x={170} shirt="#4C6655" hat="#B69A63" dir={1} cheer={cheerA} />
+              <Kid x={350} shirt="#A65F45" hat="#203D32" dir={-1} cheer={cheerB} />
+              <Kid x={400} shirt="#C98B6B" hat="#2A4C3F" dir={-1} cheer={cheerB} />
+              <Kid x={450} shirt="#8E5A44" hat="#B69A63" dir={-1} cheer={cheerB} />
             </g>
           </svg>
         </div>
-        <div className="flex justify-center gap-1.5 bg-[#6CBF5B] py-2">
+        <div className="mt-1.5 flex justify-center gap-1.5 rounded-[20px] bg-forest py-2.5">
           {questions.map((_, i) => (
-            <span key={i} className={cn("h-3 w-3 rounded-full border-2 border-white", i < g.history.length ? (g.history[i] ? "bg-[#2D9CDB]" : "bg-[#EB5757]") : i === g.index ? "animate-pulse bg-[#FFD93D]" : "bg-white/40")} />
+            <span key={i} className={cn("h-3 w-3 rounded-full border border-ivory/60", i < g.history.length ? (g.history[i] ? "bg-sage-200" : "bg-[#C98B6B]") : i === g.index ? "animate-pulse bg-gold" : "bg-ivory/20")} />
           ))}
         </div>
       </div>
@@ -225,7 +225,7 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
 
 /* ════════════ «Асық ату» — colourful asyqs on the line, a red «сақа» ════════════ */
 
-const DYES = ["#F7E9CC", "#FF6B6B", "#4D96FF", "#6BCB77", "#FFD93D", "#C77DFF", "#FF9F45"];
+const DYES = ["#F7E9CC", "#C98B6B", "#8FB3AE", "#A6BCAA", "#E2D0A9", "#B69A63", "#D9B99B"];
 
 export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: StepGameProps) {
   const g = useStepGame(attemptId, questions, progress, onFinish);
@@ -237,15 +237,15 @@ export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: Step
 
   return (
     <div className="space-y-5">
-      <div className="overflow-hidden rounded-3xl border-4 border-white bg-gradient-to-b from-[#FFE8B6] via-[#F9D98F] to-[#E9BE6C] p-4 shadow-lift">
+      <div className="overflow-hidden rounded-3xl border border-gold/30 bg-gradient-to-b from-gold-50 via-gold-100 to-gold-200 p-4 shadow-lift">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full bg-white/85 px-3 py-1 text-[13px] font-extrabold text-[#8A4B1F] shadow-sm">🏆 Ұтылған асық: {won}/{questions.length}</span>
+          <span className="rounded-full bg-white/85 px-3 py-1 text-[13px] font-extrabold text-gold-700 shadow-sm">🏆 Ұтылған асық: {won}/{questions.length}</span>
           <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
           <span className="flex gap-0.5 rounded-full bg-white/85 px-2 py-1 shadow-sm" aria-label={`Өмір: ${Math.max(0, lives)}`}>
-            {[0, 1, 2].map((i) => <Heart key={i} className={cn("h-5 w-5", i < lives ? "fill-[#FF4D6D] text-[#FF4D6D]" : "text-[#d9cfc0]")} />)}
+            {[0, 1, 2].map((i) => <Heart key={i} className={cn("h-5 w-5", i < lives ? "fill-danger-400 text-danger-400" : "text-line-strong")} />)}
           </span>
         </div>
-        <div className="relative rounded-2xl bg-[#E8B866]/60 px-2 pb-4 pt-8 ring-2 ring-[#C98B3B]/40">
+        <div className="relative rounded-2xl bg-gold-300/40 px-2 pb-4 pt-8 ring-1 ring-gold/40">
           <div className="absolute inset-x-6 top-[58%] h-1.5 rounded-full bg-white/80" aria-hidden />
           <div className="relative flex flex-wrap items-end justify-center gap-1.5">
             {questions.map((_, i) => {
@@ -259,8 +259,8 @@ export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: Step
             })}
           </div>
           <div className="mt-5 flex items-center justify-center gap-2">
-            <svg viewBox="0 0 64 64" className={cn("h-16 w-16 drop-shadow-md", g.verdict?.correct && "animate-pop")} aria-hidden><AsyqIcon fill="#E63946" s={1} /></svg>
-            <span className="rounded-full bg-white/85 px-3 py-1 text-[12.5px] font-bold text-[#8A4B1F]">Қызыл сақа — дұрыс жауап асықты сызықтан ұшырады!</span>
+            <svg viewBox="0 0 64 64" className={cn("h-16 w-16 drop-shadow-md", g.verdict?.correct && "animate-pop")} aria-hidden><AsyqIcon fill="#A65F45" s={1} /></svg>
+            <span className="rounded-full bg-white/85 px-3 py-1 text-[12.5px] font-bold text-gold-700">Қызыл сақа — дұрыс жауап асықты сызықтан ұшырады!</span>
           </div>
         </div>
       </div>
@@ -272,8 +272,8 @@ export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: Step
 function QuestionCard({ g, total }: { g: ReturnType<typeof useStepGame>; total: number }) {
   if (!g.q) return null;
   return (
-    <div className="rounded-2xl border border-[#ebe6da] bg-white p-6 shadow-card">
-      <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-gold-600">{g.index + 1} / {total}</p>
+    <div className="rounded-2xl border border-line bg-white p-6 shadow-card">
+      <div className="mb-3 flex items-center gap-3"><p className="num text-[12px] font-semibold uppercase tracking-eyebrow text-gold-600">{g.index + 1} / {total}</p><span className="h-1 flex-1 overflow-hidden rounded-full bg-sage-100"><span className="block h-full rounded-full bg-gold transition-all duration-500" style={{ width: `${((g.index + 1) / total) * 100}%` }} /></span></div>
       <p className="mb-4 text-[16px] font-semibold leading-snug">{g.q.prompt}</p>
       <OptionsGrid q={g.q} picked={g.picked} verdict={g.verdict} busy={g.busy} onPick={g.answer} />
       {g.error && (
@@ -285,7 +285,7 @@ function QuestionCard({ g, total }: { g: ReturnType<typeof useStepGame>; total: 
         </Notice>
       )}
       {g.verdict && (
-        <div className={cn("mt-4 flex animate-fade-up flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[13.5px]", g.verdict.correct ? "bg-forest-50 text-forest" : "bg-[#fbf0ee] text-[#8a352a]")}>
+        <div className={cn("mt-4 flex animate-fade-up flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[13.5px]", g.verdict.correct ? "bg-forest-50 text-forest" : "bg-danger-50 text-danger-700")}>
           <span className="flex-1"><b>{g.verdict.correct ? "Дұрыс! " : g.picked === -1 ? "Уақыт бітті. " : "Қате. "}</b>{!g.verdict.correct && g.verdict.feedback}</span>
           <Button size="sm" onClick={g.next}>{g.index + 1 >= total ? "Нәтижені көру" : "Келесі"}</Button>
         </div>
@@ -358,14 +358,14 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-        <span className="rounded-full bg-[#6BCB77] px-3 py-1 font-extrabold text-white">🃏 Табылған жұп: {done.size / 2}/{left.length}</span>
+        <span className="rounded-full bg-forest px-3 py-1 font-extrabold text-ivory">🃏 Табылған жұп: {done.size / 2}/{left.length}</span>
         <SoundToggle />
-        <span className="rounded-full bg-[#FFE3E3] px-3 py-1 font-bold text-[#C9184A]">Қате: {mistakes}</span>
+        <span className="rounded-full bg-danger-50 px-3 py-1 font-bold text-danger">Қате: {mistakes}</span>
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {cards.map((c) => {
           const visible = open.includes(c.key) || done.has(c.key);
-          const backs = ["#4D96FF", "#FF6B6B", "#6BCB77", "#C77DFF", "#FF9F45", "#00B4D8"];
+          const backs = ["#203D32", "#2A4C3F", "#4C6655", "#977D4C", "#18302A", "#76613A"];
           const back = backs[cards.indexOf(c) % backs.length];
           return (
             <button
@@ -376,7 +376,7 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
               aria-label={visible ? c.text : "Жабық карта"}
               className={cn(
                 "flex min-h-[92px] items-center justify-center rounded-xl border-2 p-3 text-center text-[13px] font-semibold leading-snug transition-all duration-300",
-                visible ? (done.has(c.key) ? "animate-pop border-[#2E9E4F] bg-[#E3F9E7] text-[#1E6B35]" : c.side === "L" ? "animate-pop border-[#FFB703] bg-[#FFF6DA] text-[#7A4E00]" : "animate-pop border-[#4D96FF] bg-[#EAF2FF] text-[#1B4A9C]") : "card-back-ornament border-white text-transparent shadow-md hover:-translate-y-0.5 hover:brightness-110",
+                visible ? (done.has(c.key) ? "animate-pop border-forest bg-forest-50 text-forest" : c.side === "L" ? "animate-pop border-gold bg-gold-50 text-gold-700" : "animate-pop border-sage bg-sage-50 text-forest") : "card-back-ornament border-ivory text-transparent shadow-md hover:-translate-y-0.5 hover:brightness-110",
               )}
               style={visible ? undefined : { backgroundColor: back }}
             >
@@ -422,11 +422,11 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
   return (
     <div className="space-y-4">
       <p className="text-[12.5px] text-ink-muted">Карточканы таңдап, содан кейін тиісті себетті басыңыз. Қате қойсаңыз, себеттегі карточканы басып қайтарыңыз.</p>
-      <div className="flex min-h-[52px] flex-wrap gap-2 rounded-xl border-2 border-dashed border-[#e2dccd] bg-white/60 p-3">
+      <div className="flex min-h-[52px] flex-wrap gap-2 rounded-xl border-2 border-dashed border-line bg-white/60 p-3">
         {unplaced.length === 0 && <span className="text-[13px] text-forest">Барлық карточка орналастырылды ✓</span>}
         {unplaced.map(({ t, i }) => (
           <button key={i} type="button" disabled={disabled} onClick={() => setSelected(selected === i ? null : i)}
-            className={cn("rounded-xl border-2 px-3 py-2 text-[13px] font-semibold shadow-sm transition", selected === i ? "-translate-y-1 rotate-[-2deg] border-[#FFB703] bg-[#FFF6DA] shadow-lg" : "border-[#C77DFF]/40 bg-white hover:border-[#C77DFF]")}>
+            className={cn("rounded-xl border-2 px-3 py-2 text-[13px] font-semibold shadow-sm transition", selected === i ? "-translate-y-1 rotate-[-2deg] border-gold bg-gold-50 shadow-lg" : "border-line-strong bg-white hover:border-gold")}>
             {t}
           </button>
         ))}
@@ -434,7 +434,7 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
       <div className="grid gap-3 sm:grid-cols-2">
         {categories.map((cat, ci) => (
           <button key={cat} type="button" onClick={() => place(cat)} disabled={disabled}
-            className={cn("min-h-[130px] rounded-3xl border-4 p-3 text-left transition", ci % 2 ? "border-[#FF9F45] bg-[#FFF4E8]" : "border-[#4D96FF] bg-[#EEF5FF]", selected !== null && "scale-[1.01] shadow-lg ring-4 ring-[#FFD93D]/60")}>
+            className={cn("min-h-[130px] rounded-3xl border-2 p-4 text-left transition", ci % 2 ? "border-gold/60 bg-gold-50" : "border-forest/30 bg-sage-50", selected !== null && "scale-[1.01] shadow-lg ring-4 ring-gold/30")}>
             <p className="mb-2 flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-forest">🧺 {cat}</p>
             <div className="flex flex-wrap gap-1.5">
               {items.map((t, i) => catOf(current[i]) === cat && (
@@ -444,7 +444,7 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
                     e.stopPropagation();
                     setCurrent((prev) => prev.map((v, j) => (j === i ? "" : v)));
                   }}
-                  className={cn("animate-pop cursor-pointer rounded-lg px-2 py-1 text-[12px] font-semibold text-white shadow", ci % 2 ? "bg-[#F77F00]" : "bg-[#3A86FF]")}>
+                  className={cn("animate-pop cursor-pointer rounded-lg px-2 py-1 text-[12px] font-semibold text-white shadow", ci % 2 ? "bg-gold-600" : "bg-forest")}>
                   {t} <X className="inline h-3 w-3" />
                 </span>
               ))}
@@ -473,7 +473,7 @@ export function WordQuestion({ q, value, onChange, disabled }: { q: ClientQuesti
       <p className="rounded-xl bg-canvas px-4 py-3 text-[14px]"><b className="text-forest">Анықтама: </b>{String(q.payload.clue)}</p>
       <div className="flex flex-wrap justify-center gap-1.5">
         {Array.from({ length }).map((_, i) => (
-          <span key={i} className={cn("flex h-12 w-11 items-center justify-center rounded-xl border-b-4 text-[21px] font-extrabold", picked[i] ? ["animate-pop border-[#3A86FF] bg-[#EAF2FF] text-[#1B4A9C]", "animate-pop border-[#2E9E4F] bg-[#E3F9E7] text-[#1E6B35]", "animate-pop border-[#F77F00] bg-[#FFF4E8] text-[#8A4B00]"][i % 3] : "border-[#d9cfc0] bg-white")}>
+          <span key={i} className={cn("flex h-12 w-11 items-center justify-center rounded-xl border-b-4 text-[21px] font-extrabold", picked[i] ? ["animate-pop border-forest bg-forest-50 text-forest", "animate-pop border-gold bg-gold-50 text-gold-700", "animate-pop border-sage bg-sage-50 text-forest"][i % 3] : "border-line-strong bg-white")}>
             {picked[i] ? letters.find((l) => l.id === picked[i])?.ch : ""}
           </span>
         ))}
@@ -506,7 +506,7 @@ export function StarRating({ score, passed }: { score: number; passed: boolean }
     <div className="flex items-center gap-1" aria-label={`${stars} жұлдыз`}>
       {[0, 1, 2].map((i) => (
         <svg key={i} viewBox="0 0 24 24" className={cn("h-8 w-8", i < stars && "animate-pop")} style={{ animationDelay: `${i * 0.15}s` }} aria-hidden>
-          <path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill={i < stars ? "#B99A60" : "#E8E4D9"} stroke="#244538" strokeWidth="1" />
+          <path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill={i < stars ? "#B69A63" : "#ECE7DB"} stroke="#203D32" strokeWidth="1" />
         </svg>
       ))}
     </div>

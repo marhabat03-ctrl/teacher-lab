@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, CalendarClock, Flame, Puzzle, Sparkles, Trophy } from "lucide-react";
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Notice, Progress, StatCard } from "@/components/ui/misc";
+import { Notice, ProgressRing, StatCard } from "@/components/ui/misc";
+import { Shanyrak } from "@/components/brand/ornament";
 import { Badge } from "@/components/ui/badge";
 import { WeeklyActivityChart, XpTrendChart } from "@/components/charts/charts";
-import { ModuleArt } from "@/components/brand/edu-art";
 import { BadgeGrid, MissionList, NextTaskCard, RecentActivity } from "@/components/dashboard/widgets";
 import { requireUser } from "@/lib/auth/guards";
 import { studentOverview } from "@/lib/queries";
@@ -31,38 +31,41 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-8">
       {denied && <Notice tone="warning">Бұл бетке кіруге рұқсатыңыз жоқ.</Notice>}
-      <section className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <Card className="relative overflow-hidden">
-          <ModuleArt art="dashboard" className="pointer-events-none absolute -right-4 -top-2 hidden h-40 w-44 opacity-90 md:block" />
-          <CardBody className="relative p-7">
-            <p className="text-[13px] font-semibold text-gold-600">{greeting()}, {firstName}!</p>
-            <h1 className="mt-2 text-[28px] font-bold leading-tight">{user.fullName}</h1>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Badge tone="green">{o.level.current.level}-деңгей · {o.level.current.title}</Badge>
-              <Badge tone="gold"><Sparkles className="h-3 w-3" /> {o.level.xp} XP</Badge>
-              {o.counts.streak_days > 0 && <Badge tone="neutral"><Flame className="h-3 w-3 text-gold-600" /> {o.counts.streak_days} күн қатарынан</Badge>}
-            </div>
-            <div className="mt-6 max-w-lg">
-              <div className="mb-2 flex justify-between text-[12.5px]">
-                <span className="text-ink-muted">{o.level.next ? `Келесі деңгей: ${o.level.next.title}` : "Ең жоғары деңгейге жеттіңіз"}</span>
-                {o.level.next && <span className="font-semibold">{o.level.xpToNext} XP қалды</span>}
+      <section className="grid gap-5 lg:grid-cols-[1.65fr_1fr]">
+        <div className="relative overflow-hidden rounded-3xl bg-forest p-7 text-ivory shadow-lift sm:p-9">
+          <div className="kerege-bg-dark pointer-events-none absolute inset-0" aria-hidden />
+          <Shanyrak className="pointer-events-none absolute -right-20 -top-20 h-[320px] w-[320px] opacity-[0.16]" stroke="#F4F0E7" />
+          <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="eyebrow text-gold-200 before:bg-gold-200">{greeting()}, {firstName}!</p>
+              <h1 className="mt-3 text-[28px] font-bold leading-tight text-ivory sm:text-[34px]" style={{ letterSpacing: "-0.025em" }}>{user.fullName}</h1>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                <Badge tone="dark" className="bg-ivory/10 ring-1 ring-inset ring-ivory/15">{o.level.current.level}-деңгей · {o.level.current.title}</Badge>
+                <Badge tone="gold" className="bg-gold/15 text-gold-200 ring-gold/30"><Sparkles className="h-3 w-3" /> {o.level.xp} XP</Badge>
+                {o.counts.streak_days > 0 && <Badge tone="dark" className="bg-ivory/10 ring-1 ring-inset ring-ivory/15"><Flame className="h-3 w-3 text-gold-200" /> {o.counts.streak_days} күн қатарынан</Badge>}
               </div>
-              <Progress value={o.level.progress * 100} tone="gold" />
+              <p className="mt-5 max-w-md text-[13.5px] leading-relaxed text-ivory/70">{o.level.current.description}</p>
             </div>
-            <p className="mt-5 max-w-lg text-[13.5px] text-ink-muted">{o.level.current.description}</p>
-          </CardBody>
-        </Card>
+            <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-center sm:text-center">
+              <ProgressRing value={o.level.progress * 100} size={132} stroke={7} track="rgba(244,240,231,0.12)">
+                <span className="num text-[30px] font-bold leading-none text-ivory">{Math.round(o.level.progress * 100)}%</span>
+                <span className="mt-1 text-[10.5px] font-semibold uppercase tracking-eyebrow text-ivory/55">деңгей</span>
+              </ProgressRing>
+              <p className="max-w-[170px] text-[12px] leading-snug text-ivory/65">{o.level.next ? <>Келесі деңгей: <b className="text-ivory">{o.level.next.title}</b> · {o.level.xpToNext} XP қалды</> : "Ең жоғары деңгейге жеттіңіз"}</p>
+            </div>
+          </div>
+        </div>
         <NextTaskCard {...o.recommendation} />
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Жалпы оқу прогресі" value={`${overall}%`} hint="Лекциялар мен тапсырмалар бойынша" icon={Trophy} />
         <StatCard label="Аяқталған лекциялар" value={`${o.lecturesDone}/${o.lecturesTotal}`} hint="Өзін-өзі тексерумен" icon={BookOpen} accent="sage" />
         <StatCard label="Өтілген тапсырмалар" value={`${o.assignmentsPassed}/${o.assignmentsTotal}`} hint={`${o.counts.simulations_completed} симуляция аяқталды`} icon={Puzzle} accent="gold" />
         <StatCard label="Күтудегі тапсырмалар" value={o.pending.length} hint="Оқытушы тағайындаған" icon={CalendarClock} />
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <section className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHeader>
             <div><CardTitle>Апталық статистика</CardTitle><CardDescription>Соңғы 7 күнде жинақталған XP</CardDescription></div>
@@ -76,7 +79,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Card>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-3">
+      <section className="grid items-start gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader><div><CardTitle>XP динамикасы</CardTitle><CardDescription>Соңғы 30 күн</CardDescription></div></CardHeader>
           <CardBody className="pt-2"><XpTrendChart data={o.trend} /></CardBody>
@@ -90,7 +93,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <ul className="space-y-2.5">
                 {o.pending.slice(0, 5).map(({ target, assignment }) => (
                   <li key={target.id}>
-                    <Link href={`/gamification/${assignment.id}`} className="block rounded-xl border border-[#efeadf] p-3 transition hover:border-sage">
+                    <Link href={`/gamification/${assignment.id}`} className="row-link">
                       <p className="text-[13.5px] font-semibold">{assignment.title}</p>
                       <p className="mt-0.5 text-[12px] text-ink-muted">{ACTIVITY_LABELS[assignment.activity_type]} · Мерзімі: {formatDate(target.due_date)}</p>
                     </Link>

@@ -1,11 +1,12 @@
 import { cn } from "@/lib/utils";
+import { SectionEmblem, type EmblemKey } from "./ornament";
 
 /*
  * Original education-themed illustrations (inline SVG, brand palette).
- * Forest #244538 · Sage #617D68 · Gold #B99A60 · Cream #F5F1E8 · Sand #E8E4D9
+ * Forest #203D32 · Sage #5E7B68 · Gold #B69A63 · Cream #F4F0E7 · Sand #ECE7DB
  */
 
-const C = { forest: "#244538", sage: "#617D68", gold: "#B99A60", cream: "#F5F1E8", sand: "#E8E4D9", mint: "#DCE6E0", wheat: "#F0E6D2", clay: "#C98B6B", white: "#FFFFFF" };
+const C = { forest: "#203D32", sage: "#5E7B68", gold: "#B69A63", cream: "#F4F0E7", sand: "#ECE7DB", mint: "#DCE5DC", wheat: "#F0E6D2", clay: "#C98B6B", white: "#FFFFFF" };
 
 /* ── Small reusable symbols (drawn in a 64×64 box) ───────────────── */
 
@@ -188,7 +189,7 @@ export function HeroScene({ className }: { className?: string }) {
       {/* blackboard */}
       <g transform="translate(150 52)">
         <rect width="200" height="120" rx="10" fill={C.forest} />
-        <rect x="8" y="8" width="184" height="104" rx="6" fill="#2E5546" />
+        <rect x="8" y="8" width="184" height="104" rx="6" fill="#2A4C3F" />
         <text x="24" y="44" fontSize="22" fontWeight="800" fill={C.cream} fontFamily="Manrope, sans-serif">Ә Б В</text>
         <text x="24" y="78" fontSize="18" fontWeight="700" fill={C.wheat} fontFamily="Manrope, sans-serif">2 + 3 = 5</text>
         <path d="M128 30 L150 52 L128 74 L106 52 Z M128 42 q-8 0 -6 8 q3 2 6 -1 M128 42 q8 0 6 8 q-3 2 -6 -1" fill="none" stroke={C.gold} strokeWidth="2" />
@@ -222,49 +223,29 @@ export function HeroScene({ className }: { className?: string }) {
   );
 }
 
-export type ArtKey = "lectures" | "games" | "lab" | "cases" | "library" | "heritage" | "classroom" | "diagnostics" | "profile" | "admin" | "dashboard";
+export type ArtKey = EmblemKey;
 
-/** Compact illustration shown next to each section title. */
-export function ModuleArt({ art, className }: { art: ArtKey; className?: string }) {
-  const content: Record<ArtKey, React.ReactNode> = {
-    lectures: <><BookIcon x={34} y={34} s={1.3} /><PencilIcon x={92} y={22} s={0.9} r={25} /><BulbIcon x={4} y={6} s={0.7} /></>,
-    games: <><BlocksIcon x={30} y={38} s={1.25} /><StarIcon x={96} y={12} s={0.75} /><AsyqIcon x={6} y={14} s={0.62} r={-20} /><AsyqIcon x={100} y={74} s={0.6} fill={C.mint} r={25} /></>,
-    lab: <><SpeechIcon x={36} y={30} s={1.35} /><BulbIcon x={100} y={8} s={0.7} /></>,
-    cases: <><BookIcon x={20} y={44} s={1.0} c2={C.clay} /><BulbIcon x={70} y={20} s={1.1} /></>,
-    library: <><BookIcon x={10} y={52} s={0.9} /><BookIcon x={62} y={44} s={1.0} c1={C.sage} /><RulerIcon x={40} y={6} s={0.9} r={-12} /></>,
-    heritage: <><YurtIcon x={36} y={26} s={1.3} /><DombyraIcon x={100} y={18} s={0.8} r={30} /><AsyqIcon x={6} y={78} s={0.6} /></>,
-    classroom: <><BellIcon x={8} y={20} s={0.9} /><BlocksIcon x={70} y={52} s={1.0} /><PencilIcon x={100} y={6} s={0.8} r={30} /></>,
-    diagnostics: <><circle cx="80" cy="70" r="46" fill={C.mint} stroke={C.forest} strokeWidth="3" /><path d="M80 34 L108 82 L58 96 L50 58 Z" fill={C.gold} fillOpacity="0.55" stroke={C.forest} strokeWidth="2.5" strokeLinejoin="round" /><circle cx="80" cy="70" r="3" fill={C.forest} /></>,
-    profile: <><CapIcon x={40} y={20} s={1.3} /><StarIcon x={8} y={70} s={0.55} /><StarIcon x={118} y={64} s={0.55} fill={C.sage} /></>,
-    admin: <><RulerIcon x={8} y={62} s={0.9} r={-8} /><BookIcon x={60} y={30} s={1.1} /><PencilIcon x={8} y={0} s={0.85} r={-20} /></>,
-    dashboard: <><GlobeIcon x={44} y={30} s={1.2} /><StarIcon x={110} y={12} s={0.55} /><PencilIcon x={0} y={40} s={0.8} r={-25} /></>,
-  };
-  return (
-    <svg viewBox="0 0 160 140" className={cn("h-28 w-32 shrink-0", className)} aria-hidden>
-      <circle cx="80" cy="74" r="62" fill={C.cream} />
-      <circle cx="80" cy="74" r="62" fill="none" stroke={C.sand} strokeWidth="2" strokeDasharray="3 5" />
-      {content[art]}
-    </svg>
-  );
+/** Compact section emblem shown next to each section title (geometric line art). */
+export function ModuleArt({ art, className, tone = "light" }: { art: ArtKey; className?: string; tone?: "light" | "dark" }) {
+  return <SectionEmblem k={art} className={cn("h-24 w-24", className)} tone={tone} />;
 }
 
-/** Subject icon for course cards (choice by course slug / title). */
+/** Subject glyph for course cards (choice by course title) — line art on an ivory tile. */
 export function CourseGlyph({ title, className }: { title: string; className?: string }) {
   const t = title.toLowerCase();
-  const pick =
-    t.includes("психолог") ? <BulbIcon x={8} y={8} s={1.25} /> :
-    t.includes("дидактик") ? <AbacusIcon x={8} y={8} s={1.25} /> :
-    t.includes("тәрбие") ? <SpeechIcon x={6} y={6} s={1.25} /> :
-    t.includes("инклюзив") ? <StarIcon x={8} y={8} s={1.25} fill={C.sage} /> :
-    t.includes("ата-ана") ? <SpeechIcon x={6} y={6} s={1.25} /> :
-    t.includes("әдістеме") ? <BlocksIcon x={8} y={10} s={1.25} /> :
-    t.includes("негіздер") ? <GlobeIcon x={8} y={8} s={1.25} /> :
-    <BookIcon x={8} y={10} s={1.25} />;
+  const k: EmblemKey =
+    t.includes("психолог") ? "profile" :
+    t.includes("дидактик") ? "games" :
+    t.includes("тәрбие") ? "heritage" :
+    t.includes("инклюзив") ? "classroom" :
+    t.includes("ата-ана") ? "cases" :
+    t.includes("әдістеме") ? "library" :
+    t.includes("негіздер") ? "dashboard" :
+    "lectures";
   return (
-    <svg viewBox="0 0 96 96" className={cn("h-16 w-16", className)} aria-hidden>
-      <rect width="96" height="96" rx="24" fill={C.cream} />
-      {pick}
-    </svg>
+    <span className={cn("flex h-16 w-16 items-center justify-center rounded-2xl bg-ivory", className)}>
+      <SectionEmblem k={k} className="h-14 w-14" />
+    </span>
   );
 }
 
