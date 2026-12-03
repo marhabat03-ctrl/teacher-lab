@@ -1,3 +1,4 @@
+import { courseVisibility } from "@/lib/course-access";
 import { themed } from "@/lib/palette";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,6 +36,7 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
     lecture.related_case_ids.length ? db.select("case_studies", { where: { id: lecture.related_case_ids, status: "published" } }) : Promise.resolve([]),
     db.select("heritage_materials", { where: { status: "published" } }),
   ]);
+  if (course && !(await courseVisibility(user))(course) && !canManage(user, lecture.author_id)) notFound();
   const linkedHeritage = heritage.filter((h) => h.lecture_ids.includes(id));
   const video = lecture.video_url ? embedUrl(lecture.video_url) : null;
   const isVideoFile = (a: { mime_type: string }) => a.mime_type.startsWith("video/");

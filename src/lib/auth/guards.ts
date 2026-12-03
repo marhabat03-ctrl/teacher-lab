@@ -34,11 +34,16 @@ export async function assertUser(...roles: Role[]): Promise<SessionUser> {
 
 export const isStaff = (u: SessionUser) => u.role === "teacher" || u.role === "admin";
 
-/** Teachers manage their own content; administrators manage everything. */
+/**
+ * Teachers manage their own content; administrators manage everything.
+ * Shared content without an author (the built-in library) is admin-only, so a
+ * self-registered teacher cannot change what every group uses — they can copy
+ * it with «Шаблон ретінде алу» instead.
+ */
 export function canManage(user: SessionUser, authorId: string | null | undefined): boolean {
   if (user.role === "admin") return true;
   if (user.role !== "teacher") return false;
-  return !authorId || authorId === user.id;
+  return !!authorId && authorId === user.id;
 }
 
 /** Course-level authorization: owner teacher or admin. */
@@ -47,7 +52,7 @@ export async function canManageCourse(user: SessionUser, courseId: string | null
   if (user.role !== "teacher") return false;
   if (!courseId) return true;
   const course = await db.findOne("courses", { id: courseId });
-  return !!course && (course.owner_id === user.id || course.owner_id === null);
+  return !!course && course.owner_id === user.id;
 }
 
 /** Groups visible to a staff member (teachers: groups they lead; admins: all). */

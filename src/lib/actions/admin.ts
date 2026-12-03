@@ -258,3 +258,24 @@ export async function duplicateAssignment(formData: FormData) {
   revalidatePath("/admin/content/assignments");
   redirect(`/admin/content/assignments/${(copy as { id: string }).id}?copied=1`);
 }
+
+/**
+ * «Шаблон ретінде алу» for lectures: copies a lecture into one of the teacher's own subjects as a
+ * draft. A teacher without a subject yet is sent to create one first.
+ */
+export async function duplicateLecture(formData: FormData) {
+  const user = await assertUser("teacher", "admin");
+  const id = String(formData.get("id") ?? "");
+  const source = await db.findOne("lectures", { id });
+  if (!source || (source.status !== "published" && !canManage(user, source.author_id))) return;
+  const own = user.role === "admin" ? null : (await db.select("courses", { where: { owner_id: user.id }, order: { column: "position" } }))[0];
+  if (user.role !== "admin" && !own) redirect("/admin/content/courses/new?needCourse=1");
+  const [copy] = await db.insert("lectures", {
+    course_id: own?.id ?? source.course_id, title: `${source.title} (көшірме)`.slice(0, 200), summary: source.summary,
+    objectives: source.objectives, content: source.content, key_terms: source.key_terms, additional_reading: source.additional_reading,
+    video_url: source.video_url, self_check: source.self_check, related_case_ids: source.related_case_ids,
+    xp_reward: source.xp_reward, position: source.position, duration_minutes: source.duration_minutes, status: "draft", author_id: user.id,
+  } as never);
+  revalidatePath("/admin/content/lectures");
+  redirect(`/admin/content/lectures/${(copy as { id: string }).id}?copied=1`);
+}

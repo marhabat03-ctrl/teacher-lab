@@ -8,7 +8,7 @@ const WEEKDAYS = ["Жс", "Дс", "Сс", "Ср", "Бс", "Жм", "Сб"];
 
 /** Aggregated, real data for a student's dashboard and profile. */
 export async function studentOverview(userId: string, groupId: string | null) {
-  const [level, counts, missions, xpRows, lectures, progress, attempts, targets, assignments, owned, achievements, sessions, evals] = await Promise.all([
+  const [level, counts, missions, xpRows, allLectures, progress, attempts, targets, assignments, owned, achievements, sessions, evals] = await Promise.all([
     levelInfo(userId),
     activityCounts(userId),
     missionProgress(userId),
@@ -23,6 +23,10 @@ export async function studentOverview(userId: string, groupId: string | null) {
     db.select("simulation_sessions", { where: { user_id: userId, is_preview: false }, order: { column: "started_at", ascending: false } }),
     db.select("simulation_evaluations", { where: { user_id: userId } }),
   ]);
+  // Only lectures of subjects this student can see (shared ones + their group teacher's).
+  const [courses, group] = await Promise.all([db.select("courses"), groupId ? db.findOne("groups", { id: groupId }) : null]);
+  const visibleCourses = new Set(courses.filter((c) => !c.owner_id || (group?.teacher_id && c.owner_id === group.teacher_id)).map((c) => c.id));
+  const lectures = allLectures.filter((l) => visibleCourses.has(l.course_id));
 
   const completedLectureIds = new Set(progress.map((p) => p.lecture_id));
   const passedIds = new Set(attempts.filter((a) => a.passed).map((a) => a.assignment_id));

@@ -114,6 +114,17 @@ async function mergeCourses(seed: ReturnType<typeof buildSeed>) {
 }
 
 /**
+ * v6: the built-in subjects become shared (no owner): every group sees them and only an
+ * administrator edits them, while each teacher's own subjects stay within that teacher's groups.
+ */
+async function shareBuiltInCourses(seed: ReturnType<typeof buildSeed>) {
+  const ids = seed.courses.map((c) => c.id as string);
+  const owned = (await db.select("courses", { where: { id: ids } })).filter((c) => c.owner_id);
+  for (const c of owned) await db.update("courses", { id: c.id }, { owner_id: null });
+  return `${owned.length} built-in courses shared`;
+}
+
+/**
  * Content updates for existing installations, applied once per version in order. They add built-in
  * content by stable id and never overwrite an instructor's edits.
  */
@@ -125,6 +136,7 @@ async function syncContent() {
   const log: string[] = [];
   if (current < 4) log.push(await addGames(seed, current));
   if (current < 5) log.push(await mergeCourses(seed));
+  if (current < 6) log.push(await shareBuiltInCourses(seed));
   if (row) await db.update("app_settings", { key: "content_version" }, { value: CONTENT_VERSION });
   else await db.insert("app_settings", { key: "content_version", value: CONTENT_VERSION });
   console.log(`[bootstrap] content updated to v${CONTENT_VERSION}: ${log.join("; ")}`);

@@ -1,3 +1,4 @@
+import { visibleCourseIds } from "@/lib/course-access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, History } from "lucide-react";
@@ -13,7 +14,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
   const user = await requireUser();
   const { id } = await params;
   const assignment = await db.findOne("assignments", { id, status: "published" });
-  if (!assignment) notFound();
+  if (!assignment || (assignment.course_id && !(await visibleCourseIds(user)).has(assignment.course_id))) notFound();
   const [questionCount, attempts, lecture] = await Promise.all([
     db.count("assignment_questions", { assignment_id: id }),
     db.select("assignment_attempts", { where: { assignment_id: id, user_id: user.id, status: "submitted" }, order: { column: "submitted_at", ascending: false } }),

@@ -23,6 +23,7 @@ export const registerSchema = z
       .regex(/[0-9]/, "Құпиясөзде кемінде бір сан болуы керек."),
     confirm: z.string(),
     groupId: z.string().uuid().or(z.literal("")).optional(),
+    role: z.enum(["student", "teacher"], { message: "Рөлді таңдаңыз: Білім алушы немесе Оқытушы." }).default("student"),
   })
   .refine((d) => d.password === d.confirm, { message: "Құпиясөздер сәйкес келмейді.", path: ["confirm"] });
 

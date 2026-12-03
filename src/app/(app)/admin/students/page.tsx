@@ -14,9 +14,9 @@ import { relativeTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Студенттер мен топтар" };
 
-export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
+export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ group?: string; welcome?: string }> }) {
   const user = await requireRole("teacher", "admin");
-  const { group } = await searchParams;
+  const { group, welcome } = await searchParams;
   const [rows, groupIds, allGroups, roles, profiles] = await Promise.all([
     studentRows(user), managedGroupIds(user), db.select("groups", { order: { column: "name" } }), db.select("user_roles"), db.select("profiles"),
   ]);
@@ -30,6 +30,18 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <PageHeader title="Студенттер мен топтар" description="Студенттердің прогресі, нәтижелері және топтарды басқару. Сіз тек өз топтарыңыздың студенттерін көресіз."
         actions={<a href="/api/admin/export?type=students" className="inline-flex h-10 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 text-sm font-semibold hover:border-sage"><Download className="h-4 w-4" /> CSV экспорт</a>} />
+      {user.role === "teacher" && (welcome || groups.length === 0) && (
+        <Card className="border-gold-200 bg-gold-50/60">
+          <CardBody className="p-5 sm:p-6">
+            <p className="eyebrow mb-2">Оқытушы ретінде бастау</p>
+            <ol className="ml-5 list-decimal space-y-1.5 text-[14px] leading-relaxed text-ink">
+              <li><b>Өз тобыңызды құрыңыз</b> («Жаңа топ» бөлімінде). Студенттер тіркелгенде осы топты таңдайды.</li>
+              <li><Link href="/admin/content/courses/new" className="font-semibold text-brand underline-offset-2 hover:underline">Пән қосыңыз</Link>, содан кейін оған <Link href="/admin/content/lectures/new" className="font-semibold text-brand underline-offset-2 hover:underline">лекциялар</Link> мен ойын тапсырмаларын жариялаңыз.</li>
+              <li>Сіздің пәндеріңіз бен лекцияларыңыз <b>тек сіздің топтарыңыздағы</b> студенттерге көрінеді. Ортақ кітапханадағы материалдарды «Шаблон ретінде алу» арқылы көшіріп, өзгерте аласыз.</li>
+            </ol>
+          </CardBody>
+        </Card>
+      )}
       <div className="grid gap-4 md:grid-cols-[1fr_360px]">
         <Card>
           <CardHeader><CardTitle>Топтар</CardTitle></CardHeader>

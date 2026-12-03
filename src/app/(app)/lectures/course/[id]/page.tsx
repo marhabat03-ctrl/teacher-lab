@@ -5,12 +5,13 @@ import { PageHeader, EmptyState, Progress } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
+import { courseVisibility } from "@/lib/course-access";
 
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
   const course = await db.findOne("courses", { id, status: "published" });
-  if (!course) notFound();
+  if (!course || !(await courseVisibility(user))(course)) notFound();
   const [lectures, progress] = await Promise.all([
     db.select("lectures", { where: { course_id: id, status: "published" }, order: { column: "position" } }),
     db.select("lecture_progress", { where: { user_id: user.id } }),

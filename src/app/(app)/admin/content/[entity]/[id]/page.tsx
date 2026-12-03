@@ -19,10 +19,10 @@ import { startSimulation } from "@/lib/actions/simulations";
 import { formatDate } from "@/lib/utils";
 import { formatSize, fileUrl } from "@/lib/storage";
 
-export default async function EditContent({ params, searchParams }: { params: Promise<{ entity: string; id: string }>; searchParams: Promise<{ created?: string; copied?: string }> }) {
+export default async function EditContent({ params, searchParams }: { params: Promise<{ entity: string; id: string }>; searchParams: Promise<{ created?: string; copied?: string; needCourse?: string }> }) {
   const user = await requireRole("teacher", "admin");
   const { entity, id } = await params;
-  const { created, copied } = await searchParams;
+  const { created, copied, needCourse } = await searchParams;
   const def = ENTITIES[entity];
   if (!def) notFound();
   const isNew = id === "new";
@@ -31,7 +31,7 @@ export default async function EditContent({ params, searchParams }: { params: Pr
   if (row && !canManage(user, (row[def.ownerField] as string) ?? null)) {
     return <Notice tone="error">Бұл жазбаны өзгертуге рұқсатыңыз жоқ.</Notice>;
   }
-  const options = await loadOptions();
+  const options = await loadOptions(user);
   const initial = row ?? def.defaults;
   const title = row ? String(row[def.titleField]) : `Жаңа ${def.label.toLowerCase()}`;
 
@@ -42,6 +42,8 @@ export default async function EditContent({ params, searchParams }: { params: Pr
         <h1 className="text-[24px] font-bold">{title}</h1>
         {row && def.publicPath && row.status === "published" && <LinkButton href={def.publicPath(id)} variant="outline" size="sm"><Eye className="h-3.5 w-3.5" /> Студент ретінде қарау</LinkButton>}
       </div>
+      {needCourse && <Notice tone="info">Лекцияны көшіру үшін алдымен өз пәніңізді құрыңыз. Ол тек сіздің топтарыңыздағы студенттерге көрінеді.</Notice>}
+      {entity === "courses" && isNew && user.role === "teacher" && !needCourse && <Notice tone="info">Бұл пән және оның лекциялары тек сіздің топтарыңыздағы студенттерге көрінеді.</Notice>}
       {copied && <Notice tone="success">Шаблоннан өз көшірмеңіз жасалды (жоба күйінде). Атауын, сұрақтарын өзгертіп, дайын болғанда «Жарияланған» күйін таңдап сақтаңыз. Түпнұсқа өзгермейді.</Notice>}
       {created && <Notice tone="success">Жазба құрылды. {entity === "assignments" ? "Енді төменде сұрақтарды қосыңыз." : ""}</Notice>}
 

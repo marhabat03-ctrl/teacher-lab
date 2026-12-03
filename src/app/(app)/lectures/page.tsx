@@ -8,17 +8,20 @@ import { CourseGlyph } from "@/components/brand/edu-art";
 import { requireUser, isStaff } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { ensureSeeded } from "@/lib/supabase/bootstrap";
+import { courseVisibility } from "@/lib/course-access";
 
 export const metadata: Metadata = { title: "Лекциялар" };
 
 export default async function LecturesPage() {
   const user = await requireUser();
   await ensureSeeded();
-  const [courses, lectures, progress] = await Promise.all([
+  const [allCourses, lectures, progress, visible] = await Promise.all([
     db.select("courses", { where: { status: "published" }, order: { column: "position" } }),
     db.select("lectures", { where: { status: "published" } }),
     db.select("lecture_progress", { where: { user_id: user.id } }),
+    courseVisibility(user),
   ]);
+  const courses = allCourses.filter(visible);
   const done = new Set(progress.map((p) => p.lecture_id));
 
   return (

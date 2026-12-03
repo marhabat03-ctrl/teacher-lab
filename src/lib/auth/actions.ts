@@ -15,6 +15,8 @@ import { createSessionToken, DEMO_SESSION_COOKIE } from "./token";
 export interface FormState {
   error?: string;
   success?: string;
+  /** Non-secret values echoed back so a failed submit does not clear the form. */
+  values?: Record<string, string>;
 }
 
 const AVATAR_COLORS = ["#203D32", "#5E7B68", "#B69A63", "#76613A", "#2A4C3F", "#4C6655"];
@@ -42,10 +44,19 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
 }
 
-export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function registerAction(prev: FormState, formData: FormData): Promise<FormState> {
+  const values = Object.fromEntries(["fullName", "email", "groupId", "role"].map((k) => [k, String(formData.get(k) ?? "")]));
+  const res = await register(formData);
+  return res.error ? { ...res, values } : res;
+}
+
+async function register(formData: FormData): Promise<FormState> {
   const parsed = registerSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const { fullName, email, password, groupId } = parsed.data;
+  const { fullName, email, password, role } = parsed.data;
+  // Teachers sign up with just their email; students pick their group.
+  const groupId = role === "student" ? parsed.data.groupId || "" : "";
+  if (role === "student" && !groupId && (await db.count("groups", {})) > 0) return { error: "Оқу тобыңызды таңдаңыз." };
   if (!rateLimit(`register:${email.toLowerCase()}`, 5, 15 * 60_000)) return { error: "Тым көп әрекет. Кейінірек қайталаңыз." };
   const normalizedEmail = email.toLowerCase();
 
@@ -67,14 +78,15 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
     id: userId, full_name: fullName, email: normalizedEmail, group_id: groupId || null,
     avatar_color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)], bio: null,
   });
-  // New accounts are always students. Staff roles are granted by an administrator.
-  await db.insert("user_roles", { user_id: userId, role: "student" });
-  const courses = await db.select("courses", { where: { status: "published" } });
-  if (courses.length) await db.insert("enrollments", courses.map((c) => ({ user_id: userId, course_id: c.id })));
-  await db.insert("notifications", {
-    user_id: userId, title: "TEACHER LAB-қа қош келдіңіз!",
-    body: "Алдымен бастапқы педагогикалық диагностикадан өтіп, өз деңгейіңізді анықтаңыз.", link: "/diagnostics", read_at: null,
-  });
+  // Self-service roles are student or teacher only; administrators are appointed.
+  await db.insert("user_roles", { user_id: userId, role });
+  if (role === "student") {
+    const courses = await db.select("courses", { where: { status: "published" } });
+    if (courses.length) await db.insert("enrollments", courses.map((c) => ({ user_id: userId, course_id: c.id })));
+  }
+  await db.insert("notifications", role === "teacher"
+    ? { user_id: userId, title: "TEACHER LAB-қа қош келдіңіз!", body: "Алдымен өз тобыңызды құрыңыз, содан кейін пәндеріңіз бен лекцияларыңызды қосыңыз — олар тек сіздің топтарыңызға көрінеді.", link: "/admin/students", read_at: null }
+    : { user_id: userId, title: "TEACHER LAB-қа қош келдіңіз!", body: "Алдымен бастапқы педагогикалық диагностикадан өтіп, өз деңгейіңізді анықтаңыз.", link: "/diagnostics", read_at: null });
 
   if (isSupabaseConfigured()) {
     const { data } = await (await getAuthClient()).auth.getUser();
@@ -85,7 +97,7 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
       httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge,
     });
   }
-  redirect("/dashboard");
+  redirect(role === "teacher" ? "/admin/students?welcome=1" : "/dashboard");
 }
 
 export async function logoutAction() {

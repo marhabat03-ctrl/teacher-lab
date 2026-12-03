@@ -1,3 +1,4 @@
+import { visibleCourseIds } from "@/lib/course-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, Crown, Medal, Puzzle, Settings2, Sparkles } from "lucide-react";
@@ -29,11 +30,14 @@ export default async function GamificationPage({ searchParams }: { searchParams:
   const user = await requireUser();
   await ensureSeeded();
   const { tab = "tasks", type, scope = "group" } = await searchParams;
-  const [assignments, attempts, gameQuestions] = await Promise.all([
+  const [allAssignments, attempts, gameQuestions, courseIds] = await Promise.all([
     db.select("assignments", { where: { status: "published" }, order: { column: "created_at" } }),
     db.select("assignment_attempts", { where: { user_id: user.id, status: "submitted" } }),
     db.select("assignment_questions", { where: { position: 1 } }),
+    visibleCourseIds(user),
   ]);
+  // Games tied to another teacher's subject stay within that teacher's groups.
+  const assignments = allAssignments.filter((a) => !a.course_id || courseIds.has(a.course_id));
   const GAME_LABELS: Record<string, string> = { arqan: "🪢 Арқан тартыс", asyq: "🦴 Асық ату", altybakan: "🌙 Алтыбақан", aksuiek: "✨ Ақсүйек", memory: "🃏 Жұп тап", categories: "🧺 Сұрыпта", word: "🔤 Сөз құрастыр" };
   const gameOf = (id: string) => {
     const q = gameQuestions.find((x) => x.assignment_id === id);
