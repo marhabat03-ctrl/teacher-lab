@@ -21,7 +21,7 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
       </Field>
       <SubmitButton className="w-full" size="lg" pendingText="Кіру...">Кіру</SubmitButton>
       <p className="text-center text-sm text-ink-muted">
-        Аккаунтыңыз жоқ па? <Link href="/register" className="font-semibold text-forest hover:underline">Тіркелу</Link>
+        Аккаунтыңыз жоқ па? <Link href="/register" className="font-semibold text-brand hover:underline">Тіркелу</Link>
       </p>
       {demoAccounts && demoAccounts.length > 0 && (
         <div className="rounded-xl border border-gold/30 bg-gold-50 p-4 text-[13px]">
@@ -65,7 +65,7 @@ export function RegisterForm({ groups }: { groups: { id: string; name: string }[
       </div>
       <SubmitButton className="w-full" size="lg" pendingText="Тіркелуде...">Тіркелу</SubmitButton>
       <p className="text-center text-sm text-ink-muted">
-        Аккаунтыңыз бар ма? <Link href="/login" className="font-semibold text-forest hover:underline">Кіру</Link>
+        Аккаунтыңыз бар ма? <Link href="/login" className="font-semibold text-brand hover:underline">Кіру</Link>
       </p>
     </form>
   );

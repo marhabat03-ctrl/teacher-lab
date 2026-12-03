@@ -25,17 +25,17 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
 
   return (
     <div>
-      <Link href="/gamification" className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-white/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-forest"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> Ойын тапсырмалары</Link>
-      <div className="relative mb-6 overflow-hidden rounded-3xl bg-forest px-6 py-7 text-ivory shadow-lift sm:px-8">
+      <Link href="/gamification" className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> Ойын тапсырмалары</Link>
+      <div className="relative mb-6 overflow-hidden rounded-3xl bg-forest hero-night px-6 py-7 text-onpri shadow-lift sm:px-8">
         <div className="kerege-bg-dark pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative">
         <div className="flex flex-wrap gap-2">
           <Badge tone="gold" className="bg-gold/20 text-gold-200 ring-gold/30">{ACTIVITY_LABELS[assignment.activity_type]}</Badge>
-          <Badge tone="dark" className="bg-ivory/10 ring-1 ring-inset ring-ivory/15">{DIFFICULTY_LABELS[assignment.difficulty]}</Badge>
+          <Badge tone="dark" className="bg-onpri/10 ring-1 ring-inset ring-onpri/15">{DIFFICULTY_LABELS[assignment.difficulty]}</Badge>
         </div>
-        <h1 className="mt-3 text-[26px] font-bold leading-tight text-ivory sm:text-[32px]" style={{ letterSpacing: "-0.02em" }}>{assignment.title}</h1>
-        <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-ivory/75">{assignment.description}</p>
-        {lecture && <p className="mt-3 text-[13px] text-ivory/60">Байланысты лекция: <Link href={`/lectures/${lecture.id}`} className="font-semibold text-gold-200 hover:underline">{lecture.title}</Link></p>}
+        <h1 className="mt-3 text-[26px] font-bold leading-tight text-onpri sm:text-[32px]">{assignment.title}</h1>
+        <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-onpri/75">{assignment.description}</p>
+        {lecture && <p className="mt-3 text-[13px] text-onpri/60">Байланысты лекция: <Link href={`/lectures/${lecture.id}`} className="font-semibold text-gold-200 hover:underline">{lecture.title}</Link></p>}
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -59,7 +59,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
                         <Badge tone={a.passed ? "green" : "neutral"}>{a.passed ? "Өтті" : "Өтпеді"}</Badge>
                       </div>
                       <p className="mt-1 text-[11.5px] text-ink-muted">{formatDateTime(a.submitted_at)}{a.xp_awarded ? ` · +${a.xp_awarded} XP` : ""}</p>
-                      {a.teacher_feedback && <p className="mt-2 border-t border-line pt-2 text-[12.5px]"><span className="font-semibold text-forest">Оқытушы: </span>{a.teacher_feedback}</p>}
+                      {a.teacher_feedback && <p className="mt-2 border-t border-line pt-2 text-[12.5px]"><span className="font-semibold text-brand">Оқытушы: </span>{a.teacher_feedback}</p>}
                     </li>
                   ))}
                 </ul>

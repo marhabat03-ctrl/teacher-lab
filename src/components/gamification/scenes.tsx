@@ -30,7 +30,7 @@ function Frame({ children, hud, footer, dark = false, g, total }: { children: Re
     if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [answered]);
   return (
-    <div ref={ref} className={cn("isolate scroll-mt-20 overflow-hidden rounded-3xl border p-1.5 shadow-lift", dark ? "border-forest-700 bg-forest-900" : "border-line bg-white")}>
+    <div ref={ref} className={cn("isolate scroll-mt-20 overflow-hidden rounded-3xl border p-1.5 shadow-lift", dark ? "border-forest-700 bg-forest-900" : "border-line bg-card")}>
       <div className="relative overflow-hidden rounded-[20px]">
         <div className="absolute inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 p-2.5 sm:p-3">{hud}</div>
         {children}
@@ -42,7 +42,7 @@ function Frame({ children, hud, footer, dark = false, g, total }: { children: Re
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.9 }}
-              className="pointer-events-auto whitespace-nowrap rounded-full bg-gold px-4 py-1.5 text-[13.5px] font-extrabold text-forest-900 shadow-lg ring-2 ring-ivory/70 hover:bg-gold-300"
+              className="pointer-events-auto whitespace-nowrap rounded-full bg-gold px-4 py-1.5 text-[13.5px] font-extrabold text-forest-900 shadow-lg ring-2 ring-onpri/70 hover:bg-gold-300"
             >
               {g.index + 1 >= total ? "Нәтижені көру →" : "Келесі →"}
             </motion.button>
@@ -58,13 +58,13 @@ function Dots({ total, history, index, className }: { total: number; history: bo
   return (
     <div className={cn("mt-1.5 flex flex-wrap justify-center gap-1.5 rounded-[20px] bg-forest px-3 py-2.5", className)}>
       {Array.from({ length: total }).map((_, i) => (
-        <span key={i} className={cn("h-3 w-3 rounded-full border border-ivory/60 transition-colors", i < history.length ? (history[i] ? "bg-sage-200" : "bg-[#C98B6B]") : i === index ? "animate-pulse bg-gold" : "bg-ivory/20")} />
+        <span key={i} className={cn("h-3 w-3 rounded-full border border-onpri/60 transition-colors", i < history.length ? (history[i] ? "bg-sage-200" : "bg-[#C98B6B]") : i === index ? "animate-pulse bg-gold" : "bg-onpri/20")} />
       ))}
     </div>
   );
 }
 
-const pill = "rounded-full bg-white/90 px-3 py-1 text-[12.5px] font-extrabold shadow-sm ring-1 ring-black/5 backdrop-blur";
+const pill = "rounded-full bg-card/90 px-3 py-1 text-[12.5px] font-extrabold shadow-sm ring-1 ring-black/5 backdrop-blur";
 
 /* ════════════ «Асық ату» — the сақа flies along an arc and knocks the asyq off the line ════════════ */
 
@@ -110,7 +110,7 @@ export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: Step
           <div className="relative aspect-[4/3] w-full sm:aspect-[16/8]">
             <SteppeDay />
             {/* the «кон» line */}
-            <div className="absolute inset-x-[6%] h-[3px] rounded-full bg-ivory/90 shadow-[0_1px_0_rgba(0,0,0,0.08)]" style={{ top: `${lineY}%` }} aria-hidden>
+            <div className="absolute inset-x-[6%] h-[3px] rounded-full bg-onpri/90 shadow-[0_1px_0_rgba(0,0,0,0.08)]" style={{ top: `${lineY}%` }} aria-hidden>
               <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_10px,rgba(182,154,99,0.55)_10px_14px)]" />
             </div>
 
@@ -293,7 +293,7 @@ export function AltybakanGame({ attemptId, questions, progress = {}, onFinish }:
           total={n}
           dark
           hud={<>
-            <span className={cn(pill, "text-forest")}>🌙 Алтыбақан{pair && mode && <> · Кезек: <span style={{ color: PLAYER_SHIRTS[turn] }}>{label(turn)}</span></>}</span>
+            <span className={cn(pill, "text-brand")}>🌙 Алтыбақан{pair && mode && <> · Кезек: <span style={{ color: PLAYER_SHIRTS[turn] }}>{label(turn)}</span></>}</span>
             <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
           </>}
           footer={<Dots total={n} history={g.history} index={g.index} className="bg-forest-800" />}
@@ -382,7 +382,7 @@ export function AltybakanGame({ attemptId, questions, progress = {}, onFinish }:
 
             {/* height meter */}
             <div className="absolute bottom-[8%] right-[3%] top-[22%] z-10 flex w-9 flex-col items-center gap-1 sm:w-11">
-              <div className="relative w-2.5 flex-1 overflow-hidden rounded-full bg-ivory/15 ring-1 ring-ivory/25">
+              <div className="relative w-2.5 flex-1 overflow-hidden rounded-full bg-onpri/15 ring-1 ring-onpri/25">
                 <motion.div className="absolute inset-x-0 bottom-0 rounded-full bg-gradient-to-t from-gold-600 to-gold-200" initial={false} animate={{ height: `${height}%` }} transition={{ type: "spring", stiffness: 120, damping: 14 }} />
               </div>
               <span className="num text-[11px] font-black text-gold-200">{height}%</span>
@@ -391,7 +391,7 @@ export function AltybakanGame({ attemptId, questions, progress = {}, onFinish }:
             <AnimatePresence>
               {moment && (
                 <motion.div key={`ab-${g.index}`} className="absolute inset-x-0 top-[30%] z-20 sm:top-[16%] flex justify-center" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 15 }}>
-                  <span className={cn("rounded-2xl px-4 py-1 text-[16px] font-black shadow-lg ring-4 sm:text-[20px]", moment === "up" ? "bg-gold text-forest-900 ring-ivory/80" : "bg-[#3B2A1E] text-ivory ring-[#C98B6B]/60")}>
+                  <span className={cn("rounded-2xl px-4 py-1 text-[16px] font-black shadow-lg ring-4 sm:text-[20px]", moment === "up" ? "bg-gold text-forest-900 ring-onpri/80" : "bg-[#3B2A1E] text-onpri ring-[#C98B6B]/60")}>
                     {moment === "up" ? (pair ? `${label(turn)}: биікке!` : "Биікке!") : (pair ? `${label(turn)}: әткеншек баяулады...` : "Әткеншек баяулады...")}
                   </span>
                 </motion.div>
@@ -400,7 +400,7 @@ export function AltybakanGame({ attemptId, questions, progress = {}, onFinish }:
 
             {mode === null && (
               <div className="absolute inset-0 z-40 flex items-center justify-center bg-forest-900/75 p-4 backdrop-blur-[2px]">
-                <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-lift">
+                <div className="w-full max-w-sm rounded-2xl bg-card p-5 text-center shadow-lift">
                   <p className="text-[16px] font-bold text-ink">Қалай ойнайсыз?</p>
                   <p className="mt-1 text-[12.5px] text-ink-muted">Жұппен ойнағанда екі ойыншы бір құрылғыда кезекпен жауап береді. Әр дұрыс жауап әткеншекті биікке көтереді.</p>
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -411,7 +411,7 @@ export function AltybakanGame({ attemptId, questions, progress = {}, onFinish }:
                   </div>
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                     <button type="button" onClick={() => setMode("pair")} className="h-11 flex-1 rounded-xl bg-forest text-[14px] font-bold text-white hover:bg-forest-600">👫 Жұппен ойнау</button>
-                    <button type="button" onClick={() => setMode("solo")} className="h-11 flex-1 rounded-xl border-2 border-line text-[14px] font-bold text-forest hover:border-forest/40">Жалғыз ойнау</button>
+                    <button type="button" onClick={() => setMode("solo")} className="h-11 flex-1 rounded-xl border-2 border-line text-[14px] font-bold text-brand hover:border-forest/40">Жалғыз ойнау</button>
                   </div>
                 </div>
               </div>
@@ -421,9 +421,9 @@ export function AltybakanGame({ attemptId, questions, progress = {}, onFinish }:
         {pair && (
           <div className="grid grid-cols-2 gap-2">
             {[0, 1].map((p) => (
-              <div key={p} className={cn("flex items-center justify-between rounded-2xl border-2 bg-white px-4 py-2.5 shadow-card transition", turn === p && !g.verdict ? "border-gold" : "border-line")}>
+              <div key={p} className={cn("flex items-center justify-between rounded-2xl border-2 bg-card px-4 py-2.5 shadow-card transition", turn === p && !g.verdict ? "border-gold" : "border-line")}>
                 <span className="flex items-center gap-2 text-[13.5px] font-bold"><span className="h-3 w-3 rounded-full" style={{ background: PLAYER_SHIRTS[p] }} />{label(p)}</span>
-                <span className="num text-[15px] font-black text-forest">{scores[p]}</span>
+                <span className="num text-[15px] font-black text-brand">{scores[p]}</span>
               </div>
             ))}
           </div>
@@ -473,7 +473,7 @@ export function AksuiekGame({ attemptId, questions, progress = {}, onFinish }: S
           total={n}
           dark
           hud={<>
-            <span className={cn(pill, "text-forest")}>✨ Ақсүйек</span>
+            <span className={cn(pill, "text-brand")}>✨ Ақсүйек</span>
             <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
           </>}
           footer={<Dots total={n} history={g.history} index={g.index} className="bg-forest-800" />}
@@ -565,7 +565,7 @@ export function AksuiekGame({ attemptId, questions, progress = {}, onFinish }: S
             <AnimatePresence>
               {result !== "search" && (
                 <motion.div key={`cap-${g.index}`} className="absolute inset-x-0 top-[18%] z-20 flex justify-center" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 15, delay: 0.25 }}>
-                  <span className={cn("rounded-2xl px-4 py-1 text-[17px] font-black shadow-lg ring-4 sm:text-[22px]", result === "found" ? "bg-gold text-forest-900 ring-ivory/80" : "bg-[#3B2A1E] text-ivory ring-[#C98B6B]/60")}>
+                  <span className={cn("rounded-2xl px-4 py-1 text-[17px] font-black shadow-lg ring-4 sm:text-[22px]", result === "found" ? "bg-gold text-forest-900 ring-onpri/80" : "bg-[#3B2A1E] text-onpri ring-[#C98B6B]/60")}>
                     {result === "found" ? "Ақсүйек табылды!" : `${WRONG_LABELS[g.index % WRONG_LABELS.length]} Сүйек емес!`}
                   </span>
                 </motion.div>

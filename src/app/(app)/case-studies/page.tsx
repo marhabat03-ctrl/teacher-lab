@@ -35,15 +35,15 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           {list.map((c) => {
             const b = best(c.id);
             return (
-              <Link key={c.id} href={`/case-studies/${c.id}`} className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white p-6 shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-gold-200 hover:shadow-lift">
+              <Link key={c.id} href={`/case-studies/${c.id}`} className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-card p-6 shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-gold-200 hover:shadow-lift">
                 <span className="absolute left-0 top-6 h-10 w-[3px] rounded-r-full bg-gold transition-all duration-300 group-hover:h-16" aria-hidden />
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex flex-wrap gap-1.5"><Badge tone="sage">{c.category}</Badge><Badge tone="outline">{DIFFICULTY_LABELS[c.difficulty]}</Badge></div>
-                  {b >= 0 && <span className="num inline-flex shrink-0 items-center gap-1 rounded-full bg-forest-50 px-2 py-0.5 text-[12px] font-bold text-forest"><CheckCircle2 className="h-3.5 w-3.5" />{b}%</span>}
+                  {b >= 0 && <span className="num inline-flex shrink-0 items-center gap-1 rounded-full bg-forest-50 px-2 py-0.5 text-[12px] font-bold text-brand"><CheckCircle2 className="h-3.5 w-3.5" />{b}%</span>}
                 </div>
-                <h2 className="mt-4 text-[16px] font-semibold leading-snug transition group-hover:text-forest">{c.title}</h2>
+                <h2 className="mt-4 text-[16px] font-semibold leading-snug transition group-hover:text-brand">{c.title}</h2>
                 <p className="mt-2 line-clamp-3 text-[13.5px] leading-relaxed text-ink-muted">{c.situation}</p>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-forest transition-all group-hover:gap-2.5">Талдау <ArrowRight className="h-3.5 w-3.5" /></span>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand transition-all group-hover:gap-2.5">Талдау <ArrowRight className="h-3.5 w-3.5" /></span>
               </Link>
             );
           })}

@@ -8,17 +8,17 @@ import { cn } from "@/lib/utils";
 export function EvaluationView({ evaluation, criteria }: { evaluation: SimulationEvaluation; criteria: EvaluationCriterion[] }) {
   const [summary, ...justifications] = evaluation.summary.split("\n");
   const just = (label: string) => justifications.find((j) => j.startsWith(`${label}:`))?.slice(label.length + 1).trim();
-  const tone = evaluation.total >= 80 ? "text-sage-200" : evaluation.total >= 60 ? "text-gold-200" : "text-danger-200";
+  const tone = evaluation.total >= 80 ? "text-onpri/60" : evaluation.total >= 60 ? "text-gold-200" : "text-danger-200";
   return (
     <div className="space-y-5">
       <Card>
         <CardBody className="grid gap-6 p-7 md:grid-cols-[200px_1fr]">
-          <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl bg-forest-900 p-5 text-center text-ivory">
+          <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl bg-forest-900 p-5 text-center text-onpri">
             <span className="lab-grid pointer-events-none absolute inset-0" aria-hidden />
-            <p className="relative font-mono text-[11px] uppercase tracking-[0.18em] text-ivory/60">Жалпы балл</p>
+            <p className="relative font-mono text-[11px] uppercase tracking-[0.18em] text-onpri/60">Жалпы балл</p>
             <ProgressRing value={evaluation.total} size={112} stroke={6} track="rgba(244,240,231,0.12)" className="relative mt-3">
               <span className={cn("num text-[38px] font-extrabold leading-none", tone)}>{evaluation.total}</span>
-              <span className="text-[11px] text-ivory/55">/ 100</span>
+              <span className="text-[11px] text-onpri/55">/ 100</span>
             </ProgressRing>
             <div className="relative mt-3"><ModeBadge mode={evaluation.mode} /></div>
           </div>
@@ -32,7 +32,7 @@ export function EvaluationView({ evaluation, criteria }: { evaluation: Simulatio
                   <div key={c.key}>
                     <div className="mb-1 flex items-center justify-between text-[13px]">
                       <span className="font-semibold" title={c.description}>{c.label}</span>
-                      <span className="font-bold text-forest">{s}/5</span>
+                      <span className="font-bold text-brand">{s}/5</span>
                     </div>
                     <Progress value={(s / 5) * 100} tone={s >= 4 ? "forest" : s >= 3 ? "gold" : "sage"} className="h-1.5" />
                     {just(c.label) && <p className="mt-1 text-[12px] text-ink-muted">{just(c.label)}</p>}
@@ -46,7 +46,7 @@ export function EvaluationView({ evaluation, criteria }: { evaluation: Simulatio
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><ThumbsUp className="h-4 w-4 text-forest" /> Күшті жақтар</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><ThumbsUp className="h-4 w-4 text-brand" /> Күшті жақтар</CardTitle></CardHeader>
           <CardBody><ul className="space-y-2 text-[13.5px]">{evaluation.strengths.map((s, i) => <li key={i} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-forest" />{s}</li>)}</ul></CardBody>
         </Card>
         <Card>
@@ -65,7 +65,7 @@ export function EvaluationView({ evaluation, criteria }: { evaluation: Simulatio
               <div key={i} className="grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
                 <div className="rounded-xl bg-canvas p-4"><p className="mb-1 text-[11.5px] font-semibold uppercase text-ink-muted">Сіздің жауабыңыз</p><p className="text-[13.5px]">{a.original}</p></div>
                 <ArrowRight className="hidden h-5 w-5 self-center text-gold md:block" />
-                <div className="rounded-xl border border-forest-100 bg-forest-50 p-4"><p className="mb-1 text-[11.5px] font-semibold uppercase text-forest">Ұсынылатын нұсқа</p><p className="text-[13.5px]">{a.improved}</p></div>
+                <div className="rounded-xl border border-forest-100 bg-forest-50 p-4"><p className="mb-1 text-[11.5px] font-semibold uppercase text-brand">Ұсынылатын нұсқа</p><p className="text-[13.5px]">{a.improved}</p></div>
               </div>
             ))}
           </CardBody>

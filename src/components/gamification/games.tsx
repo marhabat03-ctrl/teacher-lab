@@ -94,11 +94,11 @@ function OptionsGrid({ q, picked, verdict, busy, onPick }: { q: ClientQuestion; 
             "rounded-xl border-2 px-4 py-3.5 text-left text-[14px] font-medium transition duration-200 hover:-translate-y-0.5 active:scale-[0.98]",
             picked === i && verdict?.correct && "animate-pop border-forest bg-forest text-white",
             picked === i && verdict && !verdict.correct && "animate-shake border-danger-400 bg-danger-50",
-            picked !== i && ["border-forest/15 bg-forest-50 hover:border-forest/50", "border-gold/30 bg-gold-50 hover:border-gold", "border-sage-200 bg-sage-50 hover:border-sage", "border-[#C98B6B]/30 bg-[#F7EEE8] hover:border-[#C98B6B]"][i % 4],
+            picked !== i && ["border-forest/15 bg-forest-50 hover:border-forest/50", "border-gold/30 bg-gold-50 hover:border-gold", "border-sage-200 bg-sage-50 hover:border-sage", "border-line-strong bg-ivory-50 hover:border-ink-soft"][i % 4],
             picked === i && !verdict && "border-gold bg-gold-50",
           )}
         >
-          <span className={cn("mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-extrabold text-white", ["bg-forest", "bg-gold", "bg-sage", "bg-[#B5785A]"][i % 4])}>{String.fromCharCode(65 + i)}</span>{o}
+          <span className={cn("mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-extrabold text-white", ["bg-forest", "bg-gold", "bg-sage", "bg-ink-soft"][i % 4])}>{String.fromCharCode(65 + i)}</span>{o}
         </button>
       ))}
     </div>
@@ -107,7 +107,7 @@ function OptionsGrid({ q, picked, verdict, busy, onPick }: { q: ClientQuestion; 
 
 export function TimerBadge({ left }: { left: number }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[14px] font-bold", left <= 5 ? "bg-danger-50 text-danger" : "bg-canvas text-forest")}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[14px] font-bold", left <= 5 ? "bg-danger-50 text-danger" : "bg-canvas text-brand")}>
       <Timer className="h-4 w-4" />{left}с
     </span>
   );
@@ -120,7 +120,7 @@ export function SoundToggle() {
   useEffect(() => setM(isMuted()), []);
   return (
     <button type="button" onClick={() => { setMuted(!muted); setM(!muted); if (muted) playSound("tap"); }}
-      className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12.5px] font-bold text-ink shadow-sm ring-1 ring-black/5" aria-pressed={!muted}>
+      className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1 text-[12.5px] font-bold text-ink shadow-sm ring-1 ring-black/5" aria-pressed={!muted}>
       {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}{muted ? "Дыбыс өшік" : "Дыбыс"}
     </button>
   );
@@ -177,16 +177,16 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
 
   return (
     <div className="space-y-5">
-      <div className="overflow-hidden rounded-3xl border border-line bg-white p-1.5 shadow-lift">
+      <div className="overflow-hidden rounded-3xl border border-line bg-card p-1.5 shadow-lift">
         <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-b from-[#C9DBD3] via-[#E1EAE3] to-[#F4F0E7] px-3 pt-3">
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="rounded-full bg-forest px-3 py-1 text-[12.5px] font-extrabold text-ivory shadow">🔵 Сіздің команда</span>
+            <span className="rounded-full bg-forest px-3 py-1 text-[12.5px] font-extrabold text-onpri shadow">🔵 Сіздің команда</span>
             <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
-            <span className="rounded-full bg-[#A65F45] px-3 py-1 text-[12.5px] font-extrabold text-ivory shadow">Қарсылас 🔴</span>
+            <span className="rounded-full bg-[#A65F45] px-3 py-1 text-[12.5px] font-extrabold text-onpri shadow">Қарсылас 🔴</span>
           </div>
           {shout > 0 && (
             <div key={shout} className="pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center" aria-live="polite">
-              <span className="animate-shout rounded-2xl bg-gold px-5 py-1.5 text-[26px] font-black tracking-wide text-forest-900 shadow-lg ring-4 ring-ivory sm:text-[34px]">АЛҒА! АЛҒА!</span>
+              <span className="animate-shout rounded-2xl bg-gold px-5 py-1.5 text-[26px] font-black tracking-wide text-forest-900 shadow-lg ring-4 ring-onpri sm:text-[34px]">АЛҒА! АЛҒА!</span>
             </div>
           )}
           <svg viewBox="0 0 520 190" className="relative -mt-4 w-full" role="img" aria-label="Арқан тартыс">
@@ -215,7 +215,7 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
         </div>
         <div className="mt-1.5 flex justify-center gap-1.5 rounded-[20px] bg-forest py-2.5">
           {questions.map((_, i) => (
-            <span key={i} className={cn("h-3 w-3 rounded-full border border-ivory/60", i < g.history.length ? (g.history[i] ? "bg-sage-200" : "bg-[#C98B6B]") : i === g.index ? "animate-pulse bg-gold" : "bg-ivory/20")} />
+            <span key={i} className={cn("h-3 w-3 rounded-full border border-onpri/60", i < g.history.length ? (g.history[i] ? "bg-sage-200" : "bg-[#C98B6B]") : i === g.index ? "animate-pulse bg-gold" : "bg-onpri/20")} />
           ))}
         </div>
       </div>
@@ -227,7 +227,7 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
 export function QuestionCard({ g, total }: { g: ReturnType<typeof useStepGame>; total: number }) {
   if (!g.q) return null;
   return (
-    <div className="rounded-2xl border border-line bg-white p-6 shadow-card">
+    <div className="rounded-2xl border border-line bg-card p-6 shadow-card">
       <div className="mb-3 flex items-center gap-3"><p className="num text-[12px] font-semibold uppercase tracking-eyebrow text-gold-600">{g.index + 1} / {total}</p><span className="h-1 flex-1 overflow-hidden rounded-full bg-sage-100"><span className="block h-full rounded-full bg-gold transition-all duration-500" style={{ width: `${((g.index + 1) / total) * 100}%` }} /></span></div>
       <p className="mb-4 text-[16px] font-semibold leading-snug">{g.q.prompt}</p>
       <OptionsGrid q={g.q} picked={g.picked} verdict={g.verdict} busy={g.busy} onPick={g.answer} />
@@ -240,7 +240,7 @@ export function QuestionCard({ g, total }: { g: ReturnType<typeof useStepGame>; 
         </Notice>
       )}
       {g.verdict && (
-        <div className={cn("mt-4 flex animate-fade-up flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[13.5px]", g.verdict.correct ? "bg-forest-50 text-forest" : "bg-danger-50 text-danger-700")}>
+        <div className={cn("mt-4 flex animate-fade-up flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[13.5px]", g.verdict.correct ? "bg-forest-50 text-brand" : "bg-danger-50 text-danger-700")}>
           <span className="flex-1"><b>{g.verdict.correct ? "Дұрыс! " : g.picked === -1 ? "Уақыт бітті. " : "Қате. "}</b>{!g.verdict.correct && g.verdict.feedback}</span>
           <Button size="sm" onClick={g.next}>{g.index + 1 >= total ? "Нәтижені көру" : "Келесі"}</Button>
         </div>
@@ -313,7 +313,7 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-        <span className="rounded-full bg-forest px-3 py-1 font-extrabold text-ivory">🃏 Табылған жұп: {done.size / 2}/{left.length}</span>
+        <span className="rounded-full bg-forest px-3 py-1 font-extrabold text-onpri">🃏 Табылған жұп: {done.size / 2}/{left.length}</span>
         <SoundToggle />
         <span className="rounded-full bg-danger-50 px-3 py-1 font-bold text-danger">Қате: {mistakes}</span>
       </div>
@@ -331,7 +331,7 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
               aria-label={visible ? c.text : "Жабық карта"}
               className={cn(
                 "flex min-h-[92px] items-center justify-center rounded-xl border-2 p-3 text-center text-[13px] font-semibold leading-snug transition-all duration-300",
-                visible ? (done.has(c.key) ? "animate-pop border-forest bg-forest-50 text-forest" : c.side === "L" ? "animate-pop border-gold bg-gold-50 text-gold-700" : "animate-pop border-sage bg-sage-50 text-forest") : "card-back-ornament border-ivory text-transparent shadow-md hover:-translate-y-0.5 hover:brightness-110",
+                visible ? (done.has(c.key) ? "animate-pop border-forest bg-forest-50 text-brand" : c.side === "L" ? "animate-pop border-gold bg-gold-50 text-gold-700" : "animate-pop border-sage bg-sage-50 text-brand") : "card-back-ornament border-onpri text-transparent shadow-md hover:-translate-y-0.5 hover:brightness-110",
               )}
               style={visible ? undefined : { backgroundColor: back }}
             >
@@ -377,11 +377,11 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
   return (
     <div className="space-y-4">
       <p className="text-[12.5px] text-ink-muted">Карточканы таңдап, содан кейін тиісті себетті басыңыз. Қате қойсаңыз, себеттегі карточканы басып қайтарыңыз.</p>
-      <div className="flex min-h-[52px] flex-wrap gap-2 rounded-xl border-2 border-dashed border-line bg-white/60 p-3">
-        {unplaced.length === 0 && <span className="text-[13px] text-forest">Барлық карточка орналастырылды ✓</span>}
+      <div className="flex min-h-[52px] flex-wrap gap-2 rounded-xl border-2 border-dashed border-line bg-card/60 p-3">
+        {unplaced.length === 0 && <span className="text-[13px] text-brand">Барлық карточка орналастырылды ✓</span>}
         {unplaced.map(({ t, i }) => (
           <button key={i} type="button" disabled={disabled} onClick={() => setSelected(selected === i ? null : i)}
-            className={cn("rounded-xl border-2 px-3 py-2 text-[13px] font-semibold shadow-sm transition", selected === i ? "-translate-y-1 rotate-[-2deg] border-gold bg-gold-50 shadow-lg" : "border-line-strong bg-white hover:border-gold")}>
+            className={cn("rounded-xl border-2 px-3 py-2 text-[13px] font-semibold shadow-sm transition", selected === i ? "-translate-y-1 rotate-[-2deg] border-gold bg-gold-50 shadow-lg" : "border-line-strong bg-card hover:border-gold")}>
             {t}
           </button>
         ))}
@@ -390,7 +390,7 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
         {categories.map((cat, ci) => (
           <button key={cat} type="button" onClick={() => place(cat)} disabled={disabled}
             className={cn("min-h-[130px] rounded-3xl border-2 p-4 text-left transition", ci % 2 ? "border-gold/60 bg-gold-50" : "border-forest/30 bg-sage-50", selected !== null && "scale-[1.01] shadow-lg ring-4 ring-gold/30")}>
-            <p className="mb-2 flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-forest">🧺 {cat}</p>
+            <p className="mb-2 flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-brand">🧺 {cat}</p>
             <div className="flex flex-wrap gap-1.5">
               {items.map((t, i) => catOf(current[i]) === cat && (
                 <span key={i} role="button" tabIndex={0} onClick={(e) => {
@@ -425,10 +425,10 @@ export function WordQuestion({ q, value, onChange, disabled }: { q: ClientQuesti
 
   return (
     <div className="space-y-4">
-      <p className="rounded-xl bg-canvas px-4 py-3 text-[14px]"><b className="text-forest">Анықтама: </b>{String(q.payload.clue)}</p>
+      <p className="rounded-xl bg-canvas px-4 py-3 text-[14px]"><b className="text-brand">Анықтама: </b>{String(q.payload.clue)}</p>
       <div className="flex flex-wrap justify-center gap-1.5">
         {Array.from({ length }).map((_, i) => (
-          <span key={i} className={cn("flex h-12 w-11 items-center justify-center rounded-xl border-b-4 text-[21px] font-extrabold", picked[i] ? ["animate-pop border-forest bg-forest-50 text-forest", "animate-pop border-gold bg-gold-50 text-gold-700", "animate-pop border-sage bg-sage-50 text-forest"][i % 3] : "border-line-strong bg-white")}>
+          <span key={i} className={cn("flex h-12 w-11 items-center justify-center rounded-xl border-b-4 text-[21px] font-extrabold", picked[i] ? ["animate-pop border-forest bg-forest-50 text-brand", "animate-pop border-gold bg-gold-50 text-gold-700", "animate-pop border-sage bg-sage-50 text-brand"][i % 3] : "border-line-strong bg-card")}>
             {picked[i] ? letters.find((l) => l.id === picked[i])?.ch : ""}
           </span>
         ))}
@@ -478,7 +478,7 @@ export function GameResultBanner({ kind, wins, total }: { kind: GameKind; wins: 
     : kind === "aksuiek" ? (ok ? `Ақсүйек табылды! ${wins}/${total} дұрыс жауап.` : `Ақсүйек бұл жолы табылмады: ${wins}/${total}. Қайта іздеп көріңіз!`)
     : `Сіз ${wins} асық ұтып алдыңыз (${total} асықтан).`;
   return (
-    <div className={cn("flex items-center gap-3 rounded-xl px-4 py-3 text-[14px] font-semibold", ok ? "bg-forest-50 text-forest" : "bg-gold-50 text-gold-700")}>
+    <div className={cn("flex items-center gap-3 rounded-xl px-4 py-3 text-[14px] font-semibold", ok ? "bg-forest-50 text-brand" : "bg-gold-50 text-gold-700")}>
       <Trophy className="h-5 w-5" />
       {text}
     </div>

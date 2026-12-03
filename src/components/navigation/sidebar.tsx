@@ -32,7 +32,7 @@ function NavList({ role, onNavigate }: { role: Role; onNavigate?: () => void }) 
     <nav aria-label="Негізгі мәзір" className="no-scrollbar relative flex-1 space-y-6 overflow-y-auto px-4 pb-4">
       {groups.map((g) => (
         <div key={g}>
-          <p className="mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-eyebrow text-ivory/40">{NAV_GROUP_LABELS[g]}</p>
+          <p className="mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-eyebrow text-onpri/40">{NAV_GROUP_LABELS[g]}</p>
           <ul className="space-y-0.5">
             {items.filter((i) => i.group === g).map((item) => {
               const Icon = ICONS[item.icon as keyof typeof ICONS];
@@ -45,11 +45,11 @@ function NavList({ role, onNavigate }: { role: Role; onNavigate?: () => void }) 
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors duration-200",
-                      active ? "bg-ivory/[0.09] text-ivory" : "text-ivory/70 hover:bg-ivory/[0.05] hover:text-ivory",
+                      active ? "bg-onpri/[0.09] text-onpri" : "text-onpri/70 hover:bg-onpri/[0.05] hover:text-onpri",
                     )}
                   >
                     {active && <span className="absolute -left-4 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gold" aria-hidden />}
-                    <Icon className={cn("h-[18px] w-[18px] shrink-0 transition-colors", active ? "text-gold" : "text-ivory/45 group-hover:text-gold-200")} strokeWidth={1.75} />
+                    <Icon className={cn("h-[18px] w-[18px] shrink-0 transition-colors", active ? "text-gold" : "text-onpri/45 group-hover:text-gold-200")} strokeWidth={1.75} />
                     <span className="truncate">{item.label}</span>
                     {active && <span className="ml-auto h-[5px] w-[5px] rotate-45 bg-gold" aria-hidden />}
                   </Link>
@@ -65,17 +65,17 @@ function NavList({ role, onNavigate }: { role: Role; onNavigate?: () => void }) 
 
 function ProfileBlock({ user }: { user: SidebarUser }) {
   return (
-    <div className="relative m-4 mt-2 rounded-2xl border border-ivory/10 bg-ivory/[0.05] p-3 backdrop-blur">
+    <div className="relative m-4 mt-2 rounded-2xl border border-onpri/10 bg-onpri/[0.05] p-3 backdrop-blur">
       <div className="flex items-center gap-3">
         <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={user.fullName} color={user.avatarColor} className="ring-forest" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-ivory">{user.fullName}</p>
-            <p className="truncate text-[11.5px] text-ivory/55">{ROLE_LABELS[user.role]}{user.groupName ? ` · ${user.groupName}` : ""}</p>
+            <p className="truncate text-[13px] font-semibold text-onpri">{user.fullName}</p>
+            <p className="truncate text-[11.5px] text-onpri/55">{ROLE_LABELS[user.role]}{user.groupName ? ` · ${user.groupName}` : ""}</p>
           </div>
         </Link>
         <form action={logoutAction}>
-          <button type="submit" className="rounded-lg p-2 text-ivory/55 transition hover:bg-ivory/10 hover:text-ivory" aria-label="Шығу" title="Шығу">
+          <button type="submit" className="rounded-lg p-2 text-onpri/55 transition hover:bg-onpri/10 hover:text-onpri" aria-label="Шығу" title="Шығу">
             <LogOut className="h-4 w-4" />
           </button>
         </form>
@@ -88,10 +88,10 @@ function SidebarPanel({ user, onNavigate, onClose }: { user: SidebarUser; onNavi
   return (
     <>
       <div className="kerege-bg-dark pointer-events-none absolute inset-0 opacity-60" aria-hidden />
-      <Shanyrak className="pointer-events-none absolute -bottom-28 -left-24 h-[340px] w-[340px] opacity-[0.12]" stroke="#F4F0E7" />
+      <Shanyrak className="pointer-events-none absolute -bottom-28 -left-24 h-[340px] w-[340px] opacity-[0.12]" stroke="rgb(var(--c-onpri))" />
       <div className="relative flex items-center justify-between px-6 pb-7 pt-7">
         <Link href="/dashboard" onClick={onNavigate}><Logo inverted subtitle /></Link>
-        {onClose && <button onClick={onClose} className="rounded-lg p-2 text-ivory/70 hover:bg-ivory/10" aria-label="Мәзірді жабу"><X className="h-5 w-5" /></button>}
+        {onClose && <button onClick={onClose} className="rounded-lg p-2 text-onpri/70 hover:bg-onpri/10" aria-label="Мәзірді жабу"><X className="h-5 w-5" /></button>}
       </div>
       <NavList role={user.role} onNavigate={onNavigate} />
       <ProfileBlock user={user} />
@@ -121,20 +121,20 @@ export function Sidebar({ user }: { user: SidebarUser }) {
       {/* Mobile: top bar */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line/70 bg-canvas/85 px-4 py-3 backdrop-blur-md lg:hidden">
         <Link href="/dashboard"><Logo size={32} /></Link>
-        <button onClick={() => setOpen(true)} className="rounded-xl border border-line bg-white p-2 text-ink shadow-sm" aria-label="Мәзірді ашу" aria-expanded={open}>
+        <button onClick={() => setOpen(true)} className="rounded-xl border border-line bg-card p-2 text-ink shadow-sm" aria-label="Мәзірді ашу" aria-expanded={open}>
           <Menu className="h-5 w-5" />
         </button>
       </div>
 
       {/* Mobile: bottom tab bar */}
-      <nav aria-label="Жылдам мәзір" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+      <nav aria-label="Жылдам мәзір" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
         <ul className="mx-auto grid max-w-md grid-cols-5">
           {tabs.map((t) => {
             const Icon = ICONS[t.icon as keyof typeof ICONS];
             const active = isActive(pathname, t.href);
             return (
               <li key={t.href}>
-                <Link href={t.href} aria-current={active ? "page" : undefined} className={cn("relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition", active ? "text-forest" : "text-ink-soft")}>
+                <Link href={t.href} aria-current={active ? "page" : undefined} className={cn("relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition", active ? "text-brand" : "text-ink-soft")}>
                   {active && <span className="absolute top-0 h-[2px] w-8 rounded-b-full bg-gold" aria-hidden />}
                   <Icon className="h-5 w-5" strokeWidth={active ? 2 : 1.6} />
                   {t.short ?? t.label}

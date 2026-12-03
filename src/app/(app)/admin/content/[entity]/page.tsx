@@ -61,7 +61,7 @@ export default async function ContentList({ params, searchParams }: { params: Pr
                               <SubmitButton size="sm" variant="ghost" className="text-[12.5px]" title="Ойынның өз көшірмесін жасап, оны өңдеу"><Copy className="h-3.5 w-3.5" /> Шаблон ретінде алу</SubmitButton>
                             </form>
                           )}
-                          {editable ? <Link href={`${def.path}/${r.id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-forest hover:bg-forest-50"><Pencil className="h-3.5 w-3.5" /> Өңдеу</Link> : <span className="px-2.5 py-1.5 text-[12px] text-ink-muted">Тек оқу</span>}
+                          {editable ? <Link href={`${def.path}/${r.id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-brand hover:bg-forest-50"><Pencil className="h-3.5 w-3.5" /> Өңдеу</Link> : <span className="px-2.5 py-1.5 text-[12px] text-ink-muted">Тек оқу</span>}
                         </div>
                       </td>
                     </tr>

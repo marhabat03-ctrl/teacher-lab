@@ -39,7 +39,7 @@ export function QueryTabs({ tabs, param = "tab", className }: { tabs: { value: s
   const active = sp.get(param) ?? tabs[0]?.value;
   return (
     <div className={cn("no-scrollbar -mx-1 overflow-x-auto px-1", className)}>
-      <div className="inline-flex min-w-max gap-1 rounded-2xl border border-line bg-white/80 p-1 shadow-sm" role="tablist">
+      <div className="inline-flex min-w-max gap-1 rounded-2xl border border-line bg-card/80 p-1 shadow-sm" role="tablist">
         {tabs.map((t) => {
           const next = new URLSearchParams(sp.toString());
           next.set(param, t.value);
@@ -53,11 +53,11 @@ export function QueryTabs({ tabs, param = "tab", className }: { tabs: { value: s
               scroll={false}
               className={cn(
                 "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-all duration-200",
-                isActive ? "bg-forest text-ivory shadow-sm" : "text-ink-muted hover:bg-ivory hover:text-ink",
+                isActive ? "bg-forest text-onpri shadow-sm" : "text-ink-muted hover:bg-ivory hover:text-ink",
               )}
             >
               {t.label}
-              {t.count !== undefined && <span className={cn("num rounded-full px-1.5 text-[11px]", isActive ? "bg-ivory/15 text-gold-200" : "bg-surface")}>{t.count}</span>}
+              {t.count !== undefined && <span className={cn("num rounded-full px-1.5 text-[11px]", isActive ? "bg-onpri/15 text-gold-200" : "bg-surface")}>{t.count}</span>}
             </Link>
           );
         })}

@@ -21,8 +21,8 @@ export function ClassroomSetup({ scenarios, methods }: { scenarios: Scn[]; metho
       <ol className="grid grid-cols-3 gap-2 text-[12.5px] font-semibold">
         {["Тақырып", "Мақсаттар", "Әдістер"].map((l, i) => (
           <li key={l}>
-            <button type="button" onClick={() => setStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined} className={cn("flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition", step === i + 1 ? "border-forest bg-forest text-ivory shadow-sm" : step > i + 1 ? "border-forest-100 bg-forest-50 text-forest" : "border-line bg-white text-ink-muted hover:border-gold-200")}>
-              <span className={cn("num flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", step === i + 1 ? "bg-gold text-forest-900" : step > i + 1 ? "bg-forest text-ivory" : "bg-ivory text-ink-muted")}>{i + 1}</span>
+            <button type="button" onClick={() => setStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined} className={cn("flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition", step === i + 1 ? "border-forest bg-forest text-onpri shadow-sm" : step > i + 1 ? "border-forest-100 bg-forest-50 text-brand" : "border-line bg-card text-ink-muted hover:border-gold-200")}>
+              <span className={cn("num flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", step === i + 1 ? "bg-gold text-forest-900" : step > i + 1 ? "bg-forest text-onpri" : "bg-ivory text-ink-muted")}>{i + 1}</span>
               <span className="truncate">{l}</span>
             </button>
           </li>
@@ -59,7 +59,7 @@ export function ClassroomSetup({ scenarios, methods }: { scenarios: Scn[]; metho
         <legend className="mb-2 text-[13px] font-semibold">Оқыту әдістері (кемінде біреуі)</legend>
         <div className="grid gap-2 sm:grid-cols-3">
           {methods.map((m) => (
-            <label key={m} className="flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-[13px] has-[:checked]:border-forest has-[:checked]:bg-forest-50">
+            <label key={m} className="flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-[13px] has-[:checked]:border-forest has-[:checked]:bg-forest-50">
               <input type="checkbox" name="methods" value={m} className="accent-forest" /> {m}
             </label>
           ))}
@@ -67,7 +67,7 @@ export function ClassroomSetup({ scenarios, methods }: { scenarios: Scn[]; metho
       </fieldset>
       <div className="flex gap-2">
         {step > 1 && <button type="button" onClick={() => setStep(step - 1)} className="h-10 rounded-xl px-4 text-[13.5px] font-semibold text-ink-muted transition hover:bg-forest/[0.06]">Артқа</button>}
-        {step < 3 ? <button type="button" onClick={() => setStep(step + 1)} className="h-10 rounded-xl bg-forest px-5 text-[13.5px] font-semibold text-ivory transition hover:bg-forest-600">Келесі</button> : <SubmitButton pendingText="Сынып дайындалуда...">Сабақты бастау</SubmitButton>}
+        {step < 3 ? <button type="button" onClick={() => setStep(step + 1)} className="h-10 rounded-xl bg-forest px-5 text-[13.5px] font-semibold text-onpri transition hover:bg-forest-600">Келесі</button> : <SubmitButton pendingText="Сынып дайындалуда...">Сабақты бастау</SubmitButton>}
       </div>
     </form>
   );

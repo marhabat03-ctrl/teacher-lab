@@ -54,7 +54,7 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <Input name="q" defaultValue={q} placeholder="Ресурс атауы, тақырыбы немесе тегі бойынша іздеу..." className="h-11 pl-10" aria-label="Іздеу" />
         </div>
-        <button className="h-11 rounded-xl bg-forest px-5 text-[13.5px] font-semibold text-ivory transition hover:bg-forest-600">Іздеу</button>
+        <button className="h-11 rounded-xl bg-forest px-5 text-[13.5px] font-semibold text-onpri transition hover:bg-forest-600">Іздеу</button>
       </form>
       <div className="mb-6 flex flex-wrap gap-2">
         <Link href={params({ category: undefined })} className={cn("chip", !category ? "chip-active" : "chip-idle")}>Барлық санат</Link>
@@ -69,11 +69,11 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
           <div className="h-[3px] bg-gold" aria-hidden />
           <CardBody className="p-6 sm:p-10">
             <div className="flex items-start justify-between gap-4">
-              <div><Badge tone="gold">{preview.category}</Badge><h2 className="mt-3 text-[24px] font-bold leading-tight" style={{ letterSpacing: "-0.02em" }}>{preview.title}</h2><p className="mt-1 text-[13.5px] text-ink-muted">{preview.description}</p></div>
+              <div><Badge tone="gold">{preview.category}</Badge><h2 className="mt-3 text-[24px] font-bold leading-tight">{preview.title}</h2><p className="mt-1 text-[13.5px] text-ink-muted">{preview.description}</p></div>
               <Link href={params({ open: undefined })} className="rounded-lg p-2 hover:bg-canvas" aria-label="Жабу"><X className="h-5 w-5" /></Link>
             </div>
             <Markdown source={preview.content} className="mt-6 max-w-[68ch]" />
-            {preview.file_path && <a href={fileUrl(preview.file_path, preview.file_name)} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-[13.5px] font-semibold text-ivory transition hover:bg-forest-600"><Download className="h-4 w-4" /> {preview.file_name} ({formatSize(preview.file_size)})</a>}
+            {preview.file_path && <a href={fileUrl(preview.file_path, preview.file_name)} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-[13.5px] font-semibold text-onpri transition hover:bg-forest-600"><Download className="h-4 w-4" /> {preview.file_name} ({formatSize(preview.file_size)})</a>}
           </CardBody>
         </Card>
       )}
@@ -94,14 +94,14 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
                     </button>
                   </form>
                 </div>
-                <h3 className="mt-4 text-[16px] font-semibold leading-snug transition group-hover:text-forest">{r.title}</h3>
+                <h3 className="mt-4 text-[16px] font-semibold leading-snug transition group-hover:text-brand">{r.title}</h3>
                 <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-muted">{r.description}</p>
                 <div className="mt-3 flex flex-wrap gap-1">{r.tags.slice(0, 4).map((t) => <span key={t} className="rounded-md bg-ivory px-2 py-0.5 text-[11px] font-medium text-ink-muted">#{t}</span>)}</div>
                 <div className="mt-4 flex items-center justify-between border-t border-line-soft pt-3">
                   <span className="text-[12px] text-ink-muted">{r.grade_level}</span>
                   <div className="flex gap-1.5">
                     <LinkButton href={params({ open: r.id })} size="sm" variant="outline"><Eye className="h-3.5 w-3.5" /> Қарау</LinkButton>
-                    {r.file_path && <a href={fileUrl(r.file_path, r.file_name)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-forest px-3 text-[13px] font-semibold text-ivory transition hover:bg-forest-600" aria-label="Жүктеп алу"><Download className="h-3.5 w-3.5" /></a>}
+                    {r.file_path && <a href={fileUrl(r.file_path, r.file_name)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-forest px-3 text-[13px] font-semibold text-onpri transition hover:bg-forest-600" aria-label="Жүктеп алу"><Download className="h-3.5 w-3.5" /></a>}
                   </div>
                 </div>
               </CardBody>

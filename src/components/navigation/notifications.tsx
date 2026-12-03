@@ -24,16 +24,16 @@ export function NotificationBell({ items }: { items: NotificationView[] }) {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="relative rounded-xl border border-line bg-white p-2.5 text-ink shadow-sm transition hover:border-gold-200" aria-label={`Хабарламалар${unread ? `, оқылмаған: ${unread}` : ""}`} aria-expanded={open}>
+      <button onClick={() => setOpen((o) => !o)} className="relative rounded-xl border border-line bg-card p-2.5 text-ink shadow-sm transition hover:border-gold-200" aria-label={`Хабарламалар${unread ? `, оқылмаған: ${unread}` : ""}`} aria-expanded={open}>
         <Bell className="h-[18px] w-[18px]" />
         {unread > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold px-1 text-[10.5px] font-bold text-white ring-2 ring-canvas">{unread}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[340px] max-w-[calc(100vw-2rem)] animate-fade-up rounded-2xl border border-line bg-white shadow-lift">
+        <div className="absolute right-0 z-40 mt-2 w-[340px] max-w-[calc(100vw-2rem)] animate-fade-up rounded-2xl border border-line bg-card shadow-lift">
           <div className="flex items-center justify-between border-b border-line-soft px-4 py-3">
             <p className="text-sm font-semibold">Хабарламалар</p>
             {unread > 0 && (
-              <button disabled={pending} onClick={() => start(() => markAllNotificationsRead())} className="inline-flex items-center gap-1 text-[12px] font-semibold text-forest hover:underline disabled:opacity-50">
+              <button disabled={pending} onClick={() => start(() => markAllNotificationsRead())} className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline disabled:opacity-50">
                 <CheckCheck className="h-3.5 w-3.5" /> Барлығын оқылды деу
               </button>
             )}

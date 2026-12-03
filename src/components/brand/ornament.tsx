@@ -10,7 +10,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
  * All drawings are pure stroke SVG and inherit `currentColor` unless a colour is passed.
  */
 
-const GOLD = "#B69A63";
+const GOLD = "rgb(var(--c-gold))";
 
 /* ── Қошқар мүйіз — a symmetric pair of horn spirals ─────────────── */
 export function KoshkarMuiz({ className, stroke = "currentColor", strokeWidth = 1.6 }: { className?: string; stroke?: string; strokeWidth?: number }) {
@@ -185,7 +185,7 @@ function EmblemGlyph({ k }: { k: EmblemKey }) {
 
 /** Line-art emblem inside a rhombus frame. `tone="dark"` for forest backgrounds. */
 export function SectionEmblem({ k, className, tone = "light" }: { k: EmblemKey; className?: string; tone?: "light" | "dark" }) {
-  const main = tone === "dark" ? "#F4F0E7" : "#203D32";
+  const main = tone === "dark" ? "rgb(var(--c-onpri))" : "rgb(var(--c-forest))";
   return (
     <svg viewBox="0 0 120 120" className={cn("h-24 w-24 shrink-0", className)} fill="none" aria-hidden>
       <path d="M60 4 L116 60 L60 116 L4 60 Z" stroke={GOLD} strokeOpacity="0.55" strokeWidth="1" />

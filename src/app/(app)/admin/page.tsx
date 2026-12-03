@@ -41,7 +41,7 @@ export default async function AdminHome() {
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader><div><CardTitle>Топтың құзыреттері</CardTitle><CardDescription>Бастапқы және соңғы диагностиканың орташа мәні (%)</CardDescription></div><LinkButton href="/admin/diagnostics" size="sm" variant="ghost">Толығырақ</LinkButton></CardHeader>
-          <CardBody><GroupBarChart data={chart} bars={[{ key: "initial", label: "Бастапқы", color: "#B69A63" }, { key: "final", label: "Соңғы", color: "#203D32" }]} /></CardBody>
+          <CardBody><GroupBarChart data={chart} bars={[{ key: "initial", label: "Бастапқы", color: "rgb(var(--c-gold))" }, { key: "final", label: "Соңғы", color: "rgb(var(--c-forest))" }]} /></CardBody>
         </Card>
         <Card>
           <CardHeader><CardTitle>Үздік студенттер</CardTitle><LinkButton href="/admin/students" size="sm" variant="ghost">Барлығы</LinkButton></CardHeader>
@@ -49,7 +49,7 @@ export default async function AdminHome() {
             {rows.length === 0 ? <p className="text-[13px] text-ink-muted">Сізге тіркелген топ немесе студент жоқ.</p> : (
               <ul className="space-y-2.5">{rows.slice(0, 6).map((r) => (
                 <li key={r.id}><Link href={`/admin/students/${r.id}`} className="flex items-center gap-3 rounded-xl p-1.5 hover:bg-canvas">
-                  <Avatar name={r.name} color={r.color} size={32} /><span className="flex-1 truncate text-[13.5px] font-semibold">{r.name}</span><span className="text-[12px] text-ink-muted">{r.group}</span><b className="text-[13px] text-forest">{r.xp} XP</b>
+                  <Avatar name={r.name} color={r.color} size={32} /><span className="flex-1 truncate text-[13.5px] font-semibold">{r.name}</span><span className="text-[12px] text-ink-muted">{r.group}</span><b className="text-[13px] text-brand">{r.xp} XP</b>
                 </Link></li>
               ))}</ul>
             )}
@@ -66,7 +66,7 @@ export default async function AdminHome() {
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><MessagesSquare className="h-4 w-4 text-gold" /> Соңғы симуляциялар</CardTitle></CardHeader>
           <CardBody>{recentSims.length === 0 ? <p className="text-[13px] text-ink-muted">Симуляциялар жоқ.</p> : <ul className="divide-y divide-line-soft">{recentSims.map((e) => (
-            <li key={e.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]"><Link href={`/ai-lab/session/${e.session_id}`} className="truncate font-semibold hover:text-forest">{rows.find((r) => r.id === e.user_id)?.name}</Link><span className="shrink-0"><b className="text-forest">{e.total}/100</b> · <span className="text-[11px] text-ink-muted">{relativeTime(e.created_at)}</span></span></li>
+            <li key={e.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]"><Link href={`/ai-lab/session/${e.session_id}`} className="truncate font-semibold hover:text-brand">{rows.find((r) => r.id === e.user_id)?.name}</Link><span className="shrink-0"><b className="text-brand">{e.total}/100</b> · <span className="text-[11px] text-ink-muted">{relativeTime(e.created_at)}</span></span></li>
           ))}</ul>}</CardBody>
         </Card>
       </div>

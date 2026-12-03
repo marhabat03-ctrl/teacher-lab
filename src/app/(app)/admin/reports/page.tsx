@@ -22,7 +22,7 @@ export default async function ReportsPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {REPORTS.map((r) => (
           <Card key={r.type}><CardBody className="flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-forest-50 text-forest"><FileSpreadsheet className="h-5 w-5" /></span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-forest-50 text-brand"><FileSpreadsheet className="h-5 w-5" /></span>
             <div className="flex-1"><h2 className="text-[15px] font-semibold">{r.title}</h2><p className="mt-1 text-[13px] text-ink-muted">{r.text}</p></div>
             <a href={`/api/admin/export?type=${r.type}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-forest px-3 text-[13px] font-semibold text-white"><Download className="h-4 w-4" /> CSV</a>
           </CardBody></Card>

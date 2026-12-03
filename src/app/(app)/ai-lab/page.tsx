@@ -63,11 +63,11 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
           const count = scenarios.filter((s) => botKind(s.bot_id) === k).length;
           const active = kind === k;
           return (
-            <Link key={k} href={active ? qs(undefined, difficulty) : qs(k, difficulty)} aria-pressed={active} className={cn("group relative overflow-hidden rounded-2xl border p-5 shadow-card transition duration-300 hover:-translate-y-0.5", active ? "border-forest-900 bg-forest-900 text-ivory shadow-lift" : "border-line bg-white hover:border-sage-300")}>
+            <Link key={k} href={active ? qs(undefined, difficulty) : qs(k, difficulty)} aria-pressed={active} className={cn("group relative overflow-hidden rounded-2xl border p-5 shadow-card transition duration-300 hover:-translate-y-0.5", active ? "border-forest-900 bg-forest-900 text-onpri shadow-lift" : "border-line bg-card hover:border-sage-300")}>
               <span className={cn("pointer-events-none absolute inset-0", active ? "lab-grid" : "lab-grid-light opacity-0 transition group-hover:opacity-100")} aria-hidden />
-              <span className="relative flex items-center justify-between"><span className={cn("flex h-10 w-10 items-center justify-center rounded-xl ring-1", active ? "bg-ivory/10 text-gold-200 ring-ivory/15" : "bg-sage-50 text-forest ring-forest/10")}><Meta.icon className="h-5 w-5" strokeWidth={1.75} /></span><span className={cn("font-mono text-[11px] tracking-wider", active ? "text-sage-200" : "text-ink-soft")}>0{(Object.keys(KIND_META) as string[]).indexOf(k) + 1}</span></span>
+              <span className="relative flex items-center justify-between"><span className={cn("flex h-10 w-10 items-center justify-center rounded-xl ring-1", active ? "bg-onpri/10 text-gold-200 ring-onpri/15" : "bg-sage-50 text-brand ring-forest/10")}><Meta.icon className="h-5 w-5" strokeWidth={1.75} /></span><span className={cn("font-mono text-[11px] tracking-wider", active ? "text-onpri/60" : "text-ink-soft")}>0{(Object.keys(KIND_META) as string[]).indexOf(k) + 1}</span></span>
               <p className="relative mt-4 text-[14.5px] font-semibold">{BOT_KIND_LABELS[k]}</p>
-              <p className={cn("relative mt-1 text-[12.5px] leading-relaxed", active ? "text-ivory/70" : "text-ink-muted")}>{Meta.text}</p>
+              <p className={cn("relative mt-1 text-[12.5px] leading-relaxed", active ? "text-onpri/70" : "text-ink-muted")}>{Meta.text}</p>
               <p className={cn("relative mt-3 inline-flex items-center gap-1.5 font-mono text-[11.5px] font-medium", active ? "text-gold-200" : "text-gold-600")}><span className="h-1.5 w-1.5 rounded-full bg-current" />{count} сценарий</p>
             </Link>
           );
@@ -91,7 +91,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
               {filtered.map((s) => {
                 const k = botKind(s.bot_id);
                 return (
-                  <div key={s.id} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-sage-300 hover:shadow-lift">
+                  <div key={s.id} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-sage-300 hover:shadow-lift">
                     <div className="flex items-center justify-between border-b border-line-soft bg-ivory-50 px-5 py-2.5 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
                       <span className="inline-flex items-center gap-1.5"><span className={cn("h-1.5 w-1.5 rounded-full", s.difficulty === "hard" ? "bg-danger-400" : s.difficulty === "medium" ? "bg-gold" : "bg-sage")} />{k ? BOT_KIND_SHORT[k] : "AI"}</span>
                       <span>{DIFFICULTY_LABELS[s.difficulty]}</span>
@@ -129,7 +129,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
                           <p className="line-clamp-1 text-[13px] font-semibold">{sc?.title ?? "Сценарий"}</p>
                           <div className="mt-1 flex items-center justify-between text-[11.5px] text-ink-muted">
                             <span>{formatDate(s.started_at)}</span>
-                            {ev ? <span className="font-bold text-forest">{ev.total}/100</span> : <Badge tone={s.status === "active" ? "gold" : "neutral"}>{s.status === "active" ? "Жалғасуда" : "Аяқталды"}</Badge>}
+                            {ev ? <span className="font-bold text-brand">{ev.total}/100</span> : <Badge tone={s.status === "active" ? "gold" : "neutral"}>{s.status === "active" ? "Жалғасуда" : "Аяқталды"}</Badge>}
                           </div>
                         </Link>
                       </li>

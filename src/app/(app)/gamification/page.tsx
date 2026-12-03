@@ -19,10 +19,10 @@ export const metadata: Metadata = { title: "Ойын тапсырмалары" }
 
 /** Geometric card headers — rotating through the brand palette. */
 const THEMES = [
-  { bg: "bg-forest", stroke: "#B69A63", chip: "bg-ivory/15 text-ivory ring-1 ring-ivory/20" },
-  { bg: "bg-sage-100", stroke: "#203D32", chip: "bg-white/80 text-forest" },
-  { bg: "bg-gold-100", stroke: "#977D4C", chip: "bg-white/80 text-gold-700" },
-  { bg: "bg-forest-600", stroke: "#DCE5DC", chip: "bg-ivory/15 text-ivory ring-1 ring-ivory/20" },
+  { bg: "bg-forest", stroke: "rgb(var(--c-gold))", chip: "bg-onpri/15 text-onpri ring-1 ring-onpri/20" },
+  { bg: "bg-sage-100", stroke: "rgb(var(--c-forest))", chip: "bg-card/80 text-brand" },
+  { bg: "bg-gold-100", stroke: "rgb(var(--c-gold-600))", chip: "bg-card/80 text-gold-700" },
+  { bg: "bg-forest-600", stroke: "rgb(var(--c-onpri))", chip: "bg-onpri/15 text-onpri ring-1 ring-onpri/20" },
 ];
 
 export default async function GamificationPage({ searchParams }: { searchParams: Promise<{ tab?: string; type?: string; scope?: string }> }) {
@@ -72,7 +72,7 @@ export default async function GamificationPage({ searchParams }: { searchParams:
                 const game = gameOf(a.id);
                 const theme = THEMES[idx % THEMES.length];
                 return (
-                  <Link key={a.id} href={`/gamification/${a.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-gold-200 hover:shadow-lift">
+                  <Link key={a.id} href={`/gamification/${a.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card transition duration-300 hover:-translate-y-1 hover:border-gold-200 hover:shadow-lift">
                     <div className={cn("relative h-24 overflow-hidden", theme.bg)}>
                       <svg viewBox="0 0 320 96" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
                         <g fill="none" stroke={theme.stroke} strokeWidth="1.2">
@@ -82,15 +82,15 @@ export default async function GamificationPage({ searchParams }: { searchParams:
                       </svg>
                       <div className="absolute inset-x-4 bottom-3 flex items-end justify-between">
                         <span className={cn("rounded-full px-2.5 py-1 text-[11.5px] font-bold backdrop-blur", theme.chip)}>{game ?? ACTIVITY_LABELS[a.activity_type as ActivityType]}</span>
-                        {passed.has(a.id) ? <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-forest shadow" aria-label="Орындалды"><CheckCircle2 className="h-5 w-5" /></span> : <span className="num inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-bold text-gold-700 shadow-sm"><Sparkles className="h-3 w-3" /> {a.xp_reward} XP</span>}
+                        {passed.has(a.id) ? <span className="flex h-8 w-8 items-center justify-center rounded-full bg-card text-brand shadow" aria-label="Орындалды"><CheckCircle2 className="h-5 w-5" /></span> : <span className="num inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11.5px] font-bold text-gold-700 shadow-sm"><Sparkles className="h-3 w-3" /> {a.xp_reward} XP</span>}
                       </div>
                     </div>
                     <div className="flex flex-1 flex-col p-5">
-                      <h2 className="text-[15.5px] font-semibold leading-snug transition group-hover:text-forest">{a.title}</h2>
+                      <h2 className="text-[15.5px] font-semibold leading-snug transition group-hover:text-brand">{a.title}</h2>
                       <p className="mt-1.5 line-clamp-3 flex-1 text-[13px] leading-relaxed text-ink-muted">{a.description}</p>
                       <div className="mt-4 flex items-center justify-between border-t border-line-soft pt-3 text-[12px] text-ink-muted">
                         <span className="inline-flex items-center gap-1.5"><span className={cn("h-1.5 w-1.5 rotate-45", a.difficulty === "hard" ? "bg-danger-400" : a.difficulty === "medium" ? "bg-gold" : "bg-sage")} />{DIFFICULTY_LABELS[a.difficulty]}{a.time_limit_seconds ? ` · ${Math.round(a.time_limit_seconds / 60)} мин` : ""}</span>
-                        {best.has(a.id) ? <span className="num font-semibold text-ink">Ең жақсы: {best.get(a.id)}%</span> : <span className="font-semibold text-forest opacity-0 transition group-hover:opacity-100">Ойнау →</span>}
+                        {best.has(a.id) ? <span className="num font-semibold text-ink">Ең жақсы: {best.get(a.id)}%</span> : <span className="font-semibold text-brand opacity-0 transition group-hover:opacity-100">Ойнау →</span>}
                       </div>
                     </div>
                   </Link>
@@ -144,7 +144,7 @@ async function Leaderboard({ userId, groupId, scope }: { userId: string; groupId
                     <p className="truncate text-[14px] font-semibold">{display(p)}{p.id === userId && " (сіз)"}</p>
                     <p className="text-[12px] text-ink-muted">{levelFor(xp, levels).current.title}</p>
                   </div>
-                  <span className="text-[14px] font-bold text-forest">{xp} XP</span>
+                  <span className="text-[14px] font-bold text-brand">{xp} XP</span>
                 </li>
               );
             })}

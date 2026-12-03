@@ -29,7 +29,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-6">
       <PageHeader title="Студенттер мен топтар" description="Студенттердің прогресі, нәтижелері және топтарды басқару. Сіз тек өз топтарыңыздың студенттерін көресіз."
-        actions={<a href="/api/admin/export?type=students" className="inline-flex h-10 items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold hover:border-sage"><Download className="h-4 w-4" /> CSV экспорт</a>} />
+        actions={<a href="/api/admin/export?type=students" className="inline-flex h-10 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 text-sm font-semibold hover:border-sage"><Download className="h-4 w-4" /> CSV экспорт</a>} />
       <div className="grid gap-4 md:grid-cols-[1fr_360px]">
         <Card>
           <CardHeader><CardTitle>Топтар</CardTitle></CardHeader>
@@ -58,14 +58,14 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               <tbody className="divide-y divide-line-soft [&>tr]:transition-colors [&>tr:hover]:bg-ivory-50/70">
                 {list.map((r) => (
                   <tr key={r.id} className="hover:bg-canvas/40">
-                    <td className="py-2.5 pl-5 pr-3"><Link href={`/admin/students/${r.id}`} className="flex items-center gap-2.5 font-semibold hover:text-forest"><Avatar name={r.name} color={r.color} size={30} />{r.name}</Link></td>
+                    <td className="py-2.5 pl-5 pr-3"><Link href={`/admin/students/${r.id}`} className="flex items-center gap-2.5 font-semibold hover:text-brand"><Avatar name={r.name} color={r.color} size={30} />{r.name}</Link></td>
                     <td className="px-3">{r.group}</td>
-                    <td className="px-3 font-bold text-forest">{r.xp}</td>
+                    <td className="px-3 font-bold text-brand">{r.xp}</td>
                     <td className="px-3">{r.lectures}</td>
                     <td className="px-3">{r.passed}</td>
                     <td className="px-3">{r.simulations} {r.avgSim !== null && <span className="text-ink-muted">({r.avgSim})</span>}</td>
                     <td className="px-3">{r.cases}</td>
-                    <td className="px-3">{r.initial ?? "—"}{r.final !== null && <> → <b className={r.final >= (r.initial ?? 0) ? "text-forest" : "text-danger"}>{r.final}</b></>}</td>
+                    <td className="px-3">{r.initial ?? "—"}{r.final !== null && <> → <b className={r.final >= (r.initial ?? 0) ? "text-brand" : "text-danger"}>{r.final}</b></>}</td>
                     <td className="px-3 text-ink-muted">{r.lastActive ? relativeTime(r.lastActive) : "—"}</td>
                     <td className="px-3">
                       <form action={setStudentGroup} className="flex gap-1">

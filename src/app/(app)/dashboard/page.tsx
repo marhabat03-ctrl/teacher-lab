@@ -32,26 +32,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <div className="space-y-8">
       {denied && <Notice tone="warning">Бұл бетке кіруге рұқсатыңыз жоқ.</Notice>}
       <section className="grid gap-5 lg:grid-cols-[1.65fr_1fr]">
-        <div className="relative overflow-hidden rounded-3xl bg-forest p-7 text-ivory shadow-lift sm:p-9">
+        <div className="relative overflow-hidden rounded-3xl bg-forest hero-night p-7 text-onpri shadow-lift sm:p-9">
           <div className="kerege-bg-dark pointer-events-none absolute inset-0" aria-hidden />
-          <Shanyrak className="pointer-events-none absolute -right-20 -top-20 h-[320px] w-[320px] opacity-[0.16]" stroke="#F4F0E7" />
+          <Shanyrak className="pointer-events-none absolute -right-20 -top-20 h-[320px] w-[320px] opacity-[0.16]" stroke="rgb(var(--c-onpri))" />
           <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="eyebrow text-gold-200 before:bg-gold-200">{greeting()}, {firstName}!</p>
-              <h1 className="mt-3 text-[28px] font-bold leading-tight text-ivory sm:text-[34px]" style={{ letterSpacing: "-0.025em" }}>{user.fullName}</h1>
+              <h1 className="mt-3 text-[28px] font-bold leading-tight text-onpri sm:text-[34px]">{user.fullName}</h1>
               <div className="mt-5 flex flex-wrap items-center gap-2">
-                <Badge tone="dark" className="bg-ivory/10 ring-1 ring-inset ring-ivory/15">{o.level.current.level}-деңгей · {o.level.current.title}</Badge>
+                <Badge tone="dark" className="bg-onpri/10 ring-1 ring-inset ring-onpri/15">{o.level.current.level}-деңгей · {o.level.current.title}</Badge>
                 <Badge tone="gold" className="bg-gold/15 text-gold-200 ring-gold/30"><Sparkles className="h-3 w-3" /> {o.level.xp} XP</Badge>
-                {o.counts.streak_days > 0 && <Badge tone="dark" className="bg-ivory/10 ring-1 ring-inset ring-ivory/15"><Flame className="h-3 w-3 text-gold-200" /> {o.counts.streak_days} күн қатарынан</Badge>}
+                {o.counts.streak_days > 0 && <Badge tone="dark" className="bg-onpri/10 ring-1 ring-inset ring-onpri/15"><Flame className="h-3 w-3 text-gold-200" /> {o.counts.streak_days} күн қатарынан</Badge>}
               </div>
-              <p className="mt-5 max-w-md text-[13.5px] leading-relaxed text-ivory/70">{o.level.current.description}</p>
+              <p className="mt-5 max-w-md text-[13.5px] leading-relaxed text-onpri/70">{o.level.current.description}</p>
             </div>
             <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-center sm:text-center">
               <ProgressRing value={o.level.progress * 100} size={132} stroke={7} track="rgba(244,240,231,0.12)">
-                <span className="num text-[30px] font-bold leading-none text-ivory">{Math.round(o.level.progress * 100)}%</span>
-                <span className="mt-1 text-[10.5px] font-semibold uppercase tracking-eyebrow text-ivory/55">деңгей</span>
+                <span className="num text-[30px] font-bold leading-none text-onpri">{Math.round(o.level.progress * 100)}%</span>
+                <span className="mt-1 text-[10.5px] font-semibold uppercase tracking-eyebrow text-onpri/55">деңгей</span>
               </ProgressRing>
-              <p className="max-w-[170px] text-[12px] leading-snug text-ivory/65">{o.level.next ? <>Келесі деңгей: <b className="text-ivory">{o.level.next.title}</b> · {o.level.xpToNext} XP қалды</> : "Ең жоғары деңгейге жеттіңіз"}</p>
+              <p className="max-w-[170px] text-[12px] leading-snug text-onpri/65">{o.level.next ? <>Келесі деңгей: <b className="text-onpri">{o.level.next.title}</b> · {o.level.xpToNext} XP қалды</> : "Ең жоғары деңгейге жеттіңіз"}</p>
             </div>
           </div>
         </div>
@@ -109,7 +109,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Card>
           <CardHeader>
             <CardTitle>Жетістіктер</CardTitle>
-            <Link href="/profile" className="text-[13px] font-semibold text-forest hover:underline">Барлығы</Link>
+            <Link href="/profile" className="text-[13px] font-semibold text-brand hover:underline">Барлығы</Link>
           </CardHeader>
           <CardBody><BadgeGrid badges={o.badges.slice(0, 10)} compact /></CardBody>
         </Card>

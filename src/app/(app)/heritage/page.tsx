@@ -44,7 +44,7 @@ export default async function HeritagePage({ searchParams }: { searchParams: Pro
                 <CardBody className="p-6 sm:p-7">
                   <div className="flex flex-wrap gap-1.5"><Badge tone="gold">{h.category}</Badge><Badge tone="outline"><Users className="h-3 w-3" /> {h.age_group}</Badge></div>
                   <h2 className="mt-4 text-[19px] font-bold leading-snug">{h.title}</h2>
-                  <p className="mt-1 text-[13.5px] font-medium text-forest">{h.summary}</p>
+                  <p className="mt-1 text-[13.5px] font-medium text-brand">{h.summary}</p>
                   <p className="mt-3 text-[13.5px] leading-relaxed">{h.content}</p>
                   <div className="mt-5 rounded-xl border-l-2 border-gold bg-gold-50/70 p-4">
                     <p className="text-[11.5px] font-semibold uppercase tracking-eyebrow text-gold-700">Сабақта қолдану</p>
@@ -53,7 +53,7 @@ export default async function HeritagePage({ searchParams }: { searchParams: Pro
                   {linked.length > 0 && (
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       <span className="text-[12px] font-semibold text-ink-muted">Байланысты лекциялар:</span>
-                      {linked.map((l) => <Link key={l.id} href={`/lectures/${l.id}`} className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-0.5 text-[12px] font-semibold text-forest transition hover:border-gold-200"><BookOpen className="h-3 w-3" />{l.title}</Link>)}
+                      {linked.map((l) => <Link key={l.id} href={`/lectures/${l.id}`} className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-[12px] font-semibold text-brand transition hover:border-gold-200"><BookOpen className="h-3 w-3" />{l.title}</Link>)}
                     </div>
                   )}
                 </CardBody>

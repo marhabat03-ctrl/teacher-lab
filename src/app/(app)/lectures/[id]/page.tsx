@@ -1,3 +1,4 @@
+import { themed } from "@/lib/palette";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BookMarked, CheckCircle2, ClipboardList, Clock, Download, FileText, Gem, Pencil, Puzzle, Target, Video } from "lucide-react";
@@ -41,14 +42,14 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link href={course ? `/lectures/course/${course.id}` : "/lectures"} className="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-forest"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> {course?.title ?? "Лекциялар"}</Link>
+        <Link href={course ? `/lectures/course/${course.id}` : "/lectures"} className="inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> {course?.title ?? "Лекциялар"}</Link>
         {canManage(user, lecture.author_id) && <LinkButton href={`/admin/content/lectures/${lecture.id}`} variant="outline" size="sm"><Pencil className="h-3.5 w-3.5" /> Өңдеу</LinkButton>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <article className="min-w-0 space-y-6">
           <Card className="overflow-hidden">
-            <div className="h-[3px] w-full" style={{ background: course?.color ?? "#B69A63" }} aria-hidden />
+            <div className="h-[3px] w-full" style={{ background: themed(course?.color, "gold") }} aria-hidden />
             <CardBody className="p-6 sm:p-10 lg:px-14">
               {course && <p className="eyebrow mb-4">{course.title}</p>}
               <div className="flex flex-wrap items-center gap-2">
@@ -56,13 +57,13 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
                 {progress ? <Badge tone="green"><CheckCircle2 className="h-3 w-3" /> Аяқталды</Badge> : <Badge tone="gold">+{lecture.xp_reward} XP</Badge>}
                 {lecture.status !== "published" && <Badge tone="red">Жарияланбаған</Badge>}
               </div>
-              <h1 className="mt-4 text-[28px] font-bold leading-[1.15] sm:text-[36px]" style={{ letterSpacing: "-0.025em" }}>{lecture.title}</h1>
+              <h1 className="mt-4 text-[28px] font-bold leading-[1.15] sm:text-[36px]">{lecture.title}</h1>
               <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-ink-muted">{lecture.summary}</p>
               <OrnamentDivider className="mt-8" />
 
               {lecture.objectives.length > 0 && (
                 <div className="mt-8 rounded-2xl border border-sage-200 bg-sage-50 p-5 sm:p-6">
-                  <p className="mb-3 flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-eyebrow text-forest"><Target className="h-4 w-4 text-gold-600" /> Оқу мақсаттары</p>
+                  <p className="mb-3 flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-eyebrow text-brand"><Target className="h-4 w-4 text-gold-600" /> Оқу мақсаттары</p>
                   <ul className="space-y-2">
                     {lecture.objectives.map((o, i) => <li key={i} className="flex gap-2.5 text-[14px]"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-gold" />{o}</li>)}
                   </ul>
@@ -75,7 +76,7 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
                 </div>
               )}
               {lecture.video_url && !video && (
-                <a href={lecture.video_url} target="_blank" rel="noopener noreferrer" className="mt-7 flex items-center gap-2 rounded-xl border border-line p-4 text-[14px] font-semibold text-forest hover:border-sage"><Video className="h-4 w-4" /> Бейнелекцияны ашу</a>
+                <a href={lecture.video_url} target="_blank" rel="noopener noreferrer" className="mt-7 flex items-center gap-2 rounded-xl border border-line p-4 text-[14px] font-semibold text-brand hover:border-sage"><Video className="h-4 w-4" /> Бейнелекцияны ашу</a>
               )}
               {attachments.filter(isVideoFile).map((a) => (
                 <video key={a.id} controls preload="metadata" className="mt-7 w-full rounded-2xl" src={fileUrl(a.file_path, a.file_name)} />
@@ -102,7 +103,7 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
               <CardBody>
                 <dl className="space-y-3.5">
                   {lecture.key_terms.map((t) => (
-                    <div key={t.term} className="border-l-2 border-gold/40 pl-3"><dt className="text-[13.5px] font-semibold text-forest">{t.term}</dt><dd className="mt-0.5 text-[13px] leading-relaxed text-ink-muted">{t.definition}</dd></div>
+                    <div key={t.term} className="border-l-2 border-gold/40 pl-3"><dt className="text-[13.5px] font-semibold text-brand">{t.term}</dt><dd className="mt-0.5 text-[13px] leading-relaxed text-ink-muted">{t.definition}</dd></div>
                   ))}
                 </dl>
               </CardBody>

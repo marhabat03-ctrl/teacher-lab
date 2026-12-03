@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Info, type LucideIcon } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
+import { themed } from "@/lib/palette";
 import { ModuleArt, type ArtKey } from "@/components/brand/edu-art";
 import { KoshkarMuiz, Shanyrak } from "@/components/brand/ornament";
 
@@ -14,11 +15,11 @@ export function Progress({ value, className, tone = "forest" }: { value: number;
 }
 
 /** Circular progress ring — used for levels and scores. */
-export function ProgressRing({ value, size = 88, stroke = 6, tone = "gold", children, className, track = "rgba(220,229,220,0.9)" }: { value: number; size?: number; stroke?: number; tone?: "gold" | "forest" | "ivory"; children?: React.ReactNode; className?: string; track?: string }) {
+export function ProgressRing({ value, size = 88, stroke = 6, tone = "gold", children, className, track = "rgb(var(--c-sage-100))" }: { value: number; size?: number; stroke?: number; tone?: "gold" | "forest" | "ivory"; children?: React.ReactNode; className?: string; track?: string }) {
   const v = Math.max(0, Math.min(100, value));
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const color = tone === "forest" ? "#203D32" : tone === "ivory" ? "#F4F0E7" : "#B69A63";
+  const color = tone === "forest" ? "rgb(var(--c-forest))" : tone === "ivory" ? "rgb(var(--c-onpri))" : "rgb(var(--c-gold))";
   return (
     <div className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={{ width: size, height: size }} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
@@ -33,8 +34,8 @@ export function ProgressRing({ value, size = 88, stroke = 6, tone = "gold", chil
 export function Avatar({ name, color, size = 36, className }: { name: string; color?: string | null; size?: number; className?: string }) {
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-white", className)}
-      style={{ width: size, height: size, background: color ?? "#5E7B68", fontSize: size * 0.36 }}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-card", className)}
+      style={{ width: size, height: size, background: themed(color), fontSize: size * 0.36 }}
       aria-hidden
     >
       {initials(name)}
@@ -44,7 +45,7 @@ export function Avatar({ name, color, size = 36, className }: { name: string; co
 
 export function EmptyState({ icon: Icon, title, description, action }: { icon: LucideIcon; title: string; description?: string; action?: React.ReactNode }) {
   return (
-    <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-line-strong bg-white/60 px-6 py-16 text-center">
+    <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-line-strong bg-card/60 px-6 py-16 text-center">
       <KoshkarMuiz className="pointer-events-none absolute -bottom-6 left-1/2 h-40 w-40 -translate-x-1/2 text-gold/10" strokeWidth={1} />
       <span className="relative mb-4 flex h-12 w-12 rotate-45 items-center justify-center rounded-xl border border-gold/40 bg-gold-50">
         <Icon className="h-5 w-5 -rotate-45 text-gold-600" />
@@ -66,7 +67,7 @@ export function PageHeader({ title, description, eyebrow, actions, art, variant 
   if (variant === "dark" || variant === "lab") {
     const lab = variant === "lab";
     return (
-      <header className={cn("relative mb-8 overflow-hidden rounded-3xl px-6 py-8 text-ivory shadow-lift sm:px-9 sm:py-10", lab ? "bg-forest-900" : "bg-forest")}>
+      <header className={cn("relative mb-8 overflow-hidden rounded-3xl px-6 py-8 text-onpri shadow-lift sm:px-9 sm:py-10", lab ? "bg-forest-900" : "bg-forest")}>
         <div className={cn("pointer-events-none absolute inset-0", lab ? "lab-grid" : "kerege-bg-dark")} aria-hidden />
         {lab ? (
           <>
@@ -74,7 +75,7 @@ export function PageHeader({ title, description, eyebrow, actions, art, variant 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-sage-200/60 to-transparent" aria-hidden />
           </>
         ) : (
-          <Shanyrak className="pointer-events-none absolute -right-16 top-1/2 hidden h-[340px] w-[340px] -translate-y-1/2 text-ivory/15 sm:block" stroke="rgba(244,240,231,0.35)" />
+          <Shanyrak className="pointer-events-none absolute -right-16 top-1/2 hidden h-[340px] w-[340px] -translate-y-1/2 text-onpri/15 sm:block" stroke="rgba(244,240,231,0.35)" />
         )}
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex max-w-3xl items-start gap-6">
@@ -82,11 +83,11 @@ export function PageHeader({ title, description, eyebrow, actions, art, variant 
             <div>
               {eyebrow && (
                 lab
-                  ? <p className="mb-3 inline-flex items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.2em] text-sage-200"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold" />{eyebrow}</p>
+                  ? <p className="mb-3 inline-flex items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.2em] text-onpri/60"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold" />{eyebrow}</p>
                   : <p className="eyebrow mb-3 text-gold-200 before:bg-gold-200">{eyebrow}</p>
               )}
-              <h1 className="text-[28px] font-bold leading-[1.12] text-ivory sm:text-[36px]" style={{ letterSpacing: "-0.025em" }}>{title}</h1>
-              {description && <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-ivory/75">{description}</p>}
+              <h1 className="text-[28px] font-bold leading-[1.12] text-onpri sm:text-[36px]">{title}</h1>
+              {description && <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-onpri/75">{description}</p>}
             </div>
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2 [&_a]:shadow-none">{actions}</div>}
@@ -103,7 +104,7 @@ export function PageHeader({ title, description, eyebrow, actions, art, variant 
           {art && variant !== "heritage" && <ModuleArt art={art} className="hidden h-[88px] w-[88px] sm:block" />}
           <div className="min-w-0">
             {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-            <h1 className={cn("font-bold leading-[1.12] text-ink", variant === "academic" ? "text-[30px] sm:text-[38px]" : "text-[27px] sm:text-[33px]")} style={{ letterSpacing: "-0.025em" }}>{title}</h1>
+            <h1 className={cn("font-bold leading-[1.12] text-ink", variant === "academic" ? "text-[30px] sm:text-[38px]" : "text-[27px] sm:text-[33px]")}>{title}</h1>
             {description && <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-ink-muted">{description}</p>}
           </div>
         </div>
@@ -116,8 +117,8 @@ export function PageHeader({ title, description, eyebrow, actions, art, variant 
 
 export function Notice({ tone = "info", children, className }: { tone?: "info" | "success" | "error" | "warning"; children: React.ReactNode; className?: string }) {
   const map = {
-    info: { cls: "border-sage-200 bg-sage-50 text-forest", Icon: Info },
-    success: { cls: "border-forest-100 bg-forest-50 text-forest", Icon: CheckCircle2 },
+    info: { cls: "border-sage-200 bg-sage-50 text-brand", Icon: Info },
+    success: { cls: "border-forest-100 bg-forest-50 text-brand", Icon: CheckCircle2 },
     error: { cls: "border-danger-200 bg-danger-50 text-danger-700", Icon: AlertCircle },
     warning: { cls: "border-gold-200 bg-gold-50 text-gold-700", Icon: AlertCircle },
   }[tone];
@@ -130,9 +131,9 @@ export function Notice({ tone = "info", children, className }: { tone?: "info" |
 }
 
 export function StatCard({ label, value, hint, icon: Icon, accent = "forest" }: { label: string; value: React.ReactNode; hint?: string; icon: LucideIcon; accent?: "forest" | "gold" | "sage" }) {
-  const accentCls = accent === "gold" ? "bg-gold-50 text-gold-600 ring-gold/20" : accent === "sage" ? "bg-sage-100 text-forest ring-forest/10" : "bg-forest text-gold-200 ring-forest/10";
+  const accentCls = accent === "gold" ? "bg-gold-50 text-gold-600 ring-gold/20" : accent === "sage" ? "bg-sage-100 text-brand ring-forest/10" : "bg-forest text-gold-200 ring-forest/10";
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-line bg-white p-5 shadow-card transition duration-300 hover:border-gold-200">
+    <div className="group relative overflow-hidden rounded-2xl border border-line bg-card p-5 shadow-card transition duration-300 hover:border-gold-200">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12.5px] font-medium leading-snug text-ink-muted">{label}</p>
         <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1", accentCls)}><Icon className="h-[17px] w-[17px]" strokeWidth={1.75} /></span>
@@ -146,7 +147,7 @@ export function StatCard({ label, value, hint, icon: Icon, accent = "forest" }: 
 
 export function ModeBadge({ mode }: { mode: "ai" | "demo" }) {
   return mode === "ai" ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-forest-50 px-2.5 py-[3px] text-[11.5px] font-semibold text-forest ring-1 ring-inset ring-forest/10"><span className="h-1.5 w-1.5 rounded-full bg-forest" />Claude AI</span>
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-forest-50 px-2.5 py-[3px] text-[11.5px] font-semibold text-brand ring-1 ring-inset ring-forest/10"><span className="h-1.5 w-1.5 rounded-full bg-forest" />Claude AI</span>
   ) : (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-2.5 py-[3px] text-[11.5px] font-semibold text-gold-700 ring-1 ring-inset ring-gold/25" title="AI API кілті қосылмаған: жауаптар ережеге негізделген демо-қозғалтқышпен жасалады."><span className="h-1.5 w-1.5 rounded-full bg-gold" />Демо-режим</span>
   );

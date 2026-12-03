@@ -13,7 +13,7 @@ export function DiagnosticForm({ id, items }: { id: string; items: DiagnosticIte
   return (
     <form action={action} className="space-y-4">
       {items.map((item, i) => (
-        <fieldset key={item.id} className="relative rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+        <fieldset key={item.id} className="relative rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6">
           <span className="num absolute -left-px top-6 h-8 w-[3px] rounded-r-full bg-gold" aria-hidden />
           <legend className="sr-only">{i + 1}-сұрақ</legend>
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-eyebrow text-gold-600">{COMPETENCIES.find((c) => c.key === item.competency)?.label}</p>
