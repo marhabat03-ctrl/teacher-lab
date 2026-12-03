@@ -50,6 +50,20 @@ test("demo classroom: step-by-step visual instruction raises engagement of instr
   assert.ok(down.reactions[0].engagement < 45);
 });
 
+test("demo classroom: pupils greet back, answer by name and say goodbye", () => {
+  const s = { topic: "Көбейту", pupils: [
+    { id: "p1", name: "Әли", profile: "active", note: "" }, { id: "p2", name: "Іңкәр", profile: "shy", note: "" },
+    { id: "p3", name: "Ернұр", profile: "distracted", note: "" },
+  ] } as never;
+  const hi = demoClassroomReaction(s, {}, "Сәлеметсіздер ме, балалар!", 0);
+  assert.ok(hi.reactions.length >= 3 && hi.reactions.every((r) => /сәлеметсіз/i.test(r.content)));
+  const named = demoClassroomReaction(s, { p2: 45 }, "Іңкәр, 3 рет 2 неше болады?", 1);
+  assert.equal(named.reactions[0].pupil_id, "p2");
+  assert.ok(named.reactions[0].engagement > 45);
+  const bye = demoClassroomReaction(s, {}, "Сау болыңдар!", 2);
+  assert.ok(bye.reactions.every((r) => /сау болыңыз|рахмет/i.test(r.content)));
+});
+
 test("demo open-answer scoring is bounded 0..4", () => {
   const r = demoScoreOpen([{ id: "x", competency: "communication", type: "open", prompt: "", rubric: "эмпатия, критерий, кездесу" }], { x: "Эмпатия білдіріп, критерий бойынша түсіндіріп, кездесу ұсынамын." });
   assert.ok(r.items[0].score >= 0 && r.items[0].score <= 4);

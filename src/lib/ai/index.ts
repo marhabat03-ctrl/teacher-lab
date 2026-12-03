@@ -76,7 +76,7 @@ export function classroomReaction(s: ClassroomScenario, topic: string, objective
       messages: [{ role: "user", content: `Сабақ барысы:\n${P.classroomTranscript(transcript, s) || "(басталды)"}\n\nАғымдағы белсенділік: ${JSON.stringify(engagement)}\n\nМұғалімнің жаңа нұсқаулығы: ${instruction}` }],
       schema: classroomReactionSchema, effort: "low",
     }),
-    () => demoClassroomReaction(s, engagement, instruction, turn),
+    () => demoClassroomReaction(s, engagement, instruction, turn, topic),
   );
 }
 

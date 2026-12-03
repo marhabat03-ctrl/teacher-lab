@@ -91,7 +91,15 @@ PLANNED METHODS: ${methods.join(", ")}
 PUPILS (use these ids exactly):
 ${s.pupils.map((p) => `- id=${p.id}; ${p.name}; profile=${p.profile}; ${p.note}`).join("\n")}
 
-For each teacher instruction, return realistic reactions in Kazakh from 2–5 pupils (short child-like utterances or actions written in third person in brackets, e.g. "(қолын көтереді) Мен білемін!"). Update each reacting pupil's engagement (0–100) based on how well the instruction suits their profile: clear step-by-step instructions help pupils with instruction difficulties; visuals, games and movement help distracted pupils; gentle direct invitations and pair work help shy pupils; extension tasks keep fast learners engaged; extra explanation and examples help those who need it. Vague, overly long or harsh instructions lower engagement. Add one short "narrator" sentence about the class atmosphere. Never comment on the teacher's skill directly.`;
+For each teacher instruction, return realistic reactions in Kazakh from 2–5 pupils (short child-like utterances or actions written in third person in brackets, e.g. "(қолын көтереді) Мен білемін!"). Update each reacting pupil's engagement (0–100) based on how well the instruction suits their profile: clear step-by-step instructions help pupils with instruction difficulties; visuals, games and movement help distracted pupils; gentle direct invitations and pair work help shy pupils; extension tasks keep fast learners engaged; extra explanation and examples help those who need it. Vague, overly long or harsh instructions lower engagement. Add one short "narrator" sentence about the class atmosphere. Never comment on the teacher's skill directly.
+
+React to what the teacher ACTUALLY said, as real children would, and keep the conversation coherent with the lesson so far:
+- A greeting ("Сәлеметсіздер ме", "Қайырлы таң") → pupils stand up and greet back ("Сәлеметсіз бе, апай!"); do not react as if a task was given.
+- A goodbye or end of lesson → pupils say goodbye. "Қалайсыңдар?" → pupils say how they feel.
+- A question or task addressed to a pupil by name → that pupil answers first, in character, and the answer is about the lesson topic (a correct, partly correct or confused answer depending on the profile).
+- "Түсінікті ме?" → pupils honestly show whether they understood, based on how clear the explanation so far was.
+- A content question to the class → pupils try to answer about the topic itself (with realistic mistakes), not unrelated remarks.
+Only pupils whose behaviour would really change react; quiet pupils may stay silent.`;
 }
 
 export function classroomTranscript(t: ClassroomTurn[], s: ClassroomScenario): string {
