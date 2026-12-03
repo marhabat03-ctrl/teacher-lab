@@ -26,12 +26,15 @@ export const A_IDS = {
   word: sid("asg:game-word"),
   altybakan: sid("asg:game-altybakan"),
   aksuiek: sid("asg:game-aksuiek"),
+  arqanStats: sid("asg:game-arqan-correlation"),
 };
 
 /** Interactive game assignments (added in content version 2). */
 export const GAME_ASSIGNMENT_IDS = ["arqan", "asyq", "memory", "sort", "word"] as const;
 /** Animated national games «Алтыбақан» and «Ақсүйек» (added in content version 3). */
 export const SCENE_GAME_ASSIGNMENT_IDS = ["altybakan", "aksuiek"] as const;
+/** «Арқан тартыс» on correlation and dependency modelling (added in content version 4). */
+export const STATS_GAME_ASSIGNMENT_IDS = ["arqanStats"] as const;
 
 const common = { status: "published" as const, pass_threshold: 0.6, time_limit_seconds: null };
 
@@ -357,6 +360,19 @@ export const assignments: A[] = [
       { type: "single_choice", prompt: "Инклюзивті білім берудің негізгі идеясы:", payload: { game: "aksuiek", options: ["Әр баланың сапалы білім алуға тең құқығы", "Балаларды бөліп оқыту", "Тек дарындыларды оқыту", "Бағдарламаны қысқарту"] }, answer: { correct: 0 }, explanation: "Инклюзия — барлығына тең мүмкіндік.", points: 1 },
       { type: "single_choice", prompt: "Оқушы өз жұмысын критерий бойынша бағалауы:", payload: { game: "aksuiek", options: ["Сыртқы бағалау", "Жиынтық бағалау", "Емтихан", "Өзін-өзі бағалау"] }, answer: { correct: 3 }, explanation: "Өзін-өзі бағалау.", points: 1 },
       { type: "single_choice", prompt: "Тәрбие әдісі ретінде «жеке үлгі» нені білдіреді?", payload: { game: "aksuiek", options: ["Ескерту", "Ересектің өнегелі мінез-құлқы", "Жазалау", "Бұйрық беру"] }, answer: { correct: 1 }, explanation: "Ұстаздың жеке үлгісі — ең әсерлі тәрбие әдісі.", points: 1 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.arqanStats, course_id: null, lecture_id: null, author_id: TEACHER_ID,
+    title: "Арқан тартыс: корреляция және тәуелділіктерді модельдеу", activity_type: "quiz", difficulty: "medium", xp_reward: 70,
+    description: "13.1 Пирсонның сызықтық корреляция коэффициенті. 13.2 Рангтік корреляция, реттік мәліметтер арасындағы байланыс. 13.3 Тәуелділіктерді модельдеу негіздері.",
+    instructions: "Әр сұраққа 25 секунд беріледі. Дұрыс жауап берсеңіз, команда арқанды өз жағына тартады. Сұрақтардың көбіне дұрыс жауап беріп, жеңіске жетіңіз!",
+    questions: [
+      { type: "single_choice", prompt: "Пирсонның сызықтық корреляция коэффициенті (r) қандай аралықта болады?", payload: { game: "arqan", options: ["0-ден 1-ге дейін", "–1-ден +1-ге дейін", "0-ден 100-ге дейін", "–∞-тен +∞-ке дейін"] }, answer: { correct: 1 }, explanation: "r әрқашан –1 мен +1 аралығында болады: –1 — толық кері, +1 — толық тура сызықтық байланыс, 0 — сызықтық байланыс жоқ.", points: 1 },
+      { type: "single_choice", prompt: "Екі айнымалы арасында r = –0,85 шықты. Бұл нені білдіреді?", payload: { game: "arqan", options: ["Әлсіз оң байланыс", "Байланыс мүлде жоқ", "Күшті кері (теріс) сызықтық байланыс", "Бір айнымалы екіншісінің себебі екені дәлелденді"] }, answer: { correct: 2 }, explanation: "|r| = 0,85 — күшті байланыс, ал минус таңбасы бір айнымалы өскенде екіншісі кемитінін көрсетеді. Корреляция себеп-салдарды дәлелдемейді.", points: 1 },
+      { type: "single_choice", prompt: "Реттік (рангтік) мәліметтер арасындағы байланысты бағалау үшін қай көрсеткіш қолданылады?", payload: { game: "arqan", options: ["Орташа арифметикалық", "Дисперсия", "Вариация коэффициенті", "Спирменнің рангтік корреляция коэффициенті"] }, answer: { correct: 3 }, explanation: "Реттік шкаладағы мәліметтер үшін Спирменнің (немесе Кендаллдың) рангтік корреляция коэффициенті қолданылады.", points: 1 },
+      { type: "single_choice", prompt: "Спирмен формуласындағы ρ = 1 – 6Σd² / (n(n² – 1)) d нені білдіреді?", payload: { game: "arqan", options: ["Әр объектінің екі айнымалы бойынша рангтерінің айырмасы", "Стандартты ауытқу", "Іріктеме көлемі", "Айнымалылардың орташа мәні"] }, answer: { correct: 0 }, explanation: "d — бір объектінің екі белгі бойынша алған рангтерінің айырмасы, n — объектілер саны.", points: 1 },
+      { type: "single_choice", prompt: "Сызықтық регрессия теңдеуіндегі y = a + bx b коэффициенті нені көрсетеді?", payload: { game: "arqan", options: ["x = 0 болғандағы y мәнін", "x бір бірлікке өзгергенде y-тің орташа өзгерісін", "Байланыстың тығыздығын (r)", "Модельдің қателігін"] }, answer: { correct: 1 }, explanation: "b — регрессия коэффициенті (түзудің көлбеуі): x бір бірлікке артқанда y орта есеппен b-ға өзгереді; a — бос мүше.", points: 1 },
     ],
   },
 ];

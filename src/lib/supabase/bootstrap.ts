@@ -2,7 +2,7 @@ import "server-only";
 import { buildSeed, DEMO_PASSWORD, seedUsers } from "@/data/seed";
 import { isSupabaseConfigured } from "@/lib/env";
 import { db } from "@/lib/db";
-import { A_IDS, GAME_ASSIGNMENT_IDS, SCENE_GAME_ASSIGNMENT_IDS } from "@/data/seed/assignments";
+import { A_IDS, GAME_ASSIGNMENT_IDS, SCENE_GAME_ASSIGNMENT_IDS, STATS_GAME_ASSIGNMENT_IDS } from "@/data/seed/assignments";
 import { getServiceClient } from "./server";
 
 /**
@@ -49,7 +49,7 @@ async function run() {
   console.log("[bootstrap] Demo data loaded.");
 }
 
-export const CONTENT_VERSION = 3;
+export const CONTENT_VERSION = 4;
 
 /**
  * Additive content updates for existing installations: inserts new built-in
@@ -62,7 +62,7 @@ async function syncContent() {
   if (current >= CONTENT_VERSION) return;
   const seed = buildSeed();
   // Only the items introduced after the installed version are added.
-  const keys = [...(current < 2 ? GAME_ASSIGNMENT_IDS : []), ...(current < 3 ? SCENE_GAME_ASSIGNMENT_IDS : [])];
+  const keys = [...(current < 2 ? GAME_ASSIGNMENT_IDS : []), ...(current < 3 ? SCENE_GAME_ASSIGNMENT_IDS : []), ...(current < 4 ? STATS_GAME_ASSIGNMENT_IDS : [])];
   const ids = keys.map((k) => A_IDS[k]);
   const existing = new Set((await db.select("assignments", { where: { id: ids } })).map((a) => a.id));
   const missing = ids.filter((id) => !existing.has(id));
