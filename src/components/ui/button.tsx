@@ -6,10 +6,10 @@ type Variant = "primary" | "secondary" | "ghost" | "gold" | "danger" | "outline"
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-forest text-onpri shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_6px_16px_-8px_rgba(94,22,38,0.5)] hover:bg-forest-600 focus-visible:ring-forest/25",
+  primary: "bg-forest text-onpri shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_6px_16px_-8px_rgba(32,61,50,0.55)] hover:bg-forest-600 focus-visible:ring-forest/25",
   secondary: "bg-surface text-ink hover:bg-line focus-visible:ring-forest/15",
   ghost: "text-ink hover:bg-forest/[0.06] focus-visible:ring-forest/15",
-  gold: "bg-gold text-white shadow-[0_6px_16px_-8px_rgba(176,138,79,0.7)] hover:bg-gold-600 focus-visible:ring-gold/30",
+  gold: "bg-gold text-white shadow-[0_6px_16px_-8px_rgba(182,154,99,0.8)] hover:bg-gold-600 focus-visible:ring-gold/30",
   danger: "bg-danger text-white hover:bg-danger-700 focus-visible:ring-danger/25",
   outline: "border border-line-strong bg-card text-ink hover:border-forest/40 hover:bg-ivory-50 focus-visible:ring-forest/15",
   ivory: "bg-ivory text-brand hover:bg-card focus-visible:ring-onpri/40",

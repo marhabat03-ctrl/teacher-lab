@@ -67,7 +67,7 @@ export function PageHeader({ title, description, eyebrow, actions, art, variant 
   if (variant === "dark" || variant === "lab") {
     const lab = variant === "lab";
     return (
-      <header className={cn("relative mb-8 overflow-hidden rounded-3xl px-6 py-8 text-onpri shadow-lift sm:px-9 sm:py-10", lab ? "bg-forest-900" : "bg-forest")}>
+      <header className={cn("relative mb-8 overflow-hidden rounded-3xl px-6 py-8 text-onpri shadow-lift sm:px-9 sm:py-10", lab ? "bg-forest-900" : "bg-forest hero-night")}>
         <div className={cn("pointer-events-none absolute inset-0", lab ? "lab-grid" : "kerege-bg-dark")} aria-hidden />
         {lab ? (
           <>

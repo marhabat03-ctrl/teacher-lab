@@ -5,7 +5,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        /* ── Burgundy · ethno · minimal — themed via CSS variables (globals.css) ── */
+        /* ── Ethno Modern palette — themed via CSS variables (globals.css) ── */
         canvas: "rgb(var(--c-canvas) / <alpha-value>)",
         card: "rgb(var(--c-card) / <alpha-value>)",
         surface: "rgb(var(--c-surface) / <alpha-value>)",
