@@ -10,6 +10,8 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Notice, Progress } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { isAnswered, QuestionRenderer } from "./questions";
+import { ArqanGame, AsyqGame, GameResultBanner, StarRating } from "./games";
+import { Confetti } from "@/components/brand/edu-art";
 import { cn } from "@/lib/utils";
 
 interface Info { id: string; title: string; instructions: string; timeLimit: number | null; xp: number; passThreshold: number; questionCount: number }
@@ -68,6 +70,10 @@ export function AssignmentPlayer({ info }: { info: Info }) {
   }, [now, deadline, phase, submit]);
 
   const answered = questions.filter((q) => isAnswered(q, responses[q.id])).length;
+  // Step-by-step games: every question is a choice question tagged with the same game.
+  const gameKind = questions.length > 0 && questions.every((q) => (q.type === "single_choice" || q.type === "scenario_choice") && q.payload.game === questions[0].payload.game)
+    ? (questions[0].payload.game as "arqan" | "asyq" | undefined)
+    : undefined;
   const remaining = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
 
   if (phase === "intro") {
@@ -93,8 +99,11 @@ export function AssignmentPlayer({ info }: { info: Info }) {
   }
 
   if (phase === "done" && result) {
+    const wins = result.results?.filter((r) => r.correct).length ?? 0;
     return (
       <div className="space-y-5">
+        {result.passed && <Confetti />}
+        {gameKind && <GameResultBanner kind={gameKind} wins={wins} total={questions.length} />}
         <Card className={cn("overflow-hidden", result.passed ? "border-forest-100" : "border-gold-200")}>
           <CardBody className="flex flex-col items-start gap-5 p-7 sm:flex-row sm:items-center">
             <span className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl", result.passed ? "bg-forest text-white" : "bg-gold-50 text-gold-600")}>
@@ -102,7 +111,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
             </span>
             <div className="flex-1">
               <p className="text-[13px] font-semibold uppercase tracking-wider text-ink-muted">Нәтиже</p>
-              <p className="text-[32px] font-bold leading-tight">{result.score}%</p>
+              <div className="flex flex-wrap items-center gap-3"><p className="text-[32px] font-bold leading-tight">{result.score}%</p><StarRating score={result.score ?? 0} passed={!!result.passed} /></div>
               <p className="text-[14px] text-ink-muted">
                 {result.late ? "Уақыт шегінен кеш жіберілді — ұпай берілмеді." : result.passed ? "Тапсырма сәтті орындалды!" : "Өту шегіне жетпеді. Түсіндірмелерді оқып, қайталап көріңіз."}
               </p>
@@ -139,6 +148,17 @@ export function AssignmentPlayer({ info }: { info: Info }) {
     );
   }
 
+  if (gameKind && attemptId) {
+    const Game = gameKind === "arqan" ? ArqanGame : AsyqGame;
+    return (
+      <div className="space-y-4">
+        <Game attemptId={attemptId} questions={questions} onFinish={submit} />
+        {pending && <p className="flex items-center gap-2 text-[13px] text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" /> Нәтиже есептелуде...</p>}
+        {error && <Notice tone="error">{error}</Notice>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div className="sticky top-14 z-20 flex items-center gap-4 rounded-2xl border border-[#e6e0d2] bg-white/95 px-5 py-3 shadow-card backdrop-blur lg:top-3">
@@ -159,7 +179,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
               <p className="text-[15px] font-semibold leading-snug">{i + 1}. {q.prompt}</p>
               <Badge tone="outline">{q.points} ұпай</Badge>
             </div>
-            <QuestionRenderer q={q} value={responses[q.id]} onChange={(v) => setResponses((r) => ({ ...r, [q.id]: v }))} disabled={pending} />
+            <QuestionRenderer q={q} attemptId={attemptId ?? undefined} value={responses[q.id]} onChange={(v) => setResponses((r) => ({ ...r, [q.id]: v }))} disabled={pending} />
           </CardBody>
         </Card>
       ))}

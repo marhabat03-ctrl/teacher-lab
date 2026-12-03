@@ -8,6 +8,7 @@ import { LinkButton } from "@/components/ui/button";
 import { QueryTabs } from "@/components/ui/client";
 import { MissionList } from "@/components/dashboard/widgets";
 import { requireUser, isStaff } from "@/lib/auth/guards";
+import { ensureSeeded } from "@/lib/supabase/bootstrap";
 import { db } from "@/lib/db";
 import { ACTIVITY_LABELS, DIFFICULTY_LABELS } from "@/lib/constants";
 import { getLevels, levelInfo, missionProgress } from "@/lib/scoring/progress";
@@ -19,11 +20,19 @@ export const metadata: Metadata = { title: "Ойын тапсырмалары" }
 
 export default async function GamificationPage({ searchParams }: { searchParams: Promise<{ tab?: string; type?: string; scope?: string }> }) {
   const user = await requireUser();
+  await ensureSeeded();
   const { tab = "tasks", type, scope = "group" } = await searchParams;
-  const [assignments, attempts] = await Promise.all([
+  const [assignments, attempts, gameQuestions] = await Promise.all([
     db.select("assignments", { where: { status: "published" }, order: { column: "created_at" } }),
     db.select("assignment_attempts", { where: { user_id: user.id, status: "submitted" } }),
+    db.select("assignment_questions", { where: { position: 1 } }),
   ]);
+  const GAME_LABELS: Record<string, string> = { arqan: "🪢 Арқан тартыс", asyq: "🦴 Асық ату", memory: "🃏 Жұп тап", categories: "🧺 Сұрыпта", word: "🔤 Сөз құрастыр" };
+  const gameOf = (id: string) => {
+    const q = gameQuestions.find((x) => x.assignment_id === id);
+    const key = (q?.payload.game ?? q?.payload.mode) as string | undefined;
+    return key ? GAME_LABELS[key] : undefined;
+  };
   const best = new Map<string, number>();
   attempts.forEach((a) => best.set(a.assignment_id, Math.max(best.get(a.assignment_id) ?? 0, a.score)));
   const passed = new Set(attempts.filter((a) => a.passed).map((a) => a.assignment_id));
@@ -55,7 +64,7 @@ export default async function GamificationPage({ searchParams }: { searchParams:
               {filtered.map((a) => (
                 <Link key={a.id} href={`/gamification/${a.id}`} className="group flex flex-col rounded-2xl border border-[#ebe6da] bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
                   <div className="flex items-center justify-between">
-                    <Badge tone="sage">{ACTIVITY_LABELS[a.activity_type as ActivityType]}</Badge>
+                    {gameOf(a.id) ? <Badge tone="gold">{gameOf(a.id)}</Badge> : <Badge tone="sage">{ACTIVITY_LABELS[a.activity_type as ActivityType]}</Badge>}
                     {passed.has(a.id) ? <CheckCircle2 className="h-5 w-5 text-forest" aria-label="Орындалды" /> : <Badge tone="gold"><Sparkles className="h-3 w-3" /> {a.xp_reward} XP</Badge>}
                   </div>
                   <h2 className="mt-4 text-[15.5px] font-semibold leading-snug group-hover:text-forest">{a.title}</h2>

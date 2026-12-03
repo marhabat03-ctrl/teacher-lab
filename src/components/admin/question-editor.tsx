@@ -10,7 +10,14 @@ import { QUESTION_TYPE_LABELS } from "@/lib/constants";
 import type { QuestionType } from "@/types/db";
 
 /* Form-friendly representation of every question type (all strings), converted to JSON on save. */
-type EQ = { type: QuestionType; prompt: string; explanation: string; points: string; a: string; b: string; c: string; d: string; e: string };
+type EQ = { type: QuestionType; prompt: string; explanation: string; points: string; a: string; b: string; c: string; d: string; e: string; g?: string };
+
+const GAME_OPTIONS: Partial<Record<QuestionType, [string, string][]>> = {
+  single_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс (барлық сұраққа бірдей қойыңыз)"], ["asyq", "🦴 Асық ату (барлық сұраққа бірдей қойыңыз)"]],
+  scenario_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс"], ["asyq", "🦴 Асық ату"]],
+  matching: [["", "Кәдімгі сәйкестендіру"], ["memory", "🃏 Жұп тап (есте сақтау ойыны)"], ["categories", "🧺 Топтарға сұрыпта (оң жақ — себет атауы)"]],
+  fill_blank: [["", "Бос орынды толтыру"], ["word", "🔤 Сөз құрастыр (мәтін — анықтама, жауап — бір сөз)"]],
+};
 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const nums1 = (s: string) => s.split(/[,\s]+/).map((x) => Number(x) - 1).filter((n) => Number.isInteger(n) && n >= 0);
@@ -31,7 +38,7 @@ const HELP: Record<QuestionType, { a?: string; b?: string; c?: string; d?: strin
 function toEditable(q: { type: QuestionType; prompt: string; explanation: string; points: number; payload: Record<string, unknown>; answer: Record<string, unknown> }): EQ {
   const p = q.payload as Record<string, never>;
   const a = q.answer as Record<string, never>;
-  const e: EQ = { type: q.type, prompt: q.prompt, explanation: q.explanation ?? "", points: String(q.points ?? 1), a: "", b: "", c: "", d: "", e: "" };
+  const e: EQ = { type: q.type, prompt: q.prompt, explanation: q.explanation ?? "", points: String(q.points ?? 1), a: "", b: "", c: "", d: "", e: "", g: String(p.game ?? p.mode ?? "") };
   const join = (x: unknown) => (Array.isArray(x) ? x.join("\n") : "");
   switch (q.type) {
     case "single_choice": case "scenario_choice": e.a = join(p.options); e.b = String((a.correct ?? 0) + 1); e.c = join(p.feedback); break;
@@ -48,6 +55,13 @@ function toEditable(q: { type: QuestionType; prompt: string; explanation: string
 }
 
 function toJson(e: EQ) {
+  const j = toJsonBase(e);
+  if (!e.g || !j) return j;
+  const key = e.type === "single_choice" || e.type === "scenario_choice" ? "game" : "mode";
+  return { ...j, payload: { ...j.payload, [key]: e.g } };
+}
+
+function toJsonBase(e: EQ) {
   const common = { type: e.type, prompt: e.prompt, explanation: e.explanation, points: Number(e.points) || 1 };
   const pairs = (s: string) => lines(s).map((l) => l.split("|").map((x) => x.trim()));
   switch (e.type) {
@@ -95,6 +109,13 @@ export function QuestionEditor({ assignmentId, initial }: { assignmentId: string
             {open === i && (
               <div className="grid gap-3 border-t border-[#efeadf] bg-canvas/30 p-4 sm:grid-cols-2">
                 <Field label="Сұрақ мәтіні" className="sm:col-span-2"><Textarea rows={2} value={q.prompt} onChange={(e) => up(i, "prompt", e.target.value)} /></Field>
+                {GAME_OPTIONS[q.type] && (
+                  <Field label="Ойын режимі" className="sm:col-span-2">
+                    <Select value={q.g ?? ""} onChange={(e) => up(i, "g", e.target.value)}>
+                      {GAME_OPTIONS[q.type]!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </Select>
+                  </Field>
+                )}
                 {h.a && <Field label={h.a} className="sm:col-span-2"><Textarea rows={q.type === "fill_blank" ? 3 : 5} value={q.a} onChange={(e) => up(i, "a", e.target.value)} /></Field>}
                 {h.b && <Field label={h.b} className={q.type === "fill_blank" || q.type === "reflection" ? "sm:col-span-2" : ""}>{q.type === "fill_blank" || q.type === "reflection" ? <Textarea rows={3} value={q.b} onChange={(e) => up(i, "b", e.target.value)} /> : <Input value={q.b} onChange={(e) => up(i, "b", e.target.value)} />}</Field>}
                 {h.c && <Field label={h.c} className="sm:col-span-2"><Textarea rows={3} value={q.c} onChange={(e) => up(i, "c", e.target.value)} /></Field>}

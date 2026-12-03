@@ -71,14 +71,14 @@ const strArr = (min: number) => z.array(str).min(min).max(30);
 const base = { prompt: z.string().trim().min(3, "Сұрақ мәтіні тым қысқа.").max(2000), explanation: z.string().max(2000).default(""), points: z.coerce.number().int().min(1).max(20).default(1) };
 
 const questionSchema = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("single_choice"), payload: z.object({ options: strArr(2) }), answer: z.object({ correct: z.number().int().min(0) }) }),
-  z.object({ ...base, type: z.literal("scenario_choice"), payload: z.object({ options: strArr(2), feedback: z.array(z.string().max(1000)).max(30).default([]) }), answer: z.object({ correct: z.number().int().min(0) }) }),
+  z.object({ ...base, type: z.literal("single_choice"), payload: z.object({ options: strArr(2), game: z.enum(["arqan", "asyq"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
+  z.object({ ...base, type: z.literal("scenario_choice"), payload: z.object({ options: strArr(2), feedback: z.array(z.string().max(1000)).max(30).default([]), game: z.enum(["arqan", "asyq"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
   z.object({ ...base, type: z.literal("multi_choice"), payload: z.object({ options: strArr(2) }), answer: z.object({ correct: z.array(z.number().int().min(0)).min(1) }) }),
-  z.object({ ...base, type: z.literal("matching"), payload: z.object({ left: strArr(2), right: strArr(2) }), answer: z.object({}).default({}) }),
+  z.object({ ...base, type: z.literal("matching"), payload: z.object({ left: strArr(2), right: strArr(2), mode: z.enum(["memory", "categories"]).optional() }), answer: z.object({}).default({}) }),
   z.object({ ...base, type: z.literal("ordering"), payload: z.object({ items: strArr(2) }), answer: z.object({}).default({}) }),
   z.object({ ...base, type: z.literal("lesson_builder"), payload: z.object({ stages: strArr(2), options: strArr(2), distractors: z.array(str).max(10).default([]) }), answer: z.object({}).default({}) }),
   z.object({ ...base, type: z.literal("find_mistake"), payload: z.object({ segments: strArr(2) }), answer: z.object({ indices: z.array(z.number().int().min(0)).min(1) }) }),
-  z.object({ ...base, type: z.literal("fill_blank"), payload: z.object({ text: z.string().min(5).max(3000), bank: z.array(str).max(30).nullable().default(null) }), answer: z.object({ blanks: z.array(z.array(str).min(1)).min(1) }) }),
+  z.object({ ...base, type: z.literal("fill_blank"), payload: z.object({ text: z.string().min(5).max(3000), bank: z.array(str).max(30).nullable().default(null), mode: z.enum(["word"]).optional() }), answer: z.object({ blanks: z.array(z.array(str).min(1)).min(1) }) }),
   z.object({ ...base, type: z.literal("crossword"), payload: z.object({ rows: z.number().int().min(3).max(20), cols: z.number().int().min(3).max(20), entries: z.array(z.object({ clue: str, row: z.number().int().min(0), col: z.number().int().min(0), direction: z.enum(["across", "down"]), length: z.number().int().min(2).max(20) })).min(1) }), answer: z.object({ words: strArr(1) }) }),
   z.object({ ...base, type: z.literal("reflection"), payload: z.object({ min_words: z.number().int().min(10).max(1000), guiding: z.array(str).max(10).default([]) }), answer: z.object({ keywords: z.array(str).max(20).default([]) }) }),
 ]);
@@ -98,6 +98,7 @@ function semanticCheck(q: z.infer<typeof questionSchema>, i: number): string | n
     case "find_mistake":
       return q.answer.indices.every((c) => c < q.payload.segments.length) ? null : `${n}: қате фрагмент нөмірі жарамсыз.`;
     case "fill_blank": {
+      if (q.payload.mode === "word") return q.answer.blanks.length === 1 && /^[^\s]{2,14}$/.test(q.answer.blanks[0][0]) ? null : `${n}: «Сөз құрастыр» үшін бір сөз (2–14 әріп, бос орынсыз) жазыңыз.`;
       const blanks = (q.payload.text.match(/\{\{\d+\}\}/g) ?? []).length;
       return blanks === q.answer.blanks.length ? null : `${n}: мәтіндегі {{1}}, {{2}}... белгілер саны (${blanks}) жауаптар санына тең болуы керек.`;
     }

@@ -29,10 +29,12 @@ export function sanitizeQuestion(q: AssignmentQuestion, seed: string): ClientQue
     case "single_choice":
     case "scenario_choice":
     case "multi_choice":
-      return { ...base, payload: { options: str(p.options) } };
+      return { ...base, payload: { options: str(p.options), ...(p.game ? { game: String(p.game) } : {}) } };
     case "matching": {
       const right = str(p.right).map((text, i) => ({ id: `o${i}`, text }));
-      return { ...base, payload: { left: str(p.left), right: seededShuffle(right, seed + q.id) } };
+      const mode = p.mode === "memory" || p.mode === "categories" ? p.mode : undefined;
+      const extra = mode === "categories" ? { categories: [...new Set(str(p.right))].sort() } : {};
+      return { ...base, payload: { left: str(p.left), right: seededShuffle(right, seed + q.id), ...(mode ? { mode } : {}), ...extra } };
     }
     case "ordering": {
       const items = str(p.items).map((text, i) => ({ id: `o${i}`, text }));
@@ -47,8 +49,16 @@ export function sanitizeQuestion(q: AssignmentQuestion, seed: string): ClientQue
     }
     case "find_mistake":
       return { ...base, payload: { segments: str(p.segments), select_count: num((q.answer as { indices?: unknown }).indices).length || 1 } };
-    case "fill_blank":
+    case "fill_blank": {
+      if (p.mode === "word") {
+        // Word builder: letters of the answer (plus a few decoys), shuffled.
+        const word = String(((q.answer as { blanks?: string[][] }).blanks ?? [[""]])[0]?.[0] ?? "").toLocaleUpperCase("kk-KZ");
+        const decoys = "АӘБДЕҒҚЛМНОӨСТҰҮІ".split("").filter((c) => !word.includes(c)).slice(0, 3);
+        const letters = seededShuffle([...word.replace(/\s/g, "").split(""), ...decoys], seed + q.id).map((ch, i) => ({ id: `l${i}`, ch }));
+        return { ...base, payload: { mode: "word", clue: String(p.text ?? ""), length: word.replace(/\s/g, "").length, letters } };
+      }
       return { ...base, payload: { text: String(p.text ?? ""), bank: p.bank ? seededShuffle(str(p.bank), seed + q.id) : null } };
+    }
     case "crossword":
       return { ...base, payload: { rows: Number(p.rows), cols: Number(p.cols), entries: (p.entries as CrosswordEntry[]) ?? [] } };
     case "reflection":
@@ -67,6 +77,18 @@ function result(q: AssignmentQuestion, score: number, solution: string, extra = 
       ? `Жартылай дұрыс (${Math.round(s * 100)}%). ${extra}${q.explanation}`.trim()
       : `Қате. ${extra}${q.explanation}`.trim();
   return { question_id: q.id, correct, score: s, feedback, solution };
+}
+
+/** Resolves an opaque option id ("o3") to its text. */
+function textOf(items: string[], id: string | undefined): string | undefined {
+  const m = /^o(\d+)$/.exec(id ?? "");
+  return m ? items[Number(m[1])] : undefined;
+}
+
+/** True when a memory-game pair (left item index, right option id) matches. */
+export function isPairCorrect(q: AssignmentQuestion, leftIndex: number, rightId: string): boolean {
+  const right = str(q.payload.right);
+  return textOf(right, rightId) === right[leftIndex];
 }
 
 export function gradeQuestion(q: AssignmentQuestion, response: unknown): QuestionResult {
@@ -92,9 +114,20 @@ export function gradeQuestion(q: AssignmentQuestion, response: unknown): Questio
     }
     case "matching": {
       const left = str(p.left), right = str(p.right);
+      const solution = left.map((l, i) => `${l} → ${right[i]}`).join("; ");
+      // Memory game: progress is tracked server-side as { matched: ids[], mistakes }.
+      if (p.mode === "memory" && response && typeof response === "object" && !Array.isArray(response)) {
+        const r = response as { matched?: unknown; mistakes?: unknown };
+        const matched = str(r.matched);
+        const hits = left.filter((_, i) => textOf(right, matched[i]) === right[i]).length;
+        const mistakes = Math.max(0, Number(r.mistakes) || 0);
+        const efficiency = Math.max(0.5, 1 - 0.05 * Math.max(0, mistakes - left.length));
+        return result(q, left.length ? (hits / left.length) * efficiency : 0, solution, `Қате аударылған жұптар: ${mistakes}. `);
+      }
       const resp = str(response);
-      const hits = left.filter((_, i) => resp[i] === `o${i}`).length;
-      return result(q, left.length ? hits / left.length : 0, left.map((l, i) => `${l} → ${right[i]}`).join("; "));
+      // Compared by text, so several items may share one category (sorting game).
+      const hits = left.filter((_, i) => textOf(right, resp[i]) === right[i]).length;
+      return result(q, left.length ? hits / left.length : 0, solution);
     }
     case "ordering": {
       const items = str(p.items);

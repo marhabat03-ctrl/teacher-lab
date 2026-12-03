@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import type { ClientOption, ClientQuestion } from "@/lib/scoring/grade";
 import { Select, Textarea } from "@/components/ui/form";
 import { cn, wordCount } from "@/lib/utils";
+import { CategoriesQuestion, MemoryGame, WordQuestion } from "./games";
 
 type Props<T> = { q: ClientQuestion; value: T | undefined; onChange: (v: T) => void; disabled?: boolean };
 
@@ -264,8 +265,11 @@ export function ReflectionQuestion({ q, value, onChange, disabled }: Props<strin
   );
 }
 
-export function QuestionRenderer(props: Props<unknown>) {
+export function QuestionRenderer(props: Props<unknown> & { attemptId?: string }) {
   const { q } = props;
+  if (q.type === "matching" && q.payload.mode === "memory" && props.attemptId) return <MemoryGame attemptId={props.attemptId} q={q} onDone={props.onChange} disabled={props.disabled} />;
+  if (q.type === "matching" && q.payload.mode === "categories") return <CategoriesQuestion q={q} value={props.value as string[] | undefined} onChange={props.onChange} disabled={props.disabled} />;
+  if (q.type === "fill_blank" && q.payload.mode === "word") return <WordQuestion q={q} value={props.value as string[] | undefined} onChange={props.onChange} disabled={props.disabled} />;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = props as any;
   switch (q.type) {

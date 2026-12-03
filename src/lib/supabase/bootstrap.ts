@@ -1,6 +1,8 @@
 import "server-only";
 import { buildSeed, DEMO_PASSWORD, seedUsers } from "@/data/seed";
 import { isSupabaseConfigured } from "@/lib/env";
+import { db } from "@/lib/db";
+import { A_IDS, GAME_ASSIGNMENT_IDS } from "@/data/seed/assignments";
 import { getServiceClient } from "./server";
 
 /**
@@ -47,9 +49,41 @@ async function run() {
   console.log("[bootstrap] Demo data loaded.");
 }
 
+export const CONTENT_VERSION = 2;
+
+/**
+ * Additive content updates for existing installations: inserts new built-in
+ * content (by stable id) exactly once per version, never overwriting edits and
+ * never re-creating items an instructor deleted after the update.
+ */
+async function syncContent() {
+  const row = await db.findOne("app_settings", { key: "content_version" });
+  const current = Number(row?.value ?? 1);
+  if (current >= CONTENT_VERSION) return;
+  const seed = buildSeed();
+  const ids = GAME_ASSIGNMENT_IDS.map((k) => A_IDS[k]);
+  const existing = new Set((await db.select("assignments", { where: { id: ids } })).map((a) => a.id));
+  const missing = ids.filter((id) => !existing.has(id));
+  if (missing.length) {
+    // author_id is cleared: the built-in demo authors may have been removed from this installation.
+    await db.insert("assignments", seed.assignments.filter((a) => missing.includes(a.id as string)).map((a) => ({ ...a, author_id: null })) as never);
+    await db.insert("assignment_questions", seed.assignment_questions.filter((q) => missing.includes(q.assignment_id as string)) as never);
+  }
+  if (row) await db.update("app_settings", { key: "content_version" }, { value: CONTENT_VERSION });
+  else await db.insert("app_settings", { key: "content_version", value: CONTENT_VERSION });
+  console.log(`[bootstrap] content updated to v${CONTENT_VERSION} (+${missing.length} assignments)`);
+}
+
 export function ensureSeeded(): Promise<void> {
-  if (!isSupabaseConfigured() || process.env.SEED_DEMO_DATA === "false") return Promise.resolve();
-  g.__tlBootstrap ??= run().then(() => { g.__tlBootstrapError = undefined; }).catch((err) => {
+  if (process.env.SEED_DEMO_DATA === "false") return Promise.resolve();
+  if (!isSupabaseConfigured()) {
+    g.__tlBootstrap ??= syncContent().catch((err) => {
+      console.error("[bootstrap] content sync failed:", err);
+      g.__tlBootstrap = undefined;
+    });
+    return g.__tlBootstrap;
+  }
+  g.__tlBootstrap ??= run().then(syncContent).then(() => { g.__tlBootstrapError = undefined; }).catch((err) => {
     g.__tlBootstrapError = err instanceof Error ? err.message : String(err);
     console.error("[bootstrap] failed:", err);
     g.__tlBootstrap = undefined; // retry on the next request

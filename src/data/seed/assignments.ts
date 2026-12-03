@@ -19,7 +19,15 @@ export const A_IDS = {
   reflection: sid("asg:reflection"),
   inclusive: sid("asg:inclusive-quiz"),
   heritage: sid("asg:heritage-match"),
+  arqan: sid("asg:game-arqan"),
+  asyq: sid("asg:game-asyq"),
+  memory: sid("asg:game-memory"),
+  sort: sid("asg:game-sort"),
+  word: sid("asg:game-word"),
 };
+
+/** Interactive game assignments (added in content version 2). */
+export const GAME_ASSIGNMENT_IDS = ["arqan", "asyq", "memory", "sort", "word"] as const;
 
 const common = { status: "published" as const, pass_threshold: 0.6, time_limit_seconds: null };
 
@@ -254,6 +262,65 @@ export const assignments: A[] = [
         },
         answer: {}, explanation: "Ұлттық ойындар педагогикалық мақсатпен байланысқанда ғана тиімді оқыту құралына айналады.", points: 5,
       },
+    ],
+  },  {
+    ...common, id: A_IDS.arqan, course_id: C.pedagogy, lecture_id: L.pedagogySubject, author_id: TEACHER_ID,
+    title: "Арқан тартыс: педагогика ұғымдары", activity_type: "quiz", difficulty: "easy", xp_reward: 70,
+    description: "Командалық ойын: әр дұрыс жауап арқанды сіздің жаққа тартады, қате жауап — қарсыласқа.",
+    instructions: "Әр сұраққа 25 секунд беріледі. Дұрыс жауап берсеңіз, команда арқанды өз жағына тартады. Сұрақтардың көбіне дұрыс жауап беріп, жеңіске жетіңіз!",
+    questions: [
+      { type: "single_choice", prompt: "Оқытудың теориясы қалай аталады?", payload: { game: "arqan", options: ["Дидактика", "Этика", "Логика", "Эстетика"] }, answer: { correct: 0 }, explanation: "Дидактика — оқыту теориясы.", points: 1 },
+      { type: "single_choice", prompt: "Кіші мектеп жасындағы жетекші іс-әрекет:", payload: { game: "arqan", options: ["Ойын", "Еңбек", "Оқу іс-әрекеті", "Спорт"] }, answer: { correct: 2 }, explanation: "7–10 жаста жетекші іс-әрекет — оқу.", points: 1 },
+      { type: "single_choice", prompt: "«Ұстаздық еткен жалықпас...» деп жазған кім?", payload: { game: "arqan", options: ["Абай", "Ы. Алтынсарин", "М. Әуезов", "Ш. Уәлиханов"] }, answer: { correct: 0 }, explanation: "Бұл — Абайдың сөзі.", points: 1 },
+      { type: "single_choice", prompt: "Сабақтың соңғы кезеңі көбіне қалай аталады?", payload: { game: "arqan", options: ["Ынталандыру", "Рефлексия", "Өзектендіру", "Сергіту"] }, answer: { correct: 1 }, explanation: "Сабақ рефлексиямен аяқталады.", points: 1 },
+      { type: "single_choice", prompt: "Оқушының жетістігін нақты мадақтау — бұл ...", payload: { game: "arqan", options: ["Жазалау әдісі", "Ынталандыру әдісі", "Бақылау әдісі", "Түсіндіру әдісі"] }, answer: { correct: 1 }, explanation: "Мадақтау — ынталандыру әдісі.", points: 1 },
+      { type: "single_choice", prompt: "Критерийдің орындалғанын көрсететін нақты әрекет:", payload: { game: "arqan", options: ["Дескриптор", "Конспект", "Кесте", "Тест"] }, answer: { correct: 0 }, explanation: "Дескриптор — нақты бақыланатын әрекет.", points: 1 },
+      { type: "single_choice", prompt: "Қазақ даласында алғашқы мектептер ашқан ағартушы:", payload: { game: "arqan", options: ["Ы. Алтынсарин", "Қ. Сәтбаев", "Ж. Аймауытов", "С. Сейфуллин"] }, answer: { correct: 0 }, explanation: "Ыбырай Алтынсарин — қазақ ағартушысы.", points: 1 },
+      { type: "single_choice", prompt: "Оқушылардың қажеттілігіне сай тапсырманы бейімдеу:", payload: { game: "arqan", options: ["Саралау", "Тексеру", "Қайталау", "Жаттау"] }, answer: { correct: 0 }, explanation: "Бұл — саралау.", points: 1 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.asyq, course_id: C.didactics, lecture_id: L.didacticPrinciples, author_id: TEACHER2_ID,
+    title: "Асық ату: дидактика сұрақтары", activity_type: "quiz", difficulty: "medium", xp_reward: 70,
+    description: "Дұрыс жауап берген сайын сақаңыз асықты сызықтан ұшырады. Барлық асықты ұтып алыңыз!",
+    instructions: "Әр сұраққа 25 секунд. Дұрыс жауап — асық сіздікі. Үш рет қателессеңіз, өміріңіз таусылады, бірақ ойын соңына дейін жалғасады.",
+    questions: [
+      { type: "single_choice", prompt: "Ұғымды заттар мен суреттер арқылы беру — қай принцип?", payload: { game: "asyq", options: ["Көрнекілік", "Беріктік", "Ғылымилық", "Жүйелілік"] }, answer: { correct: 0 }, explanation: "Көрнекілік принципі.", points: 1 },
+      { type: "single_choice", prompt: "«Ұлы дидактика» еңбегінің авторы:", payload: { game: "asyq", options: ["Я.А. Коменский", "К.Д. Ушинский", "Ж.Ж. Руссо", "Л.С. Выготский"] }, answer: { correct: 0 }, explanation: "Ян Амос Коменский.", points: 1 },
+      { type: "single_choice", prompt: "Білімді қайталау және қолдану арқылы бекіту — қай принцип?", payload: { game: "asyq", options: ["Беріктік", "Түсініктілік", "Саналылық", "Көрнекілік"] }, answer: { correct: 0 }, explanation: "Беріктік принципі.", points: 1 },
+      { type: "single_choice", prompt: "Асықты санау арқылы көбейтуді түсіндіру — қай пәнде тиімді?", payload: { game: "asyq", options: ["Математика", "Музыка", "Дене шынықтыру", "Ағылшын тілі"] }, answer: { correct: 0 }, explanation: "Математика: асықтарды бірдей топтарға бөлу.", points: 1 },
+      { type: "single_choice", prompt: "Асықтың «алшы» жағы түссе, рефлексияда не айтылады?", payload: { game: "asyq", options: ["Бүгін не үйрендім", "Үй тапсырмасы", "Баға", "Сабақ кестесі"] }, answer: { correct: 0 }, explanation: "«Асық иіру» рефлексиясы: алшы — не үйрендім.", points: 1 },
+      { type: "single_choice", prompt: "Жаңа білімді бұрынғымен байланыстыру — қай принцип?", payload: { game: "asyq", options: ["Жүйелілік пен бірізділік", "Ғылымилық", "Көрнекілік", "Беріктік"] }, answer: { correct: 0 }, explanation: "Жүйелілік пен бірізділік.", points: 1 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.memory, course_id: C.pedagogy, lecture_id: L.teacherProfession, author_id: TEACHER_ID,
+    title: "Жұп тап: педагогикалық терминдер", activity_type: "matching", difficulty: "easy", xp_reward: 60,
+    description: "Есте сақтау ойыны: оюлы карталарды аударып, термин мен оның анықтамасын жұптаңыз.",
+    instructions: "Екі картаны аударыңыз. Термин мен анықтама сәйкес келсе, жұп ашық қалады. Аз қателесіп, барлық жұпты табыңыз!",
+    questions: [
+      { type: "matching", prompt: "Термин мен анықтаманың жұбын табыңыз.", payload: { mode: "memory", left: ["Дидактика", "Рефлексия", "Саралау", "Эмпатия", "Дескриптор", "Мадақтау"], right: ["Оқыту теориясы", "Өз іс-әрекетін талдау", "Тапсырманы бейімдеу", "Басқаның сезімін түсіну", "Нақты бақыланатын әрекет", "Жақсы әрекетті қолдау"] }, answer: {}, explanation: "Әр терминнің мағынасын лекциялардан қайталаңыз.", points: 6 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.sort, course_id: C.didactics, lecture_id: L.assessment, author_id: TEACHER2_ID,
+    title: "Топтарға сұрыпта: бағалау түрлері", activity_type: "matching", difficulty: "medium", xp_reward: 60,
+    description: "Әр мысалды тиісті себетке салыңыз: қалыптастырушы немесе жиынтық бағалау.",
+    instructions: "Карточканы басып таңдаңыз, содан кейін дұрыс себетті басыңыз.",
+    questions: [
+      { type: "matching", prompt: "Бағалау тәсілдерін түрлеріне қарай сұрыптаңыз.", payload: { mode: "categories", left: ["«Бағдаршам» карточкалары", "Тоқсан соңындағы жазба жұмыс", "«Екі жұлдыз, бір тілек»", "Бөлім бойынша жиынтық тест", "Шығу парақшасы", "Тоқсандық баға қою"], right: ["Қалыптастырушы бағалау", "Жиынтық бағалау", "Қалыптастырушы бағалау", "Жиынтық бағалау", "Қалыптастырушы бағалау", "Жиынтық бағалау"] }, answer: {}, explanation: "Қалыптастырушы бағалау — оқу барысындағы кері байланыс; жиынтық — кезең соңындағы нәтиже.", points: 6 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.word, course_id: C.upbringing, lecture_id: L.upbringingMethods, author_id: TEACHER_ID,
+    title: "Сөз құрастыр: педагогика сөздігі", activity_type: "puzzle", difficulty: "easy", xp_reward: 50,
+    description: "Анықтаманы оқып, асық-әріптерден дұрыс терминді құрастырыңыз.",
+    instructions: "Әріптерді ретімен басыңыз. Артық әріптер де бар — абай болыңыз!",
+    questions: [
+      { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Оқушыны жақсы әрекеті үшін қолдау, ынталандыру." }, answer: { blanks: [["МАДАҚТАУ"]] }, explanation: "Мадақтау — ынталандыру әдісі.", points: 1 },
+      { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Сабақ соңында оқушының өз жұмысын саналы талдауы." }, answer: { blanks: [["РЕФЛЕКСИЯ"]] }, explanation: "Рефлексия.", points: 1 },
+      { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Адамгершілік қасиеттерді мақсатты қалыптастыру үдерісі." }, answer: { blanks: [["ТӘРБИЕ"]] }, explanation: "Тәрбие.", points: 1 },
+      { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Қазақ балаларының ептілік пен санауды дамытатын көне ойын құралы." }, answer: { blanks: [["АСЫҚ"]] }, explanation: "Асық ату — ұлттық ойын.", points: 1 },
     ],
   },
 ];
