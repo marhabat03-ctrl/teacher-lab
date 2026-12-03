@@ -16,26 +16,25 @@ export function GameMusic() {
   if (!VIDEO_ID) return null;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-[13px] font-bold text-white shadow-lift">
+      <button type="button" onClick={() => setOpen(true)} className="fixed bottom-20 right-3 z-40 inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1.5 text-[12px] font-bold text-white shadow-lift sm:bottom-4">
         <Music className="h-4 w-4" /> Әуенді қосу
       </button>
     );
   }
-  const src = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&loop=1&playlist=${VIDEO_ID}&playsinline=1&rel=0&modestbranding=1`;
+  const src = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&loop=1&playlist=${VIDEO_ID}&playsinline=1&rel=0&modestbranding=1&controls=1`;
+  // Compact player: small enough not to cover the answers, still visible as YouTube requires.
   return (
-    <div className="fixed bottom-4 right-4 z-40 w-[240px] overflow-hidden rounded-2xl border-4 border-white bg-black shadow-lift">
-      <div className="flex items-center justify-between bg-forest px-3 py-1.5 text-[12px] font-bold text-white">
-        <span className="inline-flex items-center gap-1.5"><Music className="h-3.5 w-3.5" /> Ойын әуені</span>
-        <button type="button" onClick={() => setOpen(false)} aria-label="Әуенді өшіру" className="rounded p-0.5 hover:bg-white/15"><X className="h-4 w-4" /></button>
-      </div>
+    <div className="fixed bottom-20 right-3 z-40 w-[150px] overflow-hidden rounded-xl border-2 border-white bg-black shadow-lift sm:bottom-4">
       <iframe
         src={src}
         title="Ойын әуені (YouTube)"
-        className="aspect-video w-full"
+        className="block aspect-video w-full"
         allow="autoplay; encrypted-media; picture-in-picture"
         referrerPolicy="strict-origin-when-cross-origin"
       />
-      <p className="bg-white px-3 py-1 text-[10.5px] leading-snug text-ink-muted">Дыбыс шықпаса, ▶ батырмасын басыңыз.</p>
+      <button type="button" onClick={() => setOpen(false)} aria-label="Әуенді өшіру" className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80">
+        <X className="h-3.5 w-3.5" />
+      </button>
     </div>
   );
 }
