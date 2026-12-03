@@ -8,7 +8,7 @@ import { AsyqIcon } from "@/components/brand/edu-art";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
-import { isMuted, playSound, setMuted } from "@/lib/sound";
+import { cheer, isMuted, playSound, setMuted, startMusic, stopMusic } from "@/lib/sound";
 import { Volume2, VolumeX } from "lucide-react";
 
 const QUESTION_SECONDS = 25;
@@ -95,11 +95,11 @@ function TimerBadge({ left }: { left: number }) {
 
 /* ════════════ Sound toggle ════════════ */
 
-export function SoundToggle() {
+export function SoundToggle({ music }: { music?: "arqan" | "asyq" }) {
   const [muted, setM] = useState(false);
   useEffect(() => setM(isMuted()), []);
   return (
-    <button type="button" onClick={() => { setMuted(!muted); setM(!muted); if (muted) playSound("tap"); }}
+    <button type="button" onClick={() => { setMuted(!muted); setM(!muted); if (muted) { playSound("tap"); if (music) startMusic(music); } }}
       className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12.5px] font-bold text-ink shadow-sm ring-1 ring-black/5" aria-pressed={!muted}>
       {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}{muted ? "Дыбыс өшік" : "Дыбыс"}
     </button>
@@ -142,6 +142,14 @@ export function ArqanGame({ attemptId, questions, onFinish }: { attemptId: strin
   const last = g.history[g.history.length - 1];
   const cheerA = !!g.verdict && last === true;
   const cheerB = !!g.verdict && last === false;
+  useEffect(() => {
+    startMusic("arqan");
+    cheer();
+    return () => stopMusic();
+  }, []);
+  useEffect(() => {
+    if (g.verdict?.correct) setTimeout(() => cheer(), 350);
+  }, [g.verdict]);
 
   return (
     <div className="space-y-5">
@@ -149,7 +157,7 @@ export function ArqanGame({ attemptId, questions, onFinish }: { attemptId: strin
         <div className="relative bg-gradient-to-b from-[#7EC8F2] via-[#BFE6FB] to-[#E9F7FF] px-3 pt-3">
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="rounded-full bg-[#2D9CDB] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">🔵 Сіздің команда</span>
-            <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
+            <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle music="arqan" /></div>
             <span className="rounded-full bg-[#EB5757] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">Қарсылас 🔴</span>
           </div>
           <svg viewBox="0 0 520 190" className="relative -mt-4 w-full" role="img" aria-label="Арқан тартыс">
@@ -195,13 +203,20 @@ export function AsyqGame({ attemptId, questions, onFinish }: { attemptId: string
   const g = useStepGame(attemptId, questions, onFinish);
   const won = g.history.filter(Boolean).length;
   const lives = 3 - g.history.filter((x) => !x).length;
+  useEffect(() => {
+    startMusic("asyq");
+    return () => stopMusic();
+  }, []);
+  useEffect(() => {
+    if (g.verdict?.correct) playSound("asyq");
+  }, [g.verdict]);
 
   return (
     <div className="space-y-5">
       <div className="overflow-hidden rounded-3xl border-4 border-white bg-gradient-to-b from-[#FFE8B6] via-[#F9D98F] to-[#E9BE6C] p-4 shadow-lift">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="rounded-full bg-white/85 px-3 py-1 text-[13px] font-extrabold text-[#8A4B1F] shadow-sm">🏆 Ұтылған асық: {won}/{questions.length}</span>
-          <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
+          <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle music="asyq" /></div>
           <span className="flex gap-0.5 rounded-full bg-white/85 px-2 py-1 shadow-sm" aria-label={`Өмір: ${Math.max(0, lives)}`}>
             {[0, 1, 2].map((i) => <Heart key={i} className={cn("h-5 w-5", i < lives ? "fill-[#FF4D6D] text-[#FF4D6D]" : "text-[#d9cfc0]")} />)}
           </span>
@@ -436,7 +451,7 @@ export function WordQuestion({ q, value, onChange, disabled }: { q: ClientQuesti
         {letters.map((l) => {
           const used = picked.includes(l.id);
           return (
-            <button key={l.id} type="button" disabled={disabled || used || picked.length >= length} onClick={() => { playSound("tap"); setPicked((p) => [...p, l.id]); }}
+            <button key={l.id} type="button" disabled={disabled || used || picked.length >= length} onClick={() => { playSound("asyq"); setPicked((p) => [...p, l.id]); }}
               className={cn("relative h-14 w-16 text-[19px] font-extrabold text-[#3B2414] transition active:scale-95", used ? "opacity-25" : "hover:-translate-y-1")}>
               <svg viewBox="0 0 64 64" className="absolute inset-0 h-full w-full drop-shadow" aria-hidden><AsyqIcon fill={DYES[letters.indexOf(l) % DYES.length]} /></svg>
               <span className="relative">{l.ch}</span>
