@@ -34,9 +34,9 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         <Card>
           <CardHeader><CardTitle>Топтар</CardTitle></CardHeader>
           <CardBody className="flex flex-wrap gap-2">
-            <Link href="/admin/students" className={`rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${!group ? "border-forest bg-forest-50" : "border-[#e6e0d2]"}`}>Барлық топтар ({rows.length})</Link>
+            <Link href="/admin/students" className={`rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${!group ? "border-forest bg-forest-50" : "border-[#dbe5ef]"}`}>Барлық топтар ({rows.length})</Link>
             {groups.map((g) => (
-              <Link key={g.id} href={`/admin/students?group=${g.id}`} className={`rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${group === g.id ? "border-forest bg-forest-50" : "border-[#e6e0d2]"}`}>
+              <Link key={g.id} href={`/admin/students?group=${g.id}`} className={`rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${group === g.id ? "border-forest bg-forest-50" : "border-[#dbe5ef]"}`}>
                 {g.name} · {g.year}-курс ({rows.filter((r) => r.groupId === g.id).length})
               </Link>
             ))}
@@ -55,7 +55,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               <thead className="bg-canvas/70 text-[11.5px] uppercase tracking-wider text-ink-muted">
                 <tr>{["Студент", "Топ", "XP", "Лекция", "Тапсырма", "Симуляция (орт.)", "Кейс", "Диагностика", "Белсенділік", "Топқа ауыстыру"].map((h) => <th key={h} className="px-3 py-3 font-semibold first:pl-5">{h}</th>)}</tr>
               </thead>
-              <tbody className="divide-y divide-[#f1ede4]">
+              <tbody className="divide-y divide-[#e9eff6]">
                 {list.map((r) => (
                   <tr key={r.id} className="hover:bg-canvas/40">
                     <td className="py-2.5 pl-5 pr-3"><Link href={`/admin/students/${r.id}`} className="flex items-center gap-2.5 font-semibold hover:text-forest"><Avatar name={r.name} color={r.color} size={30} />{r.name}</Link></td>
@@ -87,7 +87,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
           <CardHeader><div><CardTitle>Топқа бекітілмеген студенттер</CardTitle><CardDescription>Оларды өз топтарыңызға қосуға болады</CardDescription></div></CardHeader>
           <CardBody className="space-y-2">
             {unassigned.map((p) => (
-              <form key={p.id} action={setStudentGroup} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#efeadf] p-2.5">
+              <form key={p.id} action={setStudentGroup} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e4ecf4] p-2.5">
                 <input type="hidden" name="studentId" value={p.id} />
                 <Avatar name={p.full_name} color={p.avatar_color} size={28} />
                 <span className="flex-1 text-[13px] font-semibold">{p.full_name} <span className="font-normal text-ink-muted">{p.email}</span></span>

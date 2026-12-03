@@ -34,7 +34,7 @@ export function MissionList({ missions }: { missions: MissionProgress[] }) {
   return (
     <ul className="space-y-3">
       {missions.map((m) => (
-        <li key={m.id} className="rounded-xl border border-[#efeadf] p-3.5">
+        <li key={m.id} className="rounded-xl border border-[#e4ecf4] p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", m.completed ? "bg-forest text-white" : "bg-surface text-sage")}>
@@ -67,7 +67,7 @@ export function MissionList({ missions }: { missions: MissionProgress[] }) {
 export function RecentActivity({ items }: { items: { id: string; reason: string; amount: number; created_at: string }[] }) {
   if (!items.length) return <p className="py-6 text-center text-[13px] text-ink-muted">Әзірге белсенділік жоқ. Алғашқы тапсырмадан бастаңыз!</p>;
   return (
-    <ul className="divide-y divide-[#f1ede4]">
+    <ul className="divide-y divide-[#e9eff6]">
       {items.map((r) => (
         <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
           <div className="min-w-0">

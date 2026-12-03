@@ -95,7 +95,7 @@ export function SimulationChat(props: {
 
   return (
     <div className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden rounded-2xl border border-[#e3ddcf] bg-white shadow-card">
-      <header className={cn("flex items-center gap-3 px-5 py-3.5", props.messenger ? "bg-forest text-white" : "border-b border-[#efeadf]")}>
+      <header className={cn("flex items-center gap-3 px-5 py-3.5", props.messenger ? "bg-forest text-white" : "border-b border-[#e4ecf4]")}>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ring-2 ring-white/30" style={{ background: props.avatarColor }}>
           {props.botName.slice(0, 2).toUpperCase()}
         </span>
@@ -132,7 +132,7 @@ export function SimulationChat(props: {
         <div ref={endRef} />
       </div>
 
-      <div className="space-y-2 border-t border-[#efeadf] bg-white p-3 sm:p-4">
+      <div className="space-y-2 border-t border-[#e4ecf4] bg-white p-3 sm:p-4">
         {notice && <Notice tone="warning">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         {(resolved || limit) && (

@@ -90,7 +90,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <ul className="space-y-2.5">
                 {o.pending.slice(0, 5).map(({ target, assignment }) => (
                   <li key={target.id}>
-                    <Link href={`/gamification/${assignment.id}`} className="block rounded-xl border border-[#efeadf] p-3 transition hover:border-sage">
+                    <Link href={`/gamification/${assignment.id}`} className="block rounded-xl border border-[#e4ecf4] p-3 transition hover:border-sage">
                       <p className="text-[13.5px] font-semibold">{assignment.title}</p>
                       <p className="mt-0.5 text-[12px] text-ink-muted">{ACTIVITY_LABELS[assignment.activity_type]} · Мерзімі: {formatDate(target.due_date)}</p>
                     </Link>

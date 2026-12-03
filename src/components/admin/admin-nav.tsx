@@ -27,7 +27,7 @@ export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
       {items.map((i) => {
         const active = i.exact ? pathname === i.href : pathname.startsWith(i.href);
         return (
-          <Link key={i.href} href={i.href} className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition", active ? "bg-forest text-white" : "border border-[#e6e0d2] bg-white text-ink-muted hover:text-ink")}>{i.label}</Link>
+          <Link key={i.href} href={i.href} className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition", active ? "bg-forest text-white" : "border border-[#dbe5ef] bg-white text-ink-muted hover:text-ink")}>{i.label}</Link>
         );
       })}
     </nav>

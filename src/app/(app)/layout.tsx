@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="lg:pl-[264px]">
         <div className="mx-auto flex max-w-[1200px] items-center justify-end gap-3 px-4 pt-4 sm:px-8 lg:pt-6">
           <div className="mr-auto flex flex-wrap items-center gap-2">
-            {mode.data === "demo" && <span className="rounded-full border border-[#e6e0d2] bg-white px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-muted" title="Supabase қосылмаған: деректер жергілікті демо-қоймада сақталады.">Деректер: демо-қойма</span>}
+            {mode.data === "demo" && <span className="rounded-full border border-[#dbe5ef] bg-white px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-muted" title="Supabase қосылмаған: деректер жергілікті демо-қоймада сақталады.">Деректер: демо-қойма</span>}
             <ModeBadge mode={mode.ai === "claude" ? "ai" : "demo"} />
           </div>
           <NotificationBell items={notifications.map((n) => ({ id: n.id, title: n.title, body: n.body, link: n.link, read: !!n.read_at, created_at: n.created_at }))} />

@@ -83,7 +83,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
               <CardHeader><CardTitle>Менің жауаптарым</CardTitle></CardHeader>
               <CardBody className="space-y-2">
                 {subs.map((s) => (
-                  <Link key={s.id} href={`/case-studies/${id}?sub=${s.id}`} className={`flex items-center justify-between rounded-xl border p-3 text-[12.5px] ${s.id === current?.id ? "border-forest bg-forest-50" : "border-[#efeadf]"}`}>
+                  <Link key={s.id} href={`/case-studies/${id}?sub=${s.id}`} className={`flex items-center justify-between rounded-xl border p-3 text-[12.5px] ${s.id === current?.id ? "border-forest bg-forest-50" : "border-[#e4ecf4]"}`}>
                     <span>{formatDateTime(s.created_at)}</span><span className="font-bold">{s.score}%</span>
                   </Link>
                 ))}

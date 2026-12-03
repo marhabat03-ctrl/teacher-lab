@@ -78,13 +78,13 @@ export function Sidebar({ user }: { user: SidebarUser }) {
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-[#e6e0d2] bg-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-[#dbe5ef] bg-white lg:flex">
         <div className="px-6 pb-5 pt-6"><Link href="/dashboard"><Logo subtitle /></Link></div>
         <NavList role={user.role} />
         <ProfileBlock user={user} />
       </aside>
 
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-[#e6e0d2] bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-[#dbe5ef] bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
         <Link href="/dashboard"><Logo /></Link>
         <button onClick={() => setOpen(true)} className="rounded-lg p-2 hover:bg-surface" aria-label="Мәзірді ашу" aria-expanded={open}>
           <Menu className="h-5 w-5" />

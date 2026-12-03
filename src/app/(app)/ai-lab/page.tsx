@@ -78,7 +78,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <span className="text-[13px] font-semibold text-ink-muted">Күрделілігі:</span>
             {[undefined, "easy", "medium", "hard"].map((d) => (
-              <Link key={d ?? "all"} href={qs(kind, d)} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", difficulty === d ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>
+              <Link key={d ?? "all"} href={qs(kind, d)} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", difficulty === d ? "border-gold bg-gold-50 text-gold-700" : "border-[#dbe5ef] bg-white text-ink-muted")}>
                 {d ? DIFFICULTY_LABELS[d as "easy"] : "Барлығы"}
               </Link>
             ))}
@@ -124,7 +124,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
                     const ev = evals.find((e) => e.session_id === s.id);
                     return (
                       <li key={s.id}>
-                        <Link href={`/ai-lab/session/${s.id}`} className="block rounded-xl border border-[#efeadf] p-3 transition hover:border-sage">
+                        <Link href={`/ai-lab/session/${s.id}`} className="block rounded-xl border border-[#e4ecf4] p-3 transition hover:border-sage">
                           <p className="line-clamp-1 text-[13px] font-semibold">{sc?.title ?? "Сценарий"}</p>
                           <div className="mt-1 flex items-center justify-between text-[11.5px] text-ink-muted">
                             <span>{formatDate(s.started_at)}</span>

@@ -82,7 +82,7 @@ export default async function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-[#e6e0d2]">
+      <footer className="border-t border-[#dbe5ef]">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 py-8 text-[13px] text-ink-muted sm:flex-row sm:items-center sm:px-8">
           <Logo />
           <p>© {new Date().getFullYear()} TEACHER LAB · Болашақ педагогтің цифрлық білім беру зертханасы</p>
