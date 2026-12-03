@@ -5,11 +5,13 @@ import { db } from "@/lib/db";
 import { assertUser } from "@/lib/auth/guards";
 import { gradeAttempt, gradeQuestion, isPairCorrect, sanitizeQuestion, type ClientQuestion } from "@/lib/scoring/grade";
 import { awardXp, checkAchievements } from "@/lib/scoring/progress";
-import type { QuestionResult } from "@/types/db";
+import type { AssignmentAttempt, QuestionResult } from "@/types/db";
 
 const GRACE_SECONDS = 10;
 
-export interface StartResult { ok: boolean; error?: string; attemptId?: string; startedAt?: string; questions?: ClientQuestion[] }
+/** Already checked game answers of a resumed attempt (question id → picked option and verdict). */
+export type StepProgress = Record<string, { choice: number; correct: boolean; solution?: string }>;
+export interface StartResult { ok: boolean; error?: string; attemptId?: string; startedAt?: string; questions?: ClientQuestion[]; progress?: StepProgress }
 export interface SubmitResult {
   ok: boolean;
   error?: string;
@@ -27,13 +29,27 @@ export async function startAttempt(assignmentId: string): Promise<StartResult> {
     const assignment = await db.findOne("assignments", { id: assignmentId, status: "published" });
     if (!assignment) return { ok: false, error: "Тапсырма табылмады." };
     // Reuse an unfinished attempt (so reloading the page does not reset a timer).
-    const open = (await db.select("assignment_attempts", { where: { assignment_id: assignmentId, user_id: user.id, status: "in_progress" } }))[0];
+    let open: AssignmentAttempt | undefined = (await db.select("assignment_attempts", { where: { assignment_id: assignmentId, user_id: user.id, status: "in_progress" } }))[0];
+    const questions = await db.select("assignment_questions", { where: { assignment_id: assignmentId }, order: { column: "position" } });
+    // An unfinished attempt whose time is over can no longer accept answers: close it (late, no points) and start fresh.
+    if (open && assignment.time_limit_seconds && (Date.now() - new Date(open.started_at).getTime()) / 1000 > assignment.time_limit_seconds + GRACE_SECONDS) {
+      const graded = gradeAttempt(questions, open.responses);
+      await db.update("assignment_attempts", { id: open.id }, { status: "submitted", results: graded.results, score: 0, passed: false, xp_awarded: 0, submitted_at: new Date().toISOString() });
+      open = undefined;
+    }
     const attempt = open ?? (await db.insert("assignment_attempts", {
       assignment_id: assignmentId, user_id: user.id, status: "in_progress", responses: {}, results: [], score: 0, passed: false,
       xp_awarded: 0, started_at: new Date().toISOString(), submitted_at: null, teacher_feedback: null,
     }))[0];
-    const questions = await db.select("assignment_questions", { where: { assignment_id: assignmentId }, order: { column: "position" } });
-    return { ok: true, attemptId: attempt.id, startedAt: attempt.started_at, questions: questions.map((q) => sanitizeQuestion(q, attempt.id)) };
+    // Game answers checked before a reload are locked: send them back so the game resumes where it stopped.
+    const progress: StepProgress = {};
+    for (const q of questions) {
+      const response = attempt.responses?.[q.id];
+      if (typeof response !== "number" || (q.type !== "single_choice" && q.type !== "scenario_choice")) continue;
+      const r = gradeQuestion(q, response);
+      progress[q.id] = { choice: response, correct: r.correct, solution: r.solution };
+    }
+    return { ok: true, attemptId: attempt.id, startedAt: attempt.started_at, questions: questions.map((q) => sanitizeQuestion(q, attempt.id)), progress };
   } catch {
     return { ok: false, error: "Тапсырманы бастау мүмкін болмады." };
   }
@@ -74,7 +90,7 @@ export async function submitAttempt(attemptId: string, responses: Record<string,
   }
 }
 
-export interface StepResult { ok: boolean; error?: string; correct?: boolean; feedback?: string; solution?: string }
+export interface StepResult { ok: boolean; error?: string; correct?: boolean; feedback?: string; solution?: string; choice?: unknown; already?: boolean }
 
 async function openAttempt(attemptId: string) {
   const user = await assertUser();
@@ -91,9 +107,14 @@ export async function checkStep(attemptId: string, questionId: string, response:
   try {
     const attempt = await openAttempt(attemptId);
     if (!attempt) return { ok: false, error: "Әрекет аяқталған немесе табылмады." };
-    if (questionId in attempt.responses) return { ok: false, error: "Бұл сұраққа жауап берілген." };
     const q = await db.findOne("assignment_questions", { id: questionId, assignment_id: attempt.assignment_id });
     if (!q) return { ok: false, error: "Сұрақ табылмады." };
+    // Answer is locked: repeat the stored verdict (e.g. double tap or a page reload) instead of failing.
+    if (questionId in attempt.responses) {
+      const prev = attempt.responses[questionId];
+      const r = gradeQuestion(q, prev);
+      return { ok: true, already: true, choice: prev, correct: r.correct, feedback: r.feedback, solution: r.solution };
+    }
     const r = gradeQuestion(q, response);
     await db.update("assignment_attempts", { id: attempt.id }, { responses: { ...attempt.responses, [questionId]: response } });
     return { ok: true, correct: r.correct, feedback: r.feedback, solution: r.solution };

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Heart, Loader2, Timer, Trophy, X } from "lucide-react";
-import { checkPair, checkStep } from "@/lib/actions/assignments";
+import { checkPair, checkStep, type StepProgress } from "@/lib/actions/assignments";
 import type { ClientOption, ClientQuestion } from "@/lib/scoring/grade";
 import { AsyqIcon } from "@/components/brand/edu-art";
 import { Button } from "@/components/ui/button";
@@ -15,30 +15,48 @@ const QUESTION_SECONDS = 25;
 
 /* ════════════ Shared: one-question-at-a-time engine with instant server check ════════════ */
 
-function useStepGame(attemptId: string, questions: ClientQuestion[], onFinish: () => void) {
-  const [index, setIndex] = useState(0);
+function useStepGame(attemptId: string, questions: ClientQuestion[], progress: StepProgress, onFinish: () => void) {
+  // Resume a reloaded attempt: answers already locked on the server are replayed, play continues at the first open question.
+  const resumeAt = (() => { const i = questions.findIndex((x) => !(x.id in progress)); return i === -1 ? questions.length : i; })();
+  const [index, setIndex] = useState(Math.min(resumeAt, Math.max(0, questions.length - 1)));
   const [picked, setPicked] = useState<number | null>(null);
   const [verdict, setVerdict] = useState<{ correct: boolean; feedback: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(QUESTION_SECONDS);
-  const [history, setHistory] = useState<boolean[]>([]);
+  const [history, setHistory] = useState<boolean[]>(() => questions.slice(0, resumeAt).map((x) => progress[x.id].correct));
   const q = questions[index];
+  const finishedOnLoad = useRef(false);
+
+  useEffect(() => {
+    // Every question was answered before the reload — go straight to the result.
+    if (questions.length > 0 && resumeAt >= questions.length && !finishedOnLoad.current) {
+      finishedOnLoad.current = true;
+      onFinish();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function answer(choice: number) {
-    if (busy || verdict) return;
+    if (busy || verdict || !q) return;
     setBusy(true);
+    setError(null);
     setPicked(choice);
     const r = await checkStep(attemptId, q.id, choice);
     setBusy(false);
-    if (!r.ok) return setError(r.error ?? "Қате");
+    if (!r.ok) {
+      setPicked(null);
+      return setError(r.error ?? "Қате");
+    }
+    // The server already had an answer for this question: show that locked answer, not the new tap.
+    if (r.already && typeof r.choice === "number") setPicked(r.choice);
     playSound(r.correct ? "correct" : "wrong");
     setVerdict({ correct: !!r.correct, feedback: r.correct ? "Дұрыс!" : r.solution ?? "Қате" });
-    setHistory((h) => [...h, !!r.correct]);
+    setHistory((h) => (h.length > index ? h : [...h, !!r.correct]));
   }
 
   useEffect(() => {
-    if (verdict || busy) return;
+    if (verdict || busy || error || resumeAt >= questions.length) return;
     if (left <= 0) {
       answer(-1);
       return;
@@ -47,17 +65,18 @@ function useStepGame(attemptId: string, questions: ClientQuestion[], onFinish: (
     const t = setTimeout(() => setLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [left, verdict, busy]);
+  }, [left, verdict, busy, error]);
 
   function next() {
     if (index + 1 >= questions.length) return onFinish();
     setIndex((i) => i + 1);
     setPicked(null);
     setVerdict(null);
+    setError(null);
     setLeft(QUESTION_SECONDS);
   }
 
-  return { q, index, picked, verdict, busy, error, left, history, answer, next };
+  return { q, index, picked, verdict, busy, error, left, history, answer, next, finish: onFinish };
 }
 
 function OptionsGrid({ q, picked, verdict, busy, onPick }: { q: ClientQuestion; picked: number | null; verdict: { correct: boolean } | null; busy: boolean; onPick: (i: number) => void }) {
@@ -134,8 +153,10 @@ function Kid({ x, shirt, hat, dir, cheer }: { x: number; shirt: string; hat: str
   );
 }
 
-export function ArqanGame({ attemptId, questions, onFinish }: { attemptId: string; questions: ClientQuestion[]; onFinish: () => void }) {
-  const g = useStepGame(attemptId, questions, onFinish);
+type StepGameProps = { attemptId: string; questions: ClientQuestion[]; progress?: StepProgress; onFinish: () => void };
+
+export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: StepGameProps) {
+  const g = useStepGame(attemptId, questions, progress, onFinish);
   const step = 100 / Math.max(2, Math.ceil(questions.length / 1.5));
   const position = Math.max(-100, Math.min(100, g.history.reduce((p, ok) => p + (ok ? step : -step), 0)));
   const shift = -position * 1.4; // negative = towards our team (left)
@@ -199,8 +220,8 @@ export function ArqanGame({ attemptId, questions, onFinish }: { attemptId: strin
 
 const DYES = ["#F7E9CC", "#FF6B6B", "#4D96FF", "#6BCB77", "#FFD93D", "#C77DFF", "#FF9F45"];
 
-export function AsyqGame({ attemptId, questions, onFinish }: { attemptId: string; questions: ClientQuestion[]; onFinish: () => void }) {
-  const g = useStepGame(attemptId, questions, onFinish);
+export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: StepGameProps) {
+  const g = useStepGame(attemptId, questions, progress, onFinish);
   const won = g.history.filter(Boolean).length;
   const lives = 3 - g.history.filter((x) => !x).length;
   useEffect(() => {
@@ -252,7 +273,14 @@ function QuestionCard({ g, total }: { g: ReturnType<typeof useStepGame>; total: 
       <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-gold-600">{g.index + 1} / {total}</p>
       <p className="mb-4 text-[16px] font-semibold leading-snug">{g.q.prompt}</p>
       <OptionsGrid q={g.q} picked={g.picked} verdict={g.verdict} busy={g.busy} onPick={g.answer} />
-      {g.error && <Notice tone="error" className="mt-4">{g.error}</Notice>}
+      {g.error && (
+        <Notice tone="error" className="mt-4">
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            <span>{g.error}</span>
+            <Button size="sm" variant="outline" onClick={g.finish}>Аяқтау және нәтижені көру</Button>
+          </span>
+        </Notice>
+      )}
       {g.verdict && (
         <div className={cn("mt-4 flex animate-fade-up flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[13.5px]", g.verdict.correct ? "bg-forest-50 text-forest" : "bg-[#fbf0ee] text-[#8a352a]")}>
           <span className="flex-1"><b>{g.verdict.correct ? "Дұрыс! " : g.picked === -1 ? "Уақыт бітті. " : "Қате. "}</b>{!g.verdict.correct && g.verdict.feedback}</span>

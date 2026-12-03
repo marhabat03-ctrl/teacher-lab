@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Clock, Loader2, Play, RotateCcw, Sparkles, Trophy, XCircle } from "lucide-react";
-import { startAttempt, submitAttempt, type SubmitResult } from "@/lib/actions/assignments";
+import { startAttempt, submitAttempt, type StepProgress, type SubmitResult } from "@/lib/actions/assignments";
 import type { ClientQuestion } from "@/lib/scoring/grade";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -27,6 +27,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
   const [phase, setPhase] = useState<"intro" | "running" | "done">("intro");
   const [questions, setQuestions] = useState<ClientQuestion[]>([]);
   const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [progress, setProgress] = useState<StepProgress>({});
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [responses, setResponses] = useState<Record<string, unknown>>({});
@@ -42,6 +43,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
     submitted.current = false;
     setQuestions(r.questions);
     setAttemptId(r.attemptId);
+    setProgress(r.progress ?? {});
     setResponses(initialResponses(r.questions));
     setResult(null);
     setDeadline(info.timeLimit ? new Date(r.startedAt!).getTime() + info.timeLimit * 1000 : null);
@@ -154,7 +156,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
     const Game = gameKind === "arqan" ? ArqanGame : AsyqGame;
     return (
       <div className="space-y-4">
-        <Game attemptId={attemptId} questions={questions} onFinish={submit} />
+        <Game key={attemptId} attemptId={attemptId} questions={questions} progress={progress} onFinish={submit} />
         {pending && <p className="flex items-center gap-2 text-[13px] text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" /> Нәтиже есептелуде...</p>}
         {error && <Notice tone="error">{error}</Notice>}
       </div>
