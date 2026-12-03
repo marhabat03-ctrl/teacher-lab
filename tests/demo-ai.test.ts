@@ -32,6 +32,19 @@ test("demo parent reaches resolution only after empathy, facts, plan and time", 
   assert.equal(r.mood, "upset");
 });
 
+test("demo simulators answer greetings, small talk and goodbyes in kind", () => {
+  for (const kind of ["parent", "student", "colleague", "administration"] as const) {
+    const hi = demoSimulationReply(kind, scenario, [{ role: "bot", content: "..." }, { role: "user", content: "Сәлеметсіз бе!" }]);
+    assert.match(hi.reply, /Сәлеметсіз бе/, kind);
+    const how = demoSimulationReply(kind, scenario, [{ role: "bot", content: "..." }, { role: "user", content: "Қалайсыз?" }]);
+    assert.doesNotMatch(how.reply, /Түсінбедім|Нақтырақ/, kind);
+  }
+  const done = demoSimulationReply("parent", scenario, [...good, { role: "bot", content: "..." }, { role: "user", content: "Рахмет, сау болыңыз!" }]);
+  assert.match(done.reply, /Сау болыңыз/);
+  const early = demoSimulationReply("parent", scenario, [{ role: "bot", content: "..." }, { role: "user", content: "Рахмет, сау болыңыз" }]);
+  assert.equal(early.resolved, false);
+});
+
 test("demo evaluation scores a professional dialogue higher on every ethics-related criterion", () => {
   const g = demoEvaluateSimulation(DEFAULT_SIM_CRITERIA, good, true);
   const b = demoEvaluateSimulation(DEFAULT_SIM_CRITERIA, bad, false);

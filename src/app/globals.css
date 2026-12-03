@@ -230,6 +230,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ornament-layer > i { animation: none !important; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* iteration-count 1: an infinite loop shortened to 0.01ms would otherwise flicker/spin wildly */
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   html { scroll-behavior: auto; }
 }

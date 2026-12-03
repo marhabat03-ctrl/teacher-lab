@@ -45,7 +45,7 @@ const config: Config = {
         shimmer: { "100%": { transform: "translateX(100%)" } },
         "draw-in": { "0%": { strokeDashoffset: "1" }, "100%": { strokeDashoffset: "0" } },
       },
-      animation: { shout: "shout 1.8s ease-out forwards", hop: "hop .45s ease-in-out infinite", confetti: "confetti 2.6s ease-in forwards", pop: "pop .45s ease-out both", shake: "shake .35s ease-in-out", "fly-away": "flyAway .7s ease-in forwards", "fade-up": "fade-up .35s ease-out both", "pulse-dot": "pulseDot 1.2s infinite ease-in-out", "spin-slow": "spin-slow 60s linear infinite", shimmer: "shimmer 1.6s infinite" },
+      animation: { shout: "shout 1.8s ease-out forwards", hop: "hop .45s ease-in-out infinite", confetti: "confetti 2.6s ease-in forwards", pop: "pop .45s ease-out both", shake: "shake .35s ease-in-out", "fly-away": "flyAway .7s ease-in forwards", "fade-up": "fade-up .35s ease-out both", "pulse-dot": "pulseDot 1.2s infinite ease-in-out", "spin-slow": "spin-slow 140s linear infinite", shimmer: "shimmer 1.6s infinite" },
     },
   },
   plugins: [],
