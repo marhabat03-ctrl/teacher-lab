@@ -86,13 +86,6 @@ export default async function Landing() {
               </div>
               <span className="absolute left-6 top-6 rounded-full border border-onpri/15 bg-onpri/[0.06] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-onpri/75">Teacher · Lab</span>
             </div>
-            <div className="absolute -bottom-6 left-4 right-4 animate-fade-up rounded-2xl border border-line bg-card/95 p-4 shadow-lift backdrop-blur sm:-left-10 sm:right-12">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wine text-xs font-semibold text-onpri">АА</span>
-                <p className="flex-1 text-[13px]"><b>Ата-ана:</b> Баламның бағасы неге төмен?</p>
-                <span className="hidden shrink-0 rounded-full bg-forest-50 px-2 py-0.5 text-[11px] font-bold text-brand sm:inline">AI симуляция</span>
-              </div>
-            </div>
             <div className="absolute -right-3 top-10 hidden rounded-2xl border border-line bg-card/95 p-3 shadow-lift backdrop-blur sm:block">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-50 text-gold-600"><Radar className="h-5 w-5" strokeWidth={1.75} /></span>
             </div>

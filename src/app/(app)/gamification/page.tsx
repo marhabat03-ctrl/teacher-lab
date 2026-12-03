@@ -1,3 +1,4 @@
+import { OrnamentBand } from "@/components/brand/ornament-band";
 import { navLabel } from "@/lib/nav-config";
 import { visibleCourseIds } from "@/lib/course-access";
 import type { Metadata } from "next";
@@ -81,12 +82,7 @@ export default async function GamificationPage({ searchParams }: { searchParams:
                 return (
                   <Link key={a.id} href={`/gamification/${a.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card transition duration-300 hover:-translate-y-1 hover:border-gold-200 hover:shadow-lift">
                     <div className={cn("relative h-24 overflow-hidden", theme.bg)}>
-                      <svg viewBox="0 0 320 96" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
-                        <g fill="none" stroke={theme.stroke} strokeWidth="1.2">
-                          {[0, 1, 2, 3, 4, 5, 6].map((k) => <path key={k} d={`M${k * 52 - 10} 48 L${k * 52 + 16} 22 L${k * 52 + 42} 48 L${k * 52 + 16} 74 Z`} strokeOpacity={k % 2 ? 0.35 : 0.7} className="origin-center transition-transform duration-700 group-hover:translate-x-3" />)}
-                        </g>
-                        <circle cx="280" cy="20" r="34" fill={theme.stroke} fillOpacity="0.12" />
-                      </svg>
+                      <OrnamentBand id={`band-${a.id}`} stroke={theme.stroke} className="absolute inset-0" />
                       <div className="absolute inset-x-4 bottom-3 flex items-end justify-between">
                         <span className={cn("rounded-full px-2.5 py-1 text-[11.5px] font-bold backdrop-blur", theme.chip)}>{game ?? ACTIVITY_LABELS[a.activity_type as ActivityType]}</span>
                         {passed.has(a.id) ? <span className="flex h-8 w-8 items-center justify-center rounded-full bg-card text-brand shadow" aria-label="Орындалды"><CheckCircle2 className="h-5 w-5" /></span> : <span className="num inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11.5px] font-bold text-gold-700 shadow-sm"><Sparkles className="h-3 w-3" /> {a.xp_reward} XP</span>}

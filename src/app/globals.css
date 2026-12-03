@@ -178,6 +178,13 @@
   @keyframes orn-drift-a { from { transform: translate3d(0,0,0); } to { transform: translate3d(120px,120px,0); } }
   @keyframes orn-drift-b { from { transform: translate3d(0,0,0); } to { transform: translate3d(-260px,0,0); } }
 
+  /* Card-header ethno band (OrnamentBand) */
+  .band-drift-a { animation: band-a 26s linear infinite; will-change: transform; }
+  .band-drift-b { animation: band-b 40s linear infinite; will-change: transform; }
+  .group:hover .band-drift-a { animation-duration: 12s; }
+  @keyframes band-a { from { transform: translate3d(0,0,0); } to { transform: translate3d(-96px,0,0); } }
+  @keyframes band-b { from { transform: translate3d(-48px,0,0); } to { transform: translate3d(0,0,0); } }
+
   /* ── Ornament backgrounds (used sparingly) ──────────────── */
   .ornament-bg {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23C9AE74' stroke-width='1' stroke-opacity='0.28' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 34 L86 60 L60 86 L34 60 Z'/%3E%3Cpath d='M60 50 L70 60 L60 70 L50 60 Z'/%3E%3Cg transform='rotate%280 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%2890 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%28180 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%28270 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cpath d='M0 8 L8 0 M112 0 L120 8 M120 112 L112 120 M8 120 L0 112'/%3E%3Cpath d='M0 0 m-4 0 l4 -4 l4 4 l-4 4 Z M120 0 m-4 0 l4 -4 l4 4 l-4 4 Z M0 120 m-4 0 l4 -4 l4 4 l-4 4 Z M120 120 m-4 0 l4 -4 l4 4 l-4 4 Z'/%3E%3C/g%3E%3C/svg%3E");
@@ -242,7 +249,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ornament-layer > i { animation: none !important; }
+  .ornament-layer > i, .band-drift-a, .band-drift-b { animation: none !important; }
   /* iteration-count 1: an infinite loop shortened to 0.01ms would otherwise flicker/spin wildly */
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   html { scroll-behavior: auto; }
