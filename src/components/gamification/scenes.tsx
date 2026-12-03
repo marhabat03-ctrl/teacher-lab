@@ -111,7 +111,7 @@ export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: Step
             <SteppeDay />
             {/* the «кон» line */}
             <div className="absolute inset-x-[6%] h-[3px] rounded-full bg-onpri/90 shadow-[0_1px_0_rgba(0,0,0,0.08)]" style={{ top: `${lineY}%` }} aria-hidden>
-              <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_10px,rgba(182,154,99,0.55)_10px_14px)]" />
+              <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_10px,rgba(182,151,91,0.55)_10px_14px)]" />
             </div>
 
             {/* asyqs on the line */}
@@ -216,7 +216,7 @@ function SteppeDay() {
       <defs>
         <linearGradient id="sd-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#CFE0D6" />
-          <stop offset="100%" stopColor="#F4F0E7" />
+          <stop offset="100%" stopColor="#F2EDE2" />
         </linearGradient>
         <linearGradient id="sd-ground" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#C9B58A" />
@@ -240,8 +240,8 @@ function SteppeDay() {
       {/* yurt */}
       <g transform="translate(610 120)">
         <path d="M0 34 Q30 0 60 34 Z" fill="#F7F1E4" /><rect x="0" y="34" width="60" height="22" fill="#FBF7EE" />
-        <path d="M0 40 H60" stroke="#B69A63" strokeWidth="3" /><path d="M24 56 V44 Q30 40 36 44 V56 Z" fill="#203D32" />
-        <path d="M22 8 Q30 2 38 8" stroke="#B69A63" strokeWidth="2" fill="none" />
+        <path d="M0 40 H60" stroke="#B6975B" strokeWidth="3" /><path d="M24 56 V44 Q30 40 36 44 V56 Z" fill="#183B31" />
+        <path d="M22 8 Q30 2 38 8" stroke="#B6975B" strokeWidth="2" fill="none" />
       </g>
       <path d="M0 190 Q400 172 800 190 V400 H0 Z" fill="url(#sd-ground)" />
       <ellipse cx="400" cy="230" rx="360" ry="70" fill="url(#sd-kon)" />
@@ -349,7 +349,7 @@ export function AltybakanGame({ attemptId, questions, progress = {}, onFinish }:
               <path d="M132 62 H368" stroke="#8B6340" strokeWidth="8" strokeLinecap="round" />
               <path d="M136 60 H364" stroke="#B88E5E" strokeWidth="2" strokeLinecap="round" />
               {/* ribbons */}
-              {[[170, "#B69A63"], [205, "#C25B44"], [295, "#DCE5DC"], [330, "#B69A63"]].map(([x, c], i) => (
+              {[[170, "#B6975B"], [205, "#C25B44"], [295, "#DCE5DC"], [330, "#B6975B"]].map(([x, c], i) => (
                 <motion.path key={i} d={`M${x} 64 q4 12 -2 22 q8 -6 10 -18 Z`} fill={c as string} style={{ originX: `${x}px`, originY: "64px" }} animate={{ rotate: [-12, 12, -12] }} transition={{ duration: 1.6 + i * 0.3, repeat: Infinity, ease: "easeInOut" }} />
               ))}
             </svg>

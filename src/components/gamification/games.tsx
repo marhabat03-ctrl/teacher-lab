@@ -178,7 +178,7 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
   return (
     <div className="space-y-5">
       <div className="overflow-hidden rounded-3xl border border-line bg-card p-1.5 shadow-lift">
-        <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-b from-[#C9DBD3] via-[#E1EAE3] to-[#F4F0E7] px-3 pt-3">
+        <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-b from-[#C9DBD3] via-[#E1EAE3] to-[#F2EDE2] px-3 pt-3">
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="rounded-full bg-forest px-3 py-1 text-[12.5px] font-extrabold text-onpri shadow">🔵 Сіздің команда</span>
             <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
@@ -197,19 +197,19 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
             <path d="M0 140 Q140 124 280 142 T520 138 V190 H0 Z" fill="#86A08D" />
             <g transform="translate(380 74) scale(0.7)">
               <path d="M8 36 Q32 6 56 36 Z" fill="#FFF7E6" stroke="#8A5A3B" strokeWidth="2.5" /><rect x="8" y="36" width="48" height="20" fill="#fff" stroke="#8A5A3B" strokeWidth="2.5" />
-              <path d="M8 42 H56" stroke="#B69A63" strokeWidth="4" /><path d="M26 56 V46 Q32 42 38 46 V56 Z" fill="#203D32" />
+              <path d="M8 42 H56" stroke="#B6975B" strokeWidth="4" /><path d="M26 56 V46 Q32 42 38 46 V56 Z" fill="#183B31" />
             </g>
             <path d="M260 120 V170" stroke="#fff" strokeWidth="4" strokeDasharray="8 6" />
             <g style={{ transform: `translateX(${shift}px)`, transition: "transform .8s cubic-bezier(.3,1.6,.5,1)" }}>
               <path d="M40 96 Q260 104 480 96" stroke="#A0522D" strokeWidth="7" fill="none" strokeLinecap="round" />
               <path d="M40 96 Q260 104 480 96" stroke="#D99058" strokeWidth="3" fill="none" strokeDasharray="6 6" />
-              <g transform="translate(260 100)"><path d="M0 0 V-34" stroke="#5B3A29" strokeWidth="3" /><path d="M0 -34 L26 -26 L0 -18 Z" fill="#B69A63" stroke="#5B3A29" strokeWidth="2" /></g>
-              <Kid x={70} shirt="#203D32" hat="#B69A63" dir={1} cheer={cheerA} />
+              <g transform="translate(260 100)"><path d="M0 0 V-34" stroke="#5B3A29" strokeWidth="3" /><path d="M0 -34 L26 -26 L0 -18 Z" fill="#B6975B" stroke="#5B3A29" strokeWidth="2" /></g>
+              <Kid x={70} shirt="#183B31" hat="#B6975B" dir={1} cheer={cheerA} />
               <Kid x={120} shirt="#2A4C3F" hat="#977D4C" dir={1} cheer={cheerA} />
-              <Kid x={170} shirt="#4C6655" hat="#B69A63" dir={1} cheer={cheerA} />
-              <Kid x={350} shirt="#A65F45" hat="#203D32" dir={-1} cheer={cheerB} />
+              <Kid x={170} shirt="#4C6655" hat="#B6975B" dir={1} cheer={cheerA} />
+              <Kid x={350} shirt="#A65F45" hat="#183B31" dir={-1} cheer={cheerB} />
               <Kid x={400} shirt="#C98B6B" hat="#2A4C3F" dir={-1} cheer={cheerB} />
-              <Kid x={450} shirt="#8E5A44" hat="#B69A63" dir={-1} cheer={cheerB} />
+              <Kid x={450} shirt="#8E5A44" hat="#B6975B" dir={-1} cheer={cheerB} />
             </g>
           </svg>
         </div>
@@ -320,7 +320,7 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {cards.map((c) => {
           const visible = open.includes(c.key) || done.has(c.key);
-          const backs = ["#203D32", "#2A4C3F", "#4C6655", "#977D4C", "#18302A", "#76613A"];
+          const backs = ["#183B31", "#2A4C3F", "#4C6655", "#977D4C", "#18302A", "#76613A"];
           const back = backs[cards.indexOf(c) % backs.length];
           return (
             <button
@@ -461,7 +461,7 @@ export function StarRating({ score, passed }: { score: number; passed: boolean }
     <div className="flex items-center gap-1" aria-label={`${stars} жұлдыз`}>
       {[0, 1, 2].map((i) => (
         <svg key={i} viewBox="0 0 24 24" className={cn("h-8 w-8", i < stars && "animate-pop")} style={{ animationDelay: `${i * 0.15}s` }} aria-hidden>
-          <path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill={i < stars ? "#B69A63" : "#ECE7DB"} stroke="#203D32" strokeWidth="1" />
+          <path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill={i < stars ? "#B6975B" : "#ECE7DB"} stroke="#183B31" strokeWidth="1" />
         </svg>
       ))}
     </div>

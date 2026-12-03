@@ -3,10 +3,10 @@ import { SectionEmblem, type EmblemKey } from "./ornament";
 
 /*
  * Original education-themed illustrations (inline SVG, brand palette).
- * Forest #203D32 · Sage #5E7B68 · Gold #B69A63 · Cream #F4F0E7 · Sand #ECE7DB
+ * Forest #183B31 · Sage #5E7B68 · Gold #B6975B · Cream #F2EDE2 · Sand #ECE7DB
  */
 
-const C = { forest: "#203D32", sage: "#5E7B68", gold: "#B69A63", cream: "#F4F0E7", sand: "#ECE7DB", mint: "#DCE5DC", wheat: "#F0E6D2", clay: "#C98B6B", white: "#FFFFFF" };
+const C = { forest: "#183B31", sage: "#5E7B68", gold: "#B6975B", cream: "#F2EDE2", sand: "#ECE7DB", mint: "#DCE5DC", wheat: "#F0E6D2", clay: "#C98B6B", white: "#FFFFFF" };
 
 /* ── Small reusable symbols (drawn in a 64×64 box) ───────────────── */
 

@@ -11,7 +11,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         <Shanyrak className="pointer-events-none absolute -bottom-40 -right-40 h-[560px] w-[560px] animate-spin-slow opacity-[0.18]" stroke="rgb(var(--c-onpri))" />
         <Link href="/" className="relative w-fit"><Logo inverted subtitle /></Link>
         <div className="relative max-w-md">
-          <p className="eyebrow text-gold-200 before:bg-gold-200">Бастауыш білім беру педагогикасы</p>
+          <p className="eyebrow text-gold-200 before:bg-gold-200">Білім · Тәжірибе · Кәсіби даму</p>
           <h2 className="mt-5 text-[36px] font-bold leading-[1.12] text-onpri">Болашақ ұстаздың кәсіби шеберлігі осы жерде қалыптасады.</h2>
           <p className="mt-5 text-[15px] leading-relaxed text-onpri/70">Лекциялар, ойын тапсырмалары, AI симуляциялар және виртуалды сынып — бір цифрлық зертханада.</p>
         </div>

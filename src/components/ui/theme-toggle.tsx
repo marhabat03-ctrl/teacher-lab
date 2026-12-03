@@ -13,8 +13,11 @@ export function ThemeToggle({ className }: { className?: string }) {
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0E1613" : "#F4F0E7");
+    const root = document.documentElement;
+    root.classList.add("theme-anim");
+    root.dataset.theme = next;
+    window.setTimeout(() => root.classList.remove("theme-anim"), 320);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#191C1B" : "#F2EDE2");
     try { localStorage.setItem("tl-theme", next); } catch { /* private mode: still switches for this visit */ }
     setTheme(next);
   };

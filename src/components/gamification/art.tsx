@@ -112,7 +112,7 @@ export function Child({ shirt, hat = "taqiya", skin = "#E9B994", className, arm 
       {/* body (шапан-like coat with a gold trim) */}
       <path d="M16 46 Q16 40 22 40 H38 Q44 40 44 46 V82 H16 Z" fill={`url(#s${id})`} />
       <path d="M30 40 V82" stroke={shade(shirt, -0.4)} strokeOpacity="0.4" strokeWidth="1" />
-      <path d="M16 80 H44" stroke="#B69A63" strokeWidth="2.5" />
+      <path d="M16 80 H44" stroke="#B6975B" strokeWidth="2.5" />
       {/* head */}
       <rect x="26" y="33" width="8" height="8" rx="2" fill={shade(skin, -0.12)} />
       <circle cx="30" cy="24" r="12" fill={skin} />
@@ -125,12 +125,12 @@ export function Child({ shirt, hat = "taqiya", skin = "#E9B994", className, arm 
         <>
           <path d="M18 20 Q18 9 30 9 Q42 9 42 20 Q36 16 30 16 Q24 16 18 20 Z" fill="#8E3B2E" />
           <path d="M19 19 Q30 13 41 19" stroke="#D7B06A" strokeWidth="1.6" fill="none" />
-          <path d="M33 10 C36 2 42 -1 44 1 C42 4 38 7 35 11 Z" fill="#F4F0E7" />
-          <path d="M34 10 C37 4 41 1.5 43 1.5" stroke="#B69A63" strokeWidth="0.8" fill="none" />
+          <path d="M33 10 C36 2 42 -1 44 1 C42 4 38 7 35 11 Z" fill="#F2EDE2" />
+          <path d="M34 10 C37 4 41 1.5 43 1.5" stroke="#B6975B" strokeWidth="0.8" fill="none" />
         </>
       ) : (
         <>
-          <path d="M18 21 Q18 10 30 10 Q42 10 42 21 Q36 17 30 17 Q24 17 18 21 Z" fill="#203D32" />
+          <path d="M18 21 Q18 10 30 10 Q42 10 42 21 Q36 17 30 17 Q24 17 18 21 Z" fill="#183B31" />
           <path d="M21 15 L24 12 L27 15 L30 12 L33 15 L36 12 L39 15" stroke="#D7B06A" strokeWidth="1.2" fill="none" strokeLinejoin="round" />
         </>
       )}
@@ -183,8 +183,8 @@ export function Elder({ pose = "search", className }: { pose?: "search" | "joy" 
       )}
       {/* шапан */}
       <path d="M22 54 Q22 46 30 46 H50 Q58 46 58 54 L62 114 H18 Z" fill={`url(#e${id})`} />
-      <path d="M40 48 L37 114 M40 48 L43 114" stroke="#B69A63" strokeWidth="2" />
-      <path d="M19 110 H61" stroke="#B69A63" strokeWidth="3" />
+      <path d="M40 48 L37 114 M40 48 L43 114" stroke="#B6975B" strokeWidth="2" />
+      <path d="M19 110 H61" stroke="#B6975B" strokeWidth="3" />
       <path d="M24 78 H56" stroke="#7A5638" strokeWidth="4" />
       {pose === "search" && (
         <>
@@ -223,7 +223,7 @@ export function Elder({ pose = "search", className }: { pose?: "search" | "joy" 
       {/* тымақ */}
       <path d="M25 30 Q24 13 40 12 Q56 13 55 30 Q48 24 40 24 Q32 24 25 30 Z" fill="#6B4A2F" />
       <path d="M24 30 Q22 40 26 44 L29 31 Z M56 30 Q58 40 54 44 L51 31 Z" fill="#8C6A48" />
-      <path d="M27 24 Q40 18 53 24" stroke="#B69A63" strokeWidth="1.6" fill="none" />
+      <path d="M27 24 Q40 18 53 24" stroke="#B6975B" strokeWidth="1.6" fill="none" />
       {/* hands over the hat when sad */}
       {pose === "sad" && <><circle cx="24" cy="23" r="4.5" fill={skin} /><circle cx="56" cy="23" r="4.5" fill={skin} /></>}
     </svg>

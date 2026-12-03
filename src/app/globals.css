@@ -11,24 +11,24 @@
 @layer base {
   :root {
     color-scheme: light;
-    --c-canvas: 244 240 231;
-    --c-card: 255 255 255;
-    --c-surface: 236 231 219;
-    --c-onpri: 244 240 231;
-    --c-brand: 32 61 50;
-    --c-shadow: 32 61 50;
-    --c-ivory: 244 240 231;
-    --c-ivory-50: 250 248 243;
-    --c-ivory-100: 244 240 231;
-    --c-ivory-200: 234 228 214;
-    --c-forest: 32 61 50;
-    --c-forest-50: 237 242 238;
-    --c-forest-100: 220 229 220;
-    --c-forest-200: 185 203 190;
-    --c-forest-600: 42 76 63;
-    --c-forest-700: 32 61 50;
-    --c-forest-800: 24 48 42;
-    --c-forest-900: 16 33 26;
+    --c-canvas: 242 237 226;
+    --c-card: 251 249 244;
+    --c-surface: 234 228 214;
+    --c-onpri: 242 237 226;
+    --c-brand: 24 59 49;
+    --c-shadow: 24 59 49;
+    --c-ivory: 242 237 226;
+    --c-ivory-50: 248 245 238;
+    --c-ivory-100: 242 237 226;
+    --c-ivory-200: 232 225 210;
+    --c-forest: 24 59 49;
+    --c-forest-50: 234 241 236;
+    --c-forest-100: 216 228 220;
+    --c-forest-200: 180 202 189;
+    --c-forest-600: 33 77 64;
+    --c-forest-700: 24 59 49;
+    --c-forest-800: 18 46 38;
+    --c-forest-900: 13 32 27;
     --c-sage: 94 123 104;
     --c-sage-50: 238 243 238;
     --c-sage-100: 220 229 220;
@@ -36,20 +36,22 @@
     --c-sage-300: 166 188 170;
     --c-sage-500: 94 123 104;
     --c-sage-600: 76 102 85;
-    --c-gold: 182 154 99;
-    --c-gold-50: 248 244 234;
-    --c-gold-100: 240 231 211;
-    --c-gold-200: 226 208 169;
-    --c-gold-300: 205 179 126;
-    --c-gold-500: 182 154 99;
-    --c-gold-600: 151 125 76;
-    --c-gold-700: 118 97 58;
-    --c-line: 228 222 208;
-    --c-line-soft: 238 233 222;
-    --c-line-strong: 213 205 186;
-    --c-ink: 48 58 52;
-    --c-ink-muted: 93 104 98;
-    --c-ink-soft: 124 133 127;
+    --c-gold: 182 151 91;
+    --c-gold-50: 248 243 232;
+    --c-gold-100: 240 230 208;
+    --c-gold-200: 225 206 164;
+    --c-gold-300: 204 177 124;
+    --c-gold-500: 182 151 91;
+    --c-gold-600: 150 122 69;
+    --c-gold-700: 112 90 50;
+    --c-line: 226 219 203;
+    --c-line-soft: 236 231 219;
+    --c-line-strong: 210 201 181;
+    --c-ink: 41 43 41;
+    --c-ink-muted: 86 92 88;
+    --c-ink-soft: 118 124 120;
+    --c-wine: 84 44 54;
+    --c-wine-50: 246 237 239;
     --c-danger: 155 59 47;
     --c-danger-50: 251 240 238;
     --c-danger-100: 246 220 213;
@@ -57,51 +59,53 @@
     --c-danger-400: 201 134 123;
     --c-danger-700: 127 48 38;
     --tl-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --orn-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23B69A63' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 34 L86 60 L60 86 L34 60 Z'/%3E%3Cpath d='M60 50 L70 60 L60 70 L50 60 Z'/%3E%3Cg transform='rotate%280 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%2890 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%28180 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%28270 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cpath d='M0 8 L8 0 M112 0 L120 8 M120 112 L112 120 M8 120 L0 112'/%3E%3Cpath d='M0 0 m-4 0 l4 -4 l4 4 l-4 4 Z M120 0 m-4 0 l4 -4 l4 4 l-4 4 Z M0 120 m-4 0 l4 -4 l4 4 l-4 4 Z M120 120 m-4 0 l4 -4 l4 4 l-4 4 Z'/%3E%3C/g%3E%3C/svg%3E");
-    --orn-lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23B69A63' stroke-width='0.8'%3E%3Cpath d='M0 130 L130 0 L260 130 L130 260 Z'/%3E%3Cpath d='M130 104 C116 104 110 118 120 124 C127 128 130 121 130 116 M130 104 C144 104 150 118 140 124 C133 128 130 121 130 116'/%3E%3Cpath d='M130 156 C116 156 110 142 120 136 C127 132 130 139 130 144 M130 156 C144 156 150 142 140 136 C133 132 130 139 130 144'/%3E%3C/g%3E%3C/svg%3E");
+    --orn-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23B6975B' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 34 L86 60 L60 86 L34 60 Z'/%3E%3Cpath d='M60 50 L70 60 L60 70 L50 60 Z'/%3E%3Cg transform='rotate%280 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%2890 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%28180 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cg transform='rotate%28270 60 60%29'%3E%3Cpath d='M60 30 C60 19 49 14 44 20 C40 25 46 30 50 26 M60 30 C60 19 71 14 76 20 C80 25 74 30 70 26'/%3E%3C/g%3E%3Cpath d='M0 8 L8 0 M112 0 L120 8 M120 112 L112 120 M8 120 L0 112'/%3E%3Cpath d='M0 0 m-4 0 l4 -4 l4 4 l-4 4 Z M120 0 m-4 0 l4 -4 l4 4 l-4 4 Z M0 120 m-4 0 l4 -4 l4 4 l-4 4 Z M120 120 m-4 0 l4 -4 l4 4 l-4 4 Z'/%3E%3C/g%3E%3C/svg%3E");
+    --orn-lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23B6975B' stroke-width='0.8'%3E%3Cpath d='M0 130 L130 0 L260 130 L130 260 Z'/%3E%3Cpath d='M130 104 C116 104 110 118 120 124 C127 128 130 121 130 116 M130 104 C144 104 150 118 140 124 C133 128 130 121 130 116'/%3E%3Cpath d='M130 156 C116 156 110 142 120 136 C127 132 130 139 130 144 M130 156 C144 156 150 142 140 136 C133 132 130 139 130 144'/%3E%3C/g%3E%3C/svg%3E");
     --orn-opacity: 0.16;
   }
   [data-theme="dark"] {
     color-scheme: dark;
-    --c-canvas: 14 22 19;
-    --c-card: 22 33 28;
-    --c-surface: 29 42 36;
-    --c-onpri: 244 240 231;
-    --c-brand: 169 205 183;
+    --c-canvas: 25 28 27;
+    --c-card: 33 38 36;
+    --c-surface: 41 47 44;
+    --c-onpri: 242 237 226;
+    --c-brand: 167 203 183;
     --c-shadow: 0 0 0;
-    --c-ivory: 27 39 33;
-    --c-ivory-50: 24 35 30;
-    --c-ivory-100: 27 39 33;
-    --c-ivory-200: 38 53 46;
-    --c-forest: 47 98 80;
-    --c-forest-50: 28 43 37;
-    --c-forest-100: 36 55 48;
-    --c-forest-200: 53 80 69;
-    --c-forest-600: 58 115 96;
-    --c-forest-700: 47 98 80;
-    --c-forest-800: 35 75 61;
-    --c-forest-900: 19 38 32;
+    --c-ivory: 38 44 41;
+    --c-ivory-50: 35 40 38;
+    --c-ivory-100: 38 44 41;
+    --c-ivory-200: 49 56 53;
+    --c-forest: 36 87 71;
+    --c-forest-50: 31 45 40;
+    --c-forest-100: 38 56 49;
+    --c-forest-200: 55 82 71;
+    --c-forest-600: 44 102 84;
+    --c-forest-700: 36 87 71;
+    --c-forest-800: 28 68 56;
+    --c-forest-900: 17 37 31;
     --c-sage: 143 166 151;
-    --c-sage-50: 24 35 30;
-    --c-sage-100: 33 48 42;
-    --c-sage-200: 52 72 63;
+    --c-sage-50: 32 38 36;
+    --c-sage-100: 38 47 43;
+    --c-sage-200: 54 68 61;
     --c-sage-300: 78 102 89;
     --c-sage-500: 143 166 151;
     --c-sage-600: 169 189 176;
-    --c-gold: 212 181 119;
+    --c-gold: 205 175 114;
     --c-gold-50: 38 34 23;
     --c-gold-100: 47 41 28;
     --c-gold-200: 226 201 151;
-    --c-gold-300: 212 181 119;
-    --c-gold-500: 212 181 119;
-    --c-gold-600: 217 188 128;
-    --c-gold-700: 230 207 159;
-    --c-line: 42 58 51;
-    --c-line-soft: 33 48 42;
-    --c-line-strong: 58 77 68;
-    --c-ink: 238 242 238;
-    --c-ink-muted: 168 181 173;
-    --c-ink-soft: 127 142 134;
+    --c-gold-300: 205 175 114;
+    --c-gold-500: 205 175 114;
+    --c-gold-600: 212 183 124;
+    --c-gold-700: 228 205 158;
+    --c-line: 49 56 53;
+    --c-line-soft: 40 46 43;
+    --c-line-strong: 64 73 69;
+    --c-ink: 237 238 234;
+    --c-ink-muted: 175 182 177;
+    --c-ink-soft: 134 142 137;
+    --c-wine: 168 98 116;
+    --c-wine-50: 44 31 35;
     --c-danger: 232 144 127;
     --c-danger-50: 53 32 28;
     --c-danger-100: 67 37 32;
@@ -116,10 +120,14 @@
   body {
     @apply bg-canvas text-ink antialiased;
     text-rendering: optimizeLegibility;
-    transition: background-color .35s var(--tl-ease), color .35s var(--tl-ease);
+    font-size: 15px;
+    line-height: 1.6;
+    font-synthesis-weight: none;
+    transition: background-color .25s ease, color .25s ease;
   }
-  h1, h2, h3, h4 { @apply text-ink; letter-spacing: -0.01em; }
-  h1, h2 { @apply font-display; font-weight: 700; letter-spacing: 0; }
+  h1, h2, h3, h4 { @apply text-ink; letter-spacing: -0.005em; }
+  h1, h2, h3 { @apply font-display; font-weight: 600; }
+  h1, h2 { line-height: 1.15; }
   ::selection { background: rgb(var(--c-forest) / 0.22); color: rgb(var(--c-ink)); }
   :focus-visible { outline: 2px solid rgb(var(--c-gold)); outline-offset: 2px; border-radius: 8px; }
   input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
@@ -128,6 +136,10 @@
   }
   /* Small gold badges keep a dark label at night */
   [data-theme="dark"] .bg-gold.text-white { color: rgb(var(--c-forest-900)); }
+  /* Smooth day ⇄ night switch (class is set for ~300ms by ThemeToggle) */
+  .theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after {
+    transition: background-color .25s ease, color .25s ease, border-color .25s ease, fill .25s ease, stroke .25s ease, box-shadow .25s ease !important;
+  }
 }
 
 @layer components {
@@ -135,23 +147,24 @@
   .eyebrow { @apply inline-flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-eyebrow text-gold-600; }
   .eyebrow::before { content: ""; @apply block h-px w-5 bg-gold; }
   .eyebrow-plain { @apply text-[11.5px] font-semibold uppercase tracking-eyebrow text-gold-600; }
-  .h-display { @apply font-display text-[34px] font-bold leading-[1.08] sm:text-[44px]; letter-spacing: -0.005em; }
-  .h-section { @apply text-[18px] font-semibold leading-snug; }
-  .text-quiet { @apply text-[13px] leading-relaxed text-ink-muted; }
+  .h-display { @apply font-display text-[32px] font-semibold leading-[1.12] sm:text-[48px] lg:text-[56px]; letter-spacing: -0.01em; }
+  .h-title { @apply font-display text-[26px] font-semibold leading-[1.18] sm:text-[34px]; }
+  .h-section { @apply font-display text-[18px] font-semibold leading-snug sm:text-[19px]; }
+  .text-quiet { @apply text-[13.5px] leading-relaxed text-ink-muted; }
   .num { font-variant-numeric: tabular-nums; }
 
   /* ── Surfaces ───────────────────────────────────────────── */
   .surface-card { @apply rounded-2xl border border-line bg-card shadow-card; }
-  .surface-interactive { @apply transition duration-300 hover:-translate-y-0.5 hover:border-gold-200 hover:shadow-lift; }
+  .surface-interactive { @apply transition duration-300 hover:-translate-y-0.5 hover:border-gold-200 hover:shadow-lift focus-visible:border-gold-200; }
   .surface-dark { @apply relative overflow-hidden bg-forest text-onpri; }
   [data-theme="dark"] .surface-dark,
   [data-theme="dark"] .hero-night,
   [data-theme="dark"] aside.bg-forest,
-  [data-theme="dark"] section.bg-forest { background-image: linear-gradient(140deg, #1F4536, #0F1F19); }
+  [data-theme="dark"] section.bg-forest { background-image: linear-gradient(140deg, #1E4A3D, #10241E); }
   .row-link { @apply block rounded-xl border border-line-soft bg-card p-3 transition hover:border-gold-200 hover:bg-ivory-50; }
-  .chip { @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold transition; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold transition duration-200 focus-within:ring-2 focus-within:ring-gold/40; }
   .chip-idle { @apply border-line bg-card text-ink-muted hover:border-gold-200 hover:text-ink; }
-  .chip-active { @apply border-forest bg-forest text-white; }
+  .chip-active { @apply border-forest bg-forest text-onpri; }
   .divider-gold { @apply h-px w-full bg-gradient-to-r from-transparent via-gold/50 to-transparent; }
 
   /* ── Moving line ornament behind the whole app ──────────── */
@@ -202,11 +215,11 @@
   }
 
   /* ── Academic prose (lectures, resources, AI answers) ───── */
-  .prose-tl { @apply text-[15.5px] leading-[1.8] text-ink; }
+  .prose-tl { @apply text-[16px] leading-[1.8] text-ink; }
   .prose-tl > :first-child { @apply mt-0; }
-  .prose-tl h2 { @apply mb-3 mt-10 flex items-center gap-3 text-[25px] font-bold leading-snug text-brand; }
+  .prose-tl h2 { @apply mb-3 mt-10 flex items-center gap-3 text-[24px] font-semibold leading-snug text-brand sm:text-[27px]; }
   .prose-tl h2::before { content: ""; @apply block h-[7px] w-[7px] shrink-0 rotate-45 bg-gold; }
-  .prose-tl h3 { @apply mb-2 mt-7 text-[17px] font-semibold text-ink; }
+  .prose-tl h3 { @apply mb-2 mt-7 text-[18px] font-semibold text-ink; }
   .prose-tl p { @apply my-3.5; }
   .prose-tl ul { @apply my-4 list-none space-y-2 pl-0; }
   .prose-tl ul > li { @apply relative pl-6; }

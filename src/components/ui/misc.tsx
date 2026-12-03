@@ -86,8 +86,8 @@ export function PageHeader({ title, description, eyebrow, actions, art, variant 
                   ? <p className="mb-3 inline-flex items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.2em] text-onpri/60"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold" />{eyebrow}</p>
                   : <p className="eyebrow mb-3 text-gold-200 before:bg-gold-200">{eyebrow}</p>
               )}
-              <h1 className="text-[28px] font-bold leading-[1.12] text-onpri sm:text-[36px]">{title}</h1>
-              {description && <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-onpri/75">{description}</p>}
+              <h1 className="text-[26px] font-semibold leading-[1.15] text-onpri sm:text-[34px]">{title}</h1>
+              {description && <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-onpri/80">{description}</p>}
             </div>
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2 [&_a]:shadow-none">{actions}</div>}
@@ -104,8 +104,8 @@ export function PageHeader({ title, description, eyebrow, actions, art, variant 
           {art && variant !== "heritage" && <ModuleArt art={art} className="hidden h-[88px] w-[88px] sm:block" />}
           <div className="min-w-0">
             {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-            <h1 className={cn("font-bold leading-[1.12] text-ink", variant === "academic" ? "text-[30px] sm:text-[38px]" : "text-[27px] sm:text-[33px]")}>{title}</h1>
-            {description && <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-ink-muted">{description}</p>}
+            <h1 className={cn("font-semibold leading-[1.15] text-ink", variant === "academic" ? "text-[27px] sm:text-[36px]" : "text-[26px] sm:text-[34px]")}>{title}</h1>
+            {description && <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-muted">{description}</p>}
           </div>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
