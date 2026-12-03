@@ -560,3 +560,8 @@ create policy settings_admin on public.app_settings for all using (public.is_adm
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('teacher-lab-files', 'teacher-lab-files', false, 15728640)
 on conflict (id) do nothing;
+
+-- Make the new tables visible to the Supabase API immediately
+notify pgrst, 'reload schema';
+
+select 'TEACHER LAB: кестелер сәтті құрылды' as result;
