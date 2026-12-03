@@ -23,11 +23,11 @@ export function lastBootstrapError(): string | null {
 
 async function run() {
   const supabase = getServiceClient();
-  const { count, error } = await supabase.from("courses").select("*", { count: "exact", head: true });
+  const { count, error } = await supabase.from("courses").select("id", { count: "exact" }).limit(1);
   if (error) {
-    g.__tlBootstrapError = `courses: ${error.message}`;
+    g.__tlBootstrapError = `courses: ${error.message || error.code || "белгісіз қате"}`;
     console.error("[bootstrap] Supabase is not ready (was the migration applied?):", error.message);
-    return;
+    throw new Error(g.__tlBootstrapError);
   }
   if ((count ?? 0) > 0) return;
 

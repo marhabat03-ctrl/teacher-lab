@@ -31,13 +31,13 @@ export async function GET() {
   if (isSupabaseConfigured()) {
     try {
       const sb = getServiceClient();
-      const { count, error } = await sb.from("courses").select("*", { count: "exact", head: true });
-      checks.database = error ? `ҚАТЕ: ${error.message}` : `қосылды, courses: ${count ?? 0}`;
+      const { count, error } = await sb.from("courses").select("id", { count: "exact" }).limit(1);
+      checks.database = error ? `ҚАТЕ: ${[error.code, error.message, error.hint].filter(Boolean).join(" | ") || "белгісіз"}` : `қосылды, courses: ${count ?? 0}`;
       const users = await sb.auth.admin.listUsers({ page: 1, perPage: 1 });
       checks.auth_admin = users.error ? `ҚАТЕ: ${users.error.message}` : "жұмыс істейді";
       // Run (or wait for) the first-launch demo data load and report its outcome.
       await ensureSeeded();
-      const after = await sb.from("courses").select("*", { count: "exact", head: true });
+      const after = await sb.from("courses").select("id", { count: "exact" }).limit(1);
       checks.demo_data = lastBootstrapError() ? `ҚАТЕ: ${lastBootstrapError()}` : `courses: ${after.count ?? 0}`;
       try {
         await getCurrentUser();
