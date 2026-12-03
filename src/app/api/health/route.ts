@@ -62,7 +62,11 @@ export async function GET() {
       checks.database = `ҚАТЕ: ${err instanceof Error ? err.message : String(err)}`;
     }
   }
-  return new NextResponse(JSON.stringify(checks, null, 2), {
+  // Details are visible to administrators only; everyone else gets a simple status.
+  const viewer = await getCurrentUser().catch(() => null);
+  const healthy = !Object.values(checks).some((v) => typeof v === "string" && v.startsWith("ҚАТЕ"));
+  const body = viewer?.role === "admin" ? checks : { status: healthy ? "ok" : "error", details: "Толық ақпаратты тек әкімші көреді." };
+  return new NextResponse(JSON.stringify(body, null, 2), {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
