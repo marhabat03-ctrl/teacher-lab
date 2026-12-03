@@ -145,3 +145,121 @@ export function Child({ shirt, hat = "taqiya", skin = "#E9B994", className, arm 
     </svg>
   );
 }
+
+/**
+ * Ата (an elder) for «Ақсүйек»: тымақ fur hat, white beard, шапан with a gold trim.
+ * pose: "search" — walks with a lantern; "joy" — lifts both arms; "sad" — holds his head.
+ */
+export function Elder({ pose = "search", className }: { pose?: "search" | "joy" | "sad"; className?: string }) {
+  const id = useId().replace(/:/g, "");
+  const coat = "#2A4C3F";
+  const coatDark = shade(coat, -0.3);
+  const skin = "#D9A47E";
+  return (
+    <svg viewBox="0 0 80 130" className={className} aria-hidden>
+      <defs>
+        <linearGradient id={`e${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={shade(coat, 0.2)} />
+          <stop offset="100%" stopColor={coatDark} />
+        </linearGradient>
+      </defs>
+      <ellipse cx="40" cy="126" rx="20" ry="3.5" fill="#000" opacity="0.25" />
+      {/* boots */}
+      <path d="M27 112 h9 v10 h-12 q0 -5 3 -6z" fill="#3B2A1E" />
+      <path d="M44 112 h9 q3 1 3 6 v4 h-12z" fill="#33251A" />
+      {/* arms behind the coat (sad: both hands on the head) */}
+      {pose === "sad" && (
+        <>
+          <path d="M22 56 Q10 40 22 24" stroke={coatDark} strokeWidth="8" strokeLinecap="round" fill="none" />
+          <path d="M58 56 Q70 40 58 24" stroke={coatDark} strokeWidth="8" strokeLinecap="round" fill="none" />
+        </>
+      )}
+      {pose === "joy" && (
+        <>
+          <path d="M22 56 Q12 40 10 22" stroke={coatDark} strokeWidth="8" strokeLinecap="round" fill="none" />
+          <path d="M58 56 Q68 40 70 22" stroke={coatDark} strokeWidth="8" strokeLinecap="round" fill="none" />
+          <circle cx="10" cy="20" r="4.5" fill={skin} /><circle cx="70" cy="20" r="4.5" fill={skin} />
+        </>
+      )}
+      {/* шапан */}
+      <path d="M22 54 Q22 46 30 46 H50 Q58 46 58 54 L62 114 H18 Z" fill={`url(#e${id})`} />
+      <path d="M40 48 L37 114 M40 48 L43 114" stroke="#B69A63" strokeWidth="2" />
+      <path d="M19 110 H61" stroke="#B69A63" strokeWidth="3" />
+      <path d="M24 78 H56" stroke="#7A5638" strokeWidth="4" />
+      {pose === "search" && (
+        <>
+          {/* stick in the left hand, lantern held out in the right */}
+          <path d="M14 62 L8 122" stroke="#7A5638" strokeWidth="3" strokeLinecap="round" />
+          <path d="M23 56 Q16 62 14 70" stroke={coatDark} strokeWidth="8" strokeLinecap="round" fill="none" />
+          <circle cx="14" cy="70" r="4" fill={skin} />
+          <path d="M57 56 Q66 60 70 52" stroke={coatDark} strokeWidth="8" strokeLinecap="round" fill="none" />
+          <circle cx="70" cy="51" r="4" fill={skin} />
+          <g transform="translate(66 52)">
+            <circle cx="4" cy="16" r="15" fill="#FFE8A8" opacity="0.35" />
+            <path d="M4 0 V5" stroke="#3B3127" strokeWidth="1.4" />
+            <rect x="-2" y="5" width="12" height="17" rx="3" fill="#F6D27A" stroke="#7A5A2E" strokeWidth="1.2" />
+            <rect x="1" y="8.5" width="6" height="10" rx="1.5" fill="#FFF3C9" />
+          </g>
+        </>
+      )}
+      {/* head */}
+      <circle cx="40" cy="32" r="13" fill={skin} />
+      {pose === "sad" ? (
+        <>
+          <path d="M33 31 q2.5 -2 5 0 M42 31 q2.5 -2 5 0" stroke="#2E2A26" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+          <path d="M32 26 l6 2 M48 26 l-6 2" stroke="#EDEDED" strokeWidth="2" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="35.5" cy="31" r="1.6" fill="#2E2A26" />
+          <circle cx="44.5" cy="31" r="1.6" fill="#2E2A26" />
+          <path d="M32 27 h6 M42 27 h6" stroke="#EDEDED" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+      {/* white beard and moustache */}
+      <path d="M28 36 Q30 52 40 56 Q50 52 52 36 Q46 42 40 42 Q34 42 28 36 Z" fill="#F2F0EA" />
+      {pose === "joy" ? <path d="M35 40 Q40 45 45 40" stroke="#8A4E3A" strokeWidth="1.6" fill="#7A3B2E" /> : <path d="M35 42 Q40 39 45 42" stroke="#8A4E3A" strokeWidth="1.6" fill="none" strokeLinecap="round" />}
+      <path d="M33 38 Q40 35 47 38" stroke="#E3E0D8" strokeWidth="3" fill="none" strokeLinecap="round" />
+      {/* тымақ */}
+      <path d="M25 30 Q24 13 40 12 Q56 13 55 30 Q48 24 40 24 Q32 24 25 30 Z" fill="#6B4A2F" />
+      <path d="M24 30 Q22 40 26 44 L29 31 Z M56 30 Q58 40 54 44 L51 31 Z" fill="#8C6A48" />
+      <path d="M27 24 Q40 18 53 24" stroke="#B69A63" strokeWidth="1.6" fill="none" />
+      {/* hands over the hat when sad */}
+      {pose === "sad" && <><circle cx="24" cy="23" r="4.5" fill={skin} /><circle cx="56" cy="23" r="4.5" fill={skin} /></>}
+    </svg>
+  );
+}
+
+/** Things the elder finds instead of the bone after a wrong answer. */
+export function WrongFind({ kind, className }: { kind: number; className?: string }) {
+  const k = kind % 3;
+  return (
+    <svg viewBox="0 0 120 60" className={className} aria-hidden>
+      <ellipse cx="60" cy="54" rx="44" ry="4" fill="#000" opacity="0.25" />
+      {k === 0 && (
+        // a stone
+        <>
+          <path d="M22 50 Q14 34 34 22 Q56 10 82 18 Q104 26 98 44 Q94 54 60 54 Q30 54 22 50 Z" fill="#7D817A" />
+          <path d="M36 26 Q54 18 76 22" stroke="#A3A7A0" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <path d="M60 36 l8 6 M44 40 l5 -4" stroke="#5D6862" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+      {k === 1 && (
+        // an old boot
+        <>
+          <path d="M40 6 H62 V36 Q86 36 98 44 Q104 52 96 54 H34 Q30 54 32 44 Z" fill="#6B4A2F" />
+          <path d="M40 6 H62 V12 H40 Z" fill="#4E3522" />
+          <path d="M34 50 H98" stroke="#3B2A1E" strokeWidth="4" />
+          <path d="M50 20 l4 4 M46 28 l6 2" stroke="#4E3522" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+      {k === 2 && (
+        // a dry twig
+        <>
+          <path d="M12 46 L108 22" stroke="#8C6A48" strokeWidth="7" strokeLinecap="round" />
+          <path d="M50 37 L44 18 M74 31 L84 12 M34 41 L22 30" stroke="#8C6A48" strokeWidth="4" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+}

@@ -20,6 +20,9 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
     assignment.lecture_id ? db.findOne("lectures", { id: assignment.lecture_id }) : null,
   ]);
 
+  // National games (Арқан тартыс, Асық ату, ...) are tagged on their questions.
+  const firstQuestion = (await db.select("assignment_questions", { where: { assignment_id: id }, order: { column: "position" }, limit: 1 }))[0];
+
   return (
     <div>
       <Link href="/gamification" className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-white/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-forest"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> Ойын тапсырмалары</Link>
@@ -40,7 +43,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
           {questionCount === 0 ? (
             <Card><CardBody>Бұл тапсырмада сұрақтар әлі жоқ.</CardBody></Card>
           ) : (
-            <AssignmentPlayer info={{ id, title: assignment.title, instructions: assignment.instructions, timeLimit: assignment.time_limit_seconds, xp: assignment.xp_reward, passThreshold: assignment.pass_threshold, questionCount }} />
+            <AssignmentPlayer info={{ id, title: assignment.title, instructions: assignment.instructions, timeLimit: assignment.time_limit_seconds, xp: assignment.xp_reward, passThreshold: assignment.pass_threshold, questionCount, game: firstQuestion?.payload.game ? String(firstQuestion.payload.game) : null }} />
           )}
         </div>
         <aside>

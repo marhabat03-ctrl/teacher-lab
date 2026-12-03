@@ -15,7 +15,7 @@ const QUESTION_SECONDS = 25;
 
 /* ════════════ Shared: one-question-at-a-time engine with instant server check ════════════ */
 
-export function useStepGame(attemptId: string, questions: ClientQuestion[], progress: StepProgress, onFinish: () => void) {
+export function useStepGame(attemptId: string, questions: ClientQuestion[], progress: StepProgress, onFinish: () => void, paused = false) {
   // Resume a reloaded attempt: answers already locked on the server are replayed, play continues at the first open question.
   const resumeAt = (() => { const i = questions.findIndex((x) => !(x.id in progress)); return i === -1 ? questions.length : i; })();
   const [index, setIndex] = useState(Math.min(resumeAt, Math.max(0, questions.length - 1)));
@@ -56,7 +56,8 @@ export function useStepGame(attemptId: string, questions: ClientQuestion[], prog
   }
 
   useEffect(() => {
-    if (verdict || busy || error || resumeAt >= questions.length) return;
+    // paused: a setup screen (e.g. choosing pair mode) is open, the clock waits.
+    if (paused || verdict || busy || error || resumeAt >= questions.length) return;
     if (left <= 0) {
       answer(-1);
       return;
@@ -65,7 +66,7 @@ export function useStepGame(attemptId: string, questions: ClientQuestion[], prog
     const t = setTimeout(() => setLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [left, verdict, busy, error]);
+  }, [left, verdict, busy, error, paused]);
 
   function next() {
     if (index + 1 >= questions.length) return onFinish();

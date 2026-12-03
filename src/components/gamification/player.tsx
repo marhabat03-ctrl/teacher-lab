@@ -16,8 +16,9 @@ import { playSound } from "@/lib/sound";
 import { Confetti } from "@/components/brand/edu-art";
 import { CornerOrnament } from "@/components/brand/ornament";
 import { cn } from "@/lib/utils";
+import { nationalGame } from "@/lib/national-games";
 
-interface Info { id: string; title: string; instructions: string; timeLimit: number | null; xp: number; passThreshold: number; questionCount: number }
+interface Info { id: string; title: string; instructions: string; timeLimit: number | null; xp: number; passThreshold: number; questionCount: number; game?: string | null }
 
 function initialResponses(qs: ClientQuestion[]): Record<string, unknown> {
   const r: Record<string, unknown> = {};
@@ -87,6 +88,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
       <Card className="relative overflow-hidden">
         <CornerOrnament className="pointer-events-none absolute right-3 top-3 h-14 w-14 rotate-90 opacity-60" />
         <CardBody className="p-7 sm:p-8">
+          {nationalGame(info.game) && <NationalGameNote kind={info.game!} />}
           <h2 className="eyebrow">Нұсқаулық</h2>
           <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">{info.instructions}</p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -195,6 +197,19 @@ export function AssignmentPlayer({ info }: { info: Info }) {
         <Button size="lg" onClick={submit} disabled={pending || answered === 0}>{pending && <Loader2 className="h-4 w-4 animate-spin" />} Тексеру</Button>
         {answered < questions.length && <span className="text-[13px] text-ink-muted">Барлық сұраққа жауап бермесеңіз де жіберуге болады.</span>}
       </div>
+    </div>
+  );
+}
+
+function NationalGameNote({ kind }: { kind: string }) {
+  const g = nationalGame(kind)!;
+  return (
+    <div className="mb-6 rounded-2xl border border-gold-200 bg-gold-50/60 p-5">
+      <p className="eyebrow text-gold-700">Қазақтың ұлттық ойыны</p>
+      <h3 className="mt-1 text-[18px] font-bold text-forest">«{g.name}»</h3>
+      <p className="mt-2 text-[14px] leading-relaxed text-ink">{g.about}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-ink-muted"><span className="font-semibold text-ink">Қалай ойналған: </span>{g.howPlayed}</p>
+      <p className="mt-3 rounded-xl bg-white/80 px-3 py-2 text-[13.5px] text-forest"><span className="font-semibold">Бұл ойында: </span>{g.here}</p>
     </div>
   );
 }
