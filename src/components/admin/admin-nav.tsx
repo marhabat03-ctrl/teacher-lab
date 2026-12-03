@@ -23,13 +23,15 @@ export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
     ...(isAdmin ? [{ href: "/admin/users", label: "Пайдаланушылар" }, { href: "/admin/settings", label: "Баптаулар" }] : []),
   ];
   return (
-    <nav aria-label="Оқытушы кабинеті" className="scrollbar-thin -mx-1 mb-7 flex gap-1 overflow-x-auto px-1 pb-1">
+    <nav aria-label="Оқытушы кабинеті" className="no-scrollbar -mx-1 mb-8 overflow-x-auto px-1">
+      <div className="inline-flex min-w-max gap-1 rounded-2xl border border-line bg-white/80 p-1 shadow-sm">
       {items.map((i) => {
         const active = i.exact ? pathname === i.href : pathname.startsWith(i.href);
         return (
-          <Link key={i.href} href={i.href} className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition", active ? "bg-forest text-white" : "border border-[#e6e0d2] bg-white text-ink-muted hover:text-ink")}>{i.label}</Link>
+          <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined} className={cn("shrink-0 rounded-xl px-3.5 py-2 text-[13px] font-semibold transition", active ? "bg-forest text-ivory shadow-sm" : "text-ink-muted hover:bg-ivory hover:text-ink")}>{i.label}</Link>
         );
       })}
+      </div>
     </nav>
   );
 }

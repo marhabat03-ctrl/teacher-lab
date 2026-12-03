@@ -2,44 +2,127 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * TEACHER LAB · Ethno Modern design system
+ * Deep Forest #203D32 · Warm Ivory #F4F0E7 · Muted Gold #B69A63
+ * Sage #DCE5DC · Charcoal #303A34 · White #FFFFFF
+ */
+
 @layer base {
-  :root { color-scheme: light; }
-  html { -webkit-text-size-adjust: 100%; }
+  :root {
+    color-scheme: light;
+    --tl-forest: #203d32;
+    --tl-ivory: #f4f0e7;
+    --tl-gold: #b69a63;
+    --tl-sage: #dce5dc;
+    --tl-ink: #303a34;
+    --tl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
   body {
     @apply bg-canvas text-ink antialiased;
     font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
   }
-  h1, h2, h3, h4 { @apply text-ink tracking-tight; }
-  ::selection { background: #e2cfa8; color: #13261f; }
-  :focus-visible { outline: 2px solid #b99a60; outline-offset: 2px; border-radius: 6px; }
+  h1, h2, h3, h4 { @apply text-ink; letter-spacing: -0.015em; }
+  ::selection { background: #e2d0a9; color: #10211a; }
+  :focus-visible { outline: 2px solid #b69a63; outline-offset: 2px; border-radius: 8px; }
   input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+  @media (prefers-reduced-motion: no-preference) {
+    a, button { transition-timing-function: var(--tl-ease); }
+  }
 }
 
 @layer components {
+  /* ── Typography helpers ─────────────────────────────────── */
+  .eyebrow { @apply inline-flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-eyebrow text-gold-600; }
+  .eyebrow::before { content: ""; @apply block h-px w-5 bg-gold; }
+  .eyebrow-plain { @apply text-[11.5px] font-semibold uppercase tracking-eyebrow text-gold-600; }
+  .h-display { @apply text-[30px] font-bold leading-[1.12] sm:text-[38px]; letter-spacing: -0.025em; }
+  .h-section { @apply text-[18px] font-semibold leading-snug; }
+  .text-quiet { @apply text-[13px] leading-relaxed text-ink-muted; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ── Surfaces ───────────────────────────────────────────── */
+  .surface-card { @apply rounded-2xl border border-line bg-white shadow-card; }
+  .surface-interactive { @apply transition duration-300 hover:-translate-y-0.5 hover:border-gold-200 hover:shadow-lift; }
+  .surface-dark { @apply relative overflow-hidden bg-forest text-white; }
+  .row-link { @apply block rounded-xl border border-line-soft bg-white p-3 transition hover:border-gold-200 hover:bg-ivory-50; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold transition; }
+  .chip-idle { @apply border-line bg-white text-ink-muted hover:border-gold-200 hover:text-ink; }
+  .chip-active { @apply border-forest bg-forest text-white; }
+  .divider-gold { @apply h-px w-full bg-gradient-to-r from-transparent via-gold/50 to-transparent; }
+
+  /* ── Ornament backgrounds (used sparingly) ──────────────── */
+  /* Koshkar-muiz rhombus lattice — for dark (forest) surfaces */
   .ornament-bg {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23B99A60' stroke-opacity='0.16' stroke-width='1.2'%3E%3Cpath d='M32 6 L58 32 L32 58 L6 32 Z'/%3E%3Cpath d='M32 18 C26 18 24 24 28 26 C31 27 32 24 32 22 M32 18 C38 18 40 24 36 26 C33 27 32 24 32 22'/%3E%3Cpath d='M32 46 C26 46 24 40 28 38 C31 37 32 40 32 42 M32 46 C38 46 40 40 36 38 C33 37 32 40 32 42'/%3E%3C/g%3E%3C/svg%3E");
-    background-size: 64px 64px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23B69A63' stroke-opacity='0.22' stroke-width='1'%3E%3Cpath d='M36 4 L68 36 L36 68 L4 36 Z'/%3E%3Cpath d='M36 22 C30 22 27 28 31 31 C34 33 36 30 36 27 M36 22 C42 22 45 28 41 31 C38 33 36 30 36 27'/%3E%3Cpath d='M36 50 C30 50 27 44 31 41 C34 39 36 42 36 45 M36 50 C42 50 45 44 41 41 C38 39 36 42 36 45'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 72px 72px;
   }
-  .edu-bg {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='#617D68' stroke-opacity='0.13' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 30 q10 -5 20 0 v24 q-10 -5 -20 0z M34 30 q10 -5 20 0 v24 q-10 -5 -20 0z'/%3E%3Cpath d='M150 18 l8 -8 l6 6 l-8 8z M150 18 l-6 14 l14 -6'/%3E%3Cpath d='M100 92 l4 9 10 1 -8 7 2 10 -8 -5 -8 5 2 -10 -8 -7 10 -1z'/%3E%3Cpath d='M30 150 q8 -10 16 0 q-2 6 2 12 q-8 6 -16 0 q4 -6 -2 -12z'/%3E%3Cpath d='M168 140 v-14 q14 -16 28 0 v14z M168 126 h28 M182 110 v-4'/%3E%3Ctext x='120' y='196' font-family='Arial' font-size='18' font-weight='700' fill='#617D68' fill-opacity='0.12' stroke='none'%3E%D3%98 %D0%91%3C/text%3E%3Cpath d='M70 200 l10 -10 l10 10 l-10 10z'/%3E%3Ccircle cx='196' cy='60' r='8'/%3E%3Cpath d='M188 60 h16 M196 52 q4 8 0 16'/%3E%3C/g%3E%3C/svg%3E");
-    background-size: 220px 220px;
+  /* Kerege — the yurt's lattice wall, as a fine diagonal grid */
+  .kerege-bg {
+    background-image:
+      repeating-linear-gradient(45deg, rgba(182,154,99,0.13) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(-45deg, rgba(182,154,99,0.13) 0 1px, transparent 1px 22px);
   }
+  .kerege-bg-dark {
+    background-image:
+      repeating-linear-gradient(45deg, rgba(220,229,220,0.07) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(-45deg, rgba(220,229,220,0.07) 0 1px, transparent 1px 22px);
+  }
+  /* Technological dot grid — AI Situation Lab */
+  .lab-grid {
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(220,229,220,0.16) 1px, transparent 0);
+    background-size: 18px 18px;
+  }
+  .lab-grid-light {
+    background-image: radial-gradient(circle at 1px 1px, rgba(32,61,50,0.10) 1px, transparent 0);
+    background-size: 18px 18px;
+  }
+  /* Quiet page background: ivory with a faint sage wash at the top */
+  .page-bg {
+    background:
+      radial-gradient(1200px 420px at 85% -120px, rgba(220,229,220,0.75), transparent 70%),
+      radial-gradient(900px 360px at -10% -80px, rgba(240,231,211,0.6), transparent 70%),
+      #f4f0e7;
+  }
+  /* Kept for backwards compatibility (was used as the app background) */
+  .edu-bg { @apply page-bg; }
   .card-back-ornament {
-    background-color: #244538;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23B99A60' stroke-width='1.4'%3E%3Cpath d='M20 4 L36 20 L20 36 L4 20 Z'/%3E%3Cpath d='M20 12 q-7 0 -5 6 q3 2 5 -1 M20 12 q7 0 5 6 q-3 2 -5 -1 M20 28 q-7 0 -5 -6 q3 -2 5 1 M20 28 q7 0 5 -6 q-3 -2 -5 1'/%3E%3C/g%3E%3C/svg%3E");
+    background-color: #203d32;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23B69A63' stroke-width='1.2'%3E%3Cpath d='M20 4 L36 20 L20 36 L4 20 Z'/%3E%3Cpath d='M20 12 q-7 0 -5 6 q3 2 5 -1 M20 12 q7 0 5 6 q-3 2 -5 -1 M20 28 q-7 0 -5 -6 q3 -2 5 1 M20 28 q7 0 5 -6 q-3 -2 -5 1'/%3E%3C/g%3E%3C/svg%3E");
     background-size: 40px 40px;
   }
-  .prose-tl { @apply text-[15px] leading-7 text-ink; }
-  .prose-tl h2 { @apply mt-8 mb-3 text-xl font-semibold; }
-  .prose-tl h3 { @apply mt-6 mb-2 text-lg font-semibold; }
-  .prose-tl p { @apply my-3; }
-  .prose-tl ul { @apply my-3 list-disc space-y-1.5 pl-5 marker:text-gold; }
-  .prose-tl ol { @apply my-3 list-decimal space-y-1.5 pl-5 marker:text-gold-600 marker:font-semibold; }
-  .prose-tl blockquote { @apply my-5 border-l-[3px] border-gold bg-gold-50 px-5 py-3 italic text-ink rounded-r-xl; }
+
+  /* ── Academic prose (lectures, resources, AI answers) ───── */
+  .prose-tl { @apply text-[15.5px] leading-[1.8] text-ink; }
+  .prose-tl > :first-child { @apply mt-0; }
+  .prose-tl h2 { @apply mb-3 mt-10 flex items-center gap-3 text-[21px] font-bold leading-snug text-forest; }
+  .prose-tl h2::before { content: ""; @apply block h-[7px] w-[7px] shrink-0 rotate-45 bg-gold; }
+  .prose-tl h3 { @apply mb-2 mt-7 text-[17px] font-semibold text-ink; }
+  .prose-tl p { @apply my-3.5; }
+  .prose-tl ul { @apply my-4 list-none space-y-2 pl-0; }
+  .prose-tl ul > li { @apply relative pl-6; }
+  .prose-tl ul > li::before { content: ""; @apply absolute left-1 top-[0.72em] h-[6px] w-[6px] rotate-45 border border-gold; }
+  .prose-tl ol { @apply my-4 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-gold-600; }
+  .prose-tl blockquote { @apply relative my-6 rounded-r-2xl border-l-2 border-gold bg-gold-50/70 py-4 pl-6 pr-5 text-[15px] italic text-ink; }
   .prose-tl strong { @apply font-semibold text-forest; }
-  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #c4d3c8 transparent; }
+  .prose-tl em { @apply text-ink; }
+
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #c3d2c5 transparent; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  /* Skeleton shimmer for loading states */
+  .skeleton { @apply relative overflow-hidden rounded-xl bg-surface/80; }
+  .skeleton::after {
+    content: ""; @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
 }

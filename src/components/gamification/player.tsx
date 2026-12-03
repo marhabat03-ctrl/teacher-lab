@@ -13,6 +13,7 @@ import { isAnswered, QuestionRenderer } from "./questions";
 import { ArqanGame, AsyqGame, GameResultBanner, StarRating } from "./games";
 import { playSound } from "@/lib/sound";
 import { Confetti } from "@/components/brand/edu-art";
+import { CornerOrnament } from "@/components/brand/ornament";
 import { cn } from "@/lib/utils";
 
 interface Info { id: string; title: string; instructions: string; timeLimit: number | null; xp: number; passThreshold: number; questionCount: number }
@@ -82,9 +83,10 @@ export function AssignmentPlayer({ info }: { info: Info }) {
 
   if (phase === "intro") {
     return (
-      <Card>
-        <CardBody className="p-7">
-          <h2 className="text-[17px] font-semibold">Нұсқаулық</h2>
+      <Card className="relative overflow-hidden">
+        <CornerOrnament className="pointer-events-none absolute right-3 top-3 h-14 w-14 rotate-90 opacity-60" />
+        <CardBody className="p-7 sm:p-8">
+          <h2 className="eyebrow">Нұсқаулық</h2>
           <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">{info.instructions}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Badge tone="outline">{info.questionCount} сұрақ</Badge>
@@ -110,12 +112,12 @@ export function AssignmentPlayer({ info }: { info: Info }) {
         {gameKind && <GameResultBanner kind={gameKind} wins={wins} total={questions.length} />}
         <Card className={cn("overflow-hidden", result.passed ? "border-forest-100" : "border-gold-200")}>
           <CardBody className="flex flex-col items-start gap-5 p-7 sm:flex-row sm:items-center">
-            <span className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl", result.passed ? "bg-forest text-white" : "bg-gold-50 text-gold-600")}>
+            <span className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl", result.passed ? "bg-forest text-gold-200 ring-4 ring-gold/25" : "bg-gold-50 text-gold-600")}>
               {result.passed ? <Trophy className="h-8 w-8" /> : <RotateCcw className="h-8 w-8" />}
             </span>
             <div className="flex-1">
               <p className="text-[13px] font-semibold uppercase tracking-wider text-ink-muted">Нәтиже</p>
-              <div className="flex flex-wrap items-center gap-3"><p className="text-[32px] font-bold leading-tight">{result.score}%</p><StarRating score={result.score ?? 0} passed={!!result.passed} /></div>
+              <div className="flex flex-wrap items-center gap-3"><p className="num text-[38px] font-bold leading-tight text-forest">{result.score}%</p><StarRating score={result.score ?? 0} passed={!!result.passed} /></div>
               <p className="text-[14px] text-ink-muted">
                 {result.late ? "Уақыт шегінен кеш жіберілді — ұпай берілмеді." : result.passed ? "Тапсырма сәтті орындалды!" : "Өту шегіне жетпеді. Түсіндірмелерді оқып, қайталап көріңіз."}
               </p>
@@ -133,7 +135,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
             <Card key={q.id}>
               <CardBody>
                 <div className="flex items-start gap-3">
-                  {r?.correct ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-forest" /> : r && r.score > 0 ? <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-gold" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#9b3b2f]" />}
+                  {r?.correct ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-forest" /> : r && r.score > 0 ? <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-gold" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger" />}
                   <div className="min-w-0">
                     <p className="text-[14.5px] font-semibold">{i + 1}. {q.prompt}</p>
                     <p className="mt-2 text-[13.5px] leading-relaxed">{r?.feedback}</p>
@@ -165,13 +167,13 @@ export function AssignmentPlayer({ info }: { info: Info }) {
 
   return (
     <div className="space-y-5">
-      <div className="sticky top-14 z-20 flex items-center gap-4 rounded-2xl border border-[#e6e0d2] bg-white/95 px-5 py-3 shadow-card backdrop-blur lg:top-3">
+      <div className="sticky top-14 z-20 flex items-center gap-4 rounded-2xl border border-line bg-white/95 px-5 py-3 shadow-card backdrop-blur lg:top-3">
         <div className="flex-1">
           <p className="mb-1.5 text-[12px] font-semibold text-ink-muted">Жауап берілді: {answered}/{questions.length}</p>
           <Progress value={(answered / Math.max(1, questions.length)) * 100} className="h-1.5" />
         </div>
         {remaining !== null && (
-          <span className={cn("inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-[15px] font-bold", remaining <= 15 ? "bg-[#fbf0ee] text-[#9b3b2f]" : "bg-canvas text-forest")} aria-live="polite">
+          <span className={cn("inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-[15px] font-bold", remaining <= 15 ? "bg-danger-50 text-danger" : "bg-canvas text-forest")} aria-live="polite">
             <Clock className="h-4 w-4" />{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}
           </span>
         )}

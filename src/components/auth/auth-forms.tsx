@@ -24,7 +24,7 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
         Аккаунтыңыз жоқ па? <Link href="/register" className="font-semibold text-forest hover:underline">Тіркелу</Link>
       </p>
       {demoAccounts && demoAccounts.length > 0 && (
-        <div className="rounded-xl border border-gold-200 bg-gold-50 p-4 text-[13px]">
+        <div className="rounded-xl border border-gold/30 bg-gold-50 p-4 text-[13px]">
           <p className="mb-2 font-semibold text-gold-700">Демо аккаунттар (құпиясөз: TeacherLab2026)</p>
           <ul className="space-y-1 text-ink">
             {demoAccounts.map((a) => (

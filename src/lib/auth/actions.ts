@@ -17,7 +17,7 @@ export interface FormState {
   success?: string;
 }
 
-const AVATAR_COLORS = ["#244538", "#617D68", "#B99A60", "#7E6740", "#2E5546", "#506A57"];
+const AVATAR_COLORS = ["#203D32", "#5E7B68", "#B69A63", "#76613A", "#2A4C3F", "#4C6655"];
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));

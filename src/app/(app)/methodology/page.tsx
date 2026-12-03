@@ -41,7 +41,7 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader art="library" eyebrow="Цифрлық әдістемелік кітапхана" title="Әдістемелік қоржын" description="Сабақ жоспарлары, дидактикалық ойындар, бағалау және рефлексия тәсілдері — бастауыш сынып мұғаліміне қажетті ресурстар."
+      <PageHeader art="library" variant="academic" eyebrow="Цифрлық әдістемелік кітапхана" title="Әдістемелік қоржын" description="Сабақ жоспарлары, дидактикалық ойындар, бағалау және рефлексия тәсілдері — бастауыш сынып мұғаліміне қажетті ресурстар."
         actions={<>
           <LinkButton href="/heritage" variant="outline">Ұлттық мұра және педагогика</LinkButton>
           {isStaff(user) && <LinkButton href="/admin/content/resources" variant="outline"><Settings2 className="h-4 w-4" /> Ресурстарды басқару</LinkButton>}
@@ -52,27 +52,28 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
         {fav && <input type="hidden" name="fav" value={fav} />}
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-          <Input name="q" defaultValue={q} placeholder="Ресурс атауы, тақырыбы немесе тегі бойынша іздеу..." className="pl-10" aria-label="Іздеу" />
+          <Input name="q" defaultValue={q} placeholder="Ресурс атауы, тақырыбы немесе тегі бойынша іздеу..." className="h-11 pl-10" aria-label="Іздеу" />
         </div>
-        <button className="rounded-xl bg-forest px-5 text-sm font-semibold text-white hover:bg-forest-600">Іздеу</button>
+        <button className="h-11 rounded-xl bg-forest px-5 text-[13.5px] font-semibold text-ivory transition hover:bg-forest-600">Іздеу</button>
       </form>
       <div className="mb-6 flex flex-wrap gap-2">
-        <Link href={params({ category: undefined })} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", !category ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>Барлық санат</Link>
+        <Link href={params({ category: undefined })} className={cn("chip", !category ? "chip-active" : "chip-idle")}>Барлық санат</Link>
         {RESOURCE_CATEGORIES.map((c) => (
-          <Link key={c} href={params({ category: c })} className={cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", category === c ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted")}>{c}</Link>
+          <Link key={c} href={params({ category: c })} className={cn("chip", category === c ? "chip-active" : "chip-idle")}>{c}</Link>
         ))}
-        <Link href={params({ fav: fav ? undefined : "1" })} className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12.5px] font-semibold", fav ? "border-[#c9867b] bg-[#fbf0ee] text-[#9b3b2f]" : "border-[#e6e0d2] bg-white text-ink-muted")}><Heart className="h-3.5 w-3.5" /> Таңдаулылар ({favIds.size})</Link>
+        <Link href={params({ fav: fav ? undefined : "1" })} className={cn("chip", fav ? "border-danger-200 bg-danger-50 text-danger" : "chip-idle")}><Heart className="h-3.5 w-3.5" /> Таңдаулылар ({favIds.size})</Link>
       </div>
 
       {preview && (
-        <Card className="mb-6 border-gold-200">
-          <CardBody className="p-7">
+        <Card className="mb-8 overflow-hidden border-gold/30">
+          <div className="h-[3px] bg-gold" aria-hidden />
+          <CardBody className="p-6 sm:p-10">
             <div className="flex items-start justify-between gap-4">
-              <div><Badge tone="gold">{preview.category}</Badge><h2 className="mt-2 text-[20px] font-bold">{preview.title}</h2><p className="mt-1 text-[13.5px] text-ink-muted">{preview.description}</p></div>
+              <div><Badge tone="gold">{preview.category}</Badge><h2 className="mt-3 text-[24px] font-bold leading-tight" style={{ letterSpacing: "-0.02em" }}>{preview.title}</h2><p className="mt-1 text-[13.5px] text-ink-muted">{preview.description}</p></div>
               <Link href={params({ open: undefined })} className="rounded-lg p-2 hover:bg-canvas" aria-label="Жабу"><X className="h-5 w-5" /></Link>
             </div>
-            <Markdown source={preview.content} className="mt-4" />
-            {preview.file_path && <a href={fileUrl(preview.file_path, preview.file_name)} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-white"><Download className="h-4 w-4" /> {preview.file_name} ({formatSize(preview.file_size)})</a>}
+            <Markdown source={preview.content} className="mt-6 max-w-[68ch]" />
+            {preview.file_path && <a href={fileUrl(preview.file_path, preview.file_name)} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-[13.5px] font-semibold text-ivory transition hover:bg-forest-600"><Download className="h-4 w-4" /> {preview.file_name} ({formatSize(preview.file_size)})</a>}
           </CardBody>
         </Card>
       )}
@@ -82,25 +83,25 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((r) => (
-            <Card key={r.id} className="flex flex-col">
+            <Card key={r.id} className="group flex flex-col transition duration-300 hover:-translate-y-0.5 hover:border-gold-200 hover:shadow-lift">
               <CardBody className="flex flex-1 flex-col">
                 <div className="flex items-start justify-between gap-2">
                   <Badge tone="sage">{r.category}</Badge>
                   <form action={toggleFavorite}>
                     <input type="hidden" name="resourceId" value={r.id} />
                     <button className="rounded-lg p-1.5 hover:bg-canvas" aria-label={favIds.has(r.id) ? "Таңдаулылардан алып тастау" : "Таңдаулыларға қосу"} aria-pressed={favIds.has(r.id)}>
-                      <Heart className={cn("h-4.5 w-4.5 h-[18px] w-[18px]", favIds.has(r.id) ? "fill-[#c0574a] text-[#c0574a]" : "text-ink-muted")} />
+                      <Heart className={cn("h-4.5 w-4.5 h-[18px] w-[18px]", favIds.has(r.id) ? "fill-danger-400 text-danger-400" : "text-ink-muted")} />
                     </button>
                   </form>
                 </div>
-                <h3 className="mt-3 text-[15px] font-semibold leading-snug">{r.title}</h3>
+                <h3 className="mt-4 text-[16px] font-semibold leading-snug transition group-hover:text-forest">{r.title}</h3>
                 <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-muted">{r.description}</p>
-                <div className="mt-3 flex flex-wrap gap-1">{r.tags.slice(0, 4).map((t) => <span key={t} className="rounded-md bg-canvas px-2 py-0.5 text-[11px] text-ink-muted">#{t}</span>)}</div>
-                <div className="mt-4 flex items-center justify-between border-t border-[#f1ede4] pt-3">
+                <div className="mt-3 flex flex-wrap gap-1">{r.tags.slice(0, 4).map((t) => <span key={t} className="rounded-md bg-ivory px-2 py-0.5 text-[11px] font-medium text-ink-muted">#{t}</span>)}</div>
+                <div className="mt-4 flex items-center justify-between border-t border-line-soft pt-3">
                   <span className="text-[12px] text-ink-muted">{r.grade_level}</span>
                   <div className="flex gap-1.5">
                     <LinkButton href={params({ open: r.id })} size="sm" variant="outline"><Eye className="h-3.5 w-3.5" /> Қарау</LinkButton>
-                    {r.file_path && <a href={fileUrl(r.file_path, r.file_name)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-forest px-3 text-[13px] font-semibold text-white" aria-label="Жүктеп алу"><Download className="h-3.5 w-3.5" /></a>}
+                    {r.file_path && <a href={fileUrl(r.file_path, r.file_name)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-forest px-3 text-[13px] font-semibold text-ivory transition hover:bg-forest-600" aria-label="Жүктеп алу"><Download className="h-3.5 w-3.5" /></a>}
                   </div>
                 </div>
               </CardBody>
