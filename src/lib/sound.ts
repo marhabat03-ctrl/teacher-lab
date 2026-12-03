@@ -8,6 +8,7 @@ export type SoundKind = "correct" | "wrong" | "flip" | "tap" | "tick" | "win" | 
 
 const KEY = "tl-sound-muted";
 let ctx: AudioContext | null = null;
+let speechPrimed = false;
 
 /* ── Plucked-string (Karplus–Strong) voice: a dombyra-like timbre generated in the browser ── */
 function pluck(a: AudioContext, freq: number, when: number, vol = 0.22, dur = 1.1) {
@@ -78,6 +79,8 @@ export function startMusic(kind: "arqan" | "asyq") {
   let i = 0;
   const tick = () => {
     if (isMuted()) return stopMusic();
+    // Do not queue notes into a locked (suspended) context: they would all burst out at once on unlock.
+    if (a.state !== "running") { void a.resume().catch(() => {}); return; }
     // schedule one bar (8 steps) ahead
     for (let k = 0; k < 8; k++) {
       const n = tune.notes[(i + k) % tune.notes.length];
@@ -127,9 +130,43 @@ function audio(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
-  ctx ??= new AC();
-  if (ctx.state === "suspended") void ctx.resume();
+  if (!ctx || ctx.state === "closed") ctx = new AC();
+  // iOS uses "interrupted" after a call / app switch; both states need a resume.
+  if (ctx.state !== "running") void ctx.resume().catch(() => {});
   return ctx;
+}
+
+/**
+ * iPhone/iPad (Safari, WhatsApp/Instagram in-app browsers) only allow audio that is started inside a tap.
+ * Sounds here play after a server round-trip or from effects, so the context is unlocked on the first
+ * touch/click instead: resume it and play one silent sample. Also asks iOS 17+ to treat the page as media
+ * playback so the ring/silent switch does not mute the game.
+ */
+function unlock() {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = "playback";
+  } catch { /* not supported */ }
+  // Speech («Алға!») is gated the same way on iOS: prime it once with an empty utterance inside the tap.
+  if (!speechPrimed && "speechSynthesis" in window) {
+    speechPrimed = true;
+    try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; window.speechSynthesis.speak(u); } catch { /* ignore */ }
+  }
+  const a = audio();
+  if (!a) return;
+  try {
+    const src = a.createBufferSource();
+    src.buffer = a.createBuffer(1, 1, 22050);
+    src.connect(a.destination);
+    src.start(0);
+  } catch { /* ignore */ }
+}
+
+if (typeof window !== "undefined") {
+  const onGesture = () => { if (!isMuted()) unlock(); };
+  for (const ev of ["touchend", "pointerdown", "click", "keydown"]) window.addEventListener(ev, onGesture, { capture: true, passive: true });
+  // Coming back to the tab after a call or app switch leaves the context suspended again.
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ctx && ctx.state !== "running") void ctx.resume().catch(() => {}); });
 }
 
 function tone(a: AudioContext, freq: number, start: number, dur: number, type: OscillatorType = "sine", vol = 0.18) {
