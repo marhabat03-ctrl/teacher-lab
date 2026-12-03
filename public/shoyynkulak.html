@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--ARTIFACT-START-->
+<title>Шойынқұлақ веб-комикс</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Дулат Исабековтің «Шойынқұлақ» әңгімесі бойынша 7 беттік интерактивті графикалық новелла.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=PT+Sans+Narrow:wght@400;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* VOICE occasion: a hushed, cinematic graphic novel about the Virgin Lands
+   IDEA a printed Kazakh graphic-novel album: ink-black gutters, earth-tone frames, қошқар мүйіз ornament
+   PICTURE every panel is a hand-built SVG scene (steppe, crawler tractor, vagon, figures in rim light)
+   COLOUR ground near-black brown, ink sand, working colours amber, ember, deep brown; one blood red accent
+   TYPE Oswald display + PT Serif text + PT Sans Narrow lettering
+   LAYOUT laptop: comic rows of 1–2 panels at 1120px; phone: panels stacked full width, nav fixed at bottom */
+:root{color-scheme:dark;--bg:#110b07;--bg2:#1c120b;--ink:#f1e3c8;--mute:#bfa784;--sand:#d9b98a;--amber:#e9a243;--ember:#c4612a;--brown:#3b2416;--line:#5a3c26;--paper:#f4e7cd;--paper-ink:#24170e;--blood:#9b2318}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "PT Serif",Georgia,serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--amber)}
+svg text{font-family:"Oswald","PT Sans Narrow",sans-serif}
+
+/* top bar */
+.bar{position:fixed;top:0;left:0;right:0;z-index:30;padding:calc(env(safe-area-inset-top,0px) + 8px) max(3vw,16px,env(safe-area-inset-right,0px)) 8px max(3vw,16px,env(safe-area-inset-left,0px));background:linear-gradient(#110b07f2,#110b07d9);border-bottom:1px solid #3b2416;display:flex;align-items:center;gap:14px;backdrop-filter:blur(6px)}
+.brand{font:700 18px/1 "Oswald",sans-serif;letter-spacing:.04em;white-space:nowrap;color:var(--sand)}
+.brand small{display:block;font:400 12px/1.2 "PT Sans Narrow",sans-serif;letter-spacing:0;color:var(--mute);margin-top:3px}
+.prog{flex:1;display:flex;gap:5px;align-items:center}
+.prog button{flex:1;height:26px;border:0;background:none;padding:0;position:relative}
+.prog button::before{content:"";position:absolute;left:0;right:0;top:11px;height:4px;border-radius:2px;background:#3b2416;transition:background .4s}
+.prog button.done::before{background:var(--ember)}
+.prog button.cur::before{background:var(--amber);height:6px;top:10px;box-shadow:0 0 12px #e9a24399}
+.prog button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.count{font:700 15px/1 "Oswald",sans-serif;color:var(--sand);white-space:nowrap;min-width:44px;text-align:right}
+.ptog{border:1px solid var(--line);background:#1c120b;border-radius:999px;padding:6px 12px;font:700 13px/1 "PT Sans Narrow",sans-serif;color:var(--mute);white-space:nowrap}
+.ptog[aria-pressed=true]{background:var(--amber);color:#1b0f06;border-color:var(--amber)}
+
+/* bottom nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(3vw,16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(3vw,16px,env(safe-area-inset-left,0px));background:linear-gradient(#110b0700,#110b07f0 35%)}
+.nb{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:#1c120be6;font:700 16px/1 "PT Sans Narrow",sans-serif;letter-spacing:.02em;display:inline-flex;align-items:center;gap:8px;transition:transform .15s,background .2s}
+.nb:hover{background:#2a1a0f}
+.nb:active{transform:scale(.97)}
+.nb.primary{background:var(--amber);color:#1b0f06;border-color:var(--amber)}
+.nb.primary:hover{background:#f2b45c}
+.nb[hidden]{display:none}
+.hint{font:400 13px/1.2 "PT Sans Narrow",sans-serif;color:var(--mute);text-align:center}
+
+/* pages */
+main{padding-top:calc(env(safe-area-inset-top,0px) + 58px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
+.page{display:none}
+.page.on{display:block}
+.wrap{max-width:1160px;margin:0 auto;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+.phead{display:flex;align-items:end;justify-content:space-between;gap:16px;padding:22px 0 14px;border-bottom:1px solid #3b2416;margin-bottom:14px}
+.phead h2{font:700 clamp(30px,4.4vw,48px)/1.02 "Oswald",sans-serif;letter-spacing:-.01em;margin:0;color:var(--paper)}
+.phead p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.pnum{font:700 clamp(44px,7vw,84px)/.8 "Oswald",sans-serif;color:transparent;-webkit-text-stroke:1.5px var(--ember);white-space:nowrap}
+.orn{display:block;height:22px;margin:4px 0 0;background:var(--ember);-webkit-mask:var(--qm) repeat-x center/44px 22px;mask:var(--qm) repeat-x center/44px 22px;opacity:.55}
+:root{--qm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22'%3E%3Cpath d='M22 21V13M22 13C22 6 15 3 11 6C7 9 9 14 13 13C16 12 15 8 12.5 9M22 13C22 6 29 3 33 6C37 9 35 14 31 13C28 12 29 8 31.5 9M0 21H44' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+
+/* comic grid */
+.row{display:flex;gap:12px;margin-bottom:12px}
+.panel{position:relative;margin:0;flex:var(--w) 1 0;aspect-ratio:var(--r);overflow:hidden;background:#0b0705;border:3px solid #050302;container-type:inline-size;opacity:0;transform:translateY(16px) scale(.985)}
+.art{position:absolute;inset:0;overflow:hidden;outline:1px solid #6b482c;outline-offset:-5px}
+.lt{position:absolute;inset:0;pointer-events:none}
+.page.on .panel{animation:pin .8s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i)*.22s + .05s)}
+@keyframes pin{to{opacity:1;transform:none}}
+.art>svg,.art>img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.art::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#00000080 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay;opacity:.75}
+.pid{position:absolute;right:8px;bottom:6px;z-index:3;font:700 11px/1 "Oswald",sans-serif;color:#f1e3c880;letter-spacing:.06em}
+
+/* lettering */
+.bub,.cap,.note,.sfx{position:absolute;z-index:2;opacity:0}
+.page.on .bub,.page.on .cap,.page.on .note,.page.on .sfx{animation:pop .5s cubic-bezier(.3,1.4,.5,1) forwards;animation-delay:calc(var(--i)*.22s + .55s + var(--j)*.28s)}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:var(--rot,none)}}
+.bub{background:var(--paper);color:var(--paper-ink);font:700 clamp(12px,1.55cqw + 6px,17px)/1.25 "PT Sans Narrow",sans-serif;padding:.55em .8em .6em;border-radius:1.2em;border:2px solid #120a05;box-shadow:3px 4px 0 #00000066;max-width:var(--mw,44%)}
+.bub b{display:block;font:700 .72em/1 "Oswald",sans-serif;letter-spacing:.06em;color:#8a4a1c;margin-bottom:.3em}
+.bub::after{content:"";position:absolute;width:18px;height:18px;background:var(--paper);border:2px solid #120a05;border-top:0;border-left:0;transform:rotate(45deg);bottom:-10px;left:22px}
+.bub.t-br::after{left:auto;right:22px}
+.bub.t-tl::after{bottom:auto;top:-10px;transform:rotate(225deg)}
+.bub.t-tr::after{bottom:auto;top:-10px;left:auto;right:22px;transform:rotate(225deg)}
+.bub.t-0::after{display:none}
+.bub.think{border-radius:50% / 40%;padding:.9em 1.2em;font-style:italic;font-weight:400;border-style:dashed}
+.bub.think::after{width:12px;height:12px;border-radius:50%;border:2px solid #120a05;transform:none;bottom:-16px;box-shadow:none}
+.bub.think.t-tl::after,.bub.think.t-tr::after{top:-16px;bottom:auto}
+.bub.shout{background:#fff1d6;border-width:3px;border-radius:.5em;font-size:clamp(14px,2.2cqw + 6px,22px);font-family:"Oswald",sans-serif;letter-spacing:.01em}
+.cap{background:var(--sand);color:#21140b;font:400 clamp(12px,1.3cqw + 6px,16px)/1.35 "PT Serif",serif;padding:.5em .75em;border:2px solid #120a05;box-shadow:3px 3px 0 #00000055;max-width:var(--mw,52%)}
+.cap.dark{background:#1a100a;color:var(--paper);border-color:#6b482c}
+.cap i{font-style:italic}
+.note{background:#efe2c4;color:#2a1c10;font:italic 400 clamp(13px,1.5cqw + 6px,18px)/1.35 "PT Serif",serif;padding:.8em 1em;max-width:var(--mw,46%);box-shadow:6px 8px 0 #00000066;background-image:repeating-linear-gradient(transparent 0 1.3em,#b9a07a55 1.3em calc(1.3em + 1px));--rot:rotate(var(--r,-3deg));transform:var(--rot)}
+.note small{display:block;font:700 .7em/1 "Oswald",sans-serif;font-style:normal;letter-spacing:.06em;color:#8a4a1c;margin-bottom:.45em}
+.sfx{font:700 clamp(26px,6cqw,68px)/1 "Oswald",sans-serif;color:var(--amber);-webkit-text-stroke:2px #1b0f06;text-shadow:4px 4px 0 #1b0f06;letter-spacing:.02em;--rot:rotate(var(--r,-8deg));transform:var(--rot)}
+
+/* prompt overlay */
+.prompt{display:none;position:absolute;inset:0;z-index:5;background:#0d0805ee;color:var(--sand);font:400 13px/1.45 "PT Sans Narrow",sans-serif;padding:14px 16px;overflow:auto}
+.prompt strong{display:block;font:700 14px/1.2 "Oswald",sans-serif;color:var(--amber);margin-bottom:6px}
+body.prompts .prompt{display:block}
+
+/* cover */
+.cover{position:relative;min-height:calc(100svh - 58px - 86px);display:grid;overflow:hidden;border-bottom:1px solid #3b2416}
+.cover>svg{position:absolute;inset:0;width:100%;height:100%}
+.cover .kb{animation:kb 22s ease-in-out infinite alternate;transform-origin:62% 70%}
+@keyframes kb{to{transform:scale(1.06)}}
+.ctext{position:relative;z-index:2;align-self:start;padding:clamp(22px,5vh,64px) max(5vw,16px) 0;max-width:720px}
+.ctext .by{font:400 clamp(16px,2vw,22px)/1.2 "PT Serif",serif;font-style:italic;color:var(--sand);margin:0 0 6px}
+.ctext h1{font:700 clamp(52px,10.5vw,132px)/.92 "Oswald",sans-serif;letter-spacing:-.015em;margin:0;color:var(--paper);text-shadow:0 4px 30px #000a}
+.ctext .tag{font-size:clamp(15px,1.6vw,18px);color:#ead6b2;max-width:30em;margin:14px 0 22px;text-shadow:0 2px 10px #000}
+.start{min-height:54px;padding:0 28px;font-size:19px}
+.cfoot{position:absolute;z-index:2;left:max(5vw,16px);right:max(5vw,16px);bottom:18px;display:flex;justify-content:space-between;gap:12px;font:400 13px/1.3 "PT Sans Narrow",sans-serif;color:#e6d2ad;text-shadow:0 1px 6px #000}
+.cframe{position:absolute;inset:12px;border:1px solid #e9a24355;pointer-events:none;z-index:1}
+
+/* cast */
+.cast{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.who{background:var(--bg2);border:1px solid #3b2416;padding:8px 10px 10px;display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:center}
+.who svg{width:54px;height:54px;background:#2a1a10;border-radius:50%}
+.who h4{margin:0;font:700 15px/1.1 "Oswald",sans-serif;color:var(--paper)}
+.who p{margin:2px 0 0;font:400 13px/1.3 "PT Sans Narrow",sans-serif;color:var(--mute)}
+
+/* finale */
+.finale{margin-top:26px;border-top:1px solid #3b2416;background:radial-gradient(ellipse at 80% 0,#5a2a1255,transparent 60%),var(--bg2);padding:clamp(26px,5vw,56px) 0}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.finale h3{font:700 clamp(34px,5.4vw,60px)/1.02 "Oswald",sans-serif;margin:0 0 14px;color:var(--paper);letter-spacing:-.01em}
+.finale blockquote{margin:0 0 18px;padding:0 0 0 16px;border-left:3px solid var(--ember);font-style:italic;color:#ead6b2;font-size:19px}
+.finale .lead{color:#e3cfab;max-width:36em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 8px}
+.cta a.nb{text-decoration:none;color:#1b0f06}
+.card{background:#140d08;border:1px solid #3b2416;padding:20px 22px}
+.card h4{margin:0 0 6px;font:700 22px/1.1 "Oswald",sans-serif;color:var(--sand)}
+.card p{margin:0 0 10px;font-size:15.5px;color:#dcc8a4}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0 0;font-size:15px}
+.card dt{color:var(--mute);font-family:"PT Sans Narrow",sans-serif}
+.card dd{margin:0}
+.src{font:400 13px/1.4 "PT Sans Narrow",sans-serif;color:var(--mute);margin-top:14px}
+
+@media(max-width:760px){
+ .cast{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fgrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+ .row{display:block;margin-bottom:0}
+ .panel{aspect-ratio:auto;margin-bottom:12px}
+ .art{position:relative;aspect-ratio:var(--m)}
+ .lt{position:static;display:flex;flex-direction:column;gap:12px;padding:12px 12px 14px;background:#1a100a;border-top:2px solid #050302}
+ .lt:empty{display:none}
+ .lt .bub,.lt .cap,.lt .note{position:relative;left:auto!important;top:auto!important;max-width:none;font-size:15.5px}
+ .lt .bub{align-self:flex-start;margin-top:6px}
+ .lt .bub::after,.lt .bub.t-br::after,.lt .bub.t-tr::after{top:-10px;bottom:auto;left:22px;right:auto;transform:rotate(225deg)}
+ .lt .bub.think::after{top:-16px;transform:none}
+ .lt .note{align-self:center;margin:4px 6px}
+ .sfx{font-size:40px}
+ .brand small{display:none}
+ .ptog{padding:6px 9px}
+ .phead{padding-top:14px}
+ .pnum{display:none}
+ .who{grid-template-columns:44px 1fr}
+ .who svg{width:44px;height:44px}
+ .cast .who:last-child{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){
+ .panel,.bub,.cap,.note,.sfx{opacity:1!important;transform:var(--rot,none)!important;animation:none!important}
+ .cover .kb{animation:none}
+}
+</style>
+
+<header class="bar">
+ <div class="brand">ШОЙЫНҚҰЛАҚ<small>Дулат Исабеков</small></div>
+ <nav class="prog" id="prog" aria-label="Беттер"></nav>
+ <div class="count" id="count">1 / 7</div>
+ <button class="ptog" id="ptog" aria-pressed="false" title="Әр кадрға арналған сурет генерациялау промпттарын көрсету">Промпттар</button>
+</header>
+
+<main id="book"></main>
+
+<footer class="nav">
+ <button class="nb" id="prev">← Алдыңғы</button>
+ <div class="hint" id="hint">← → пернелері немесе саусақпен сырғыту</div>
+ <button class="nb primary" id="next">Келесі →</button>
+</footer>
+
+<script>
+{
+/* =====================================================================
+   ИЛЛЮСТРАЦИЯЛАРДЫ АУЫСТЫРУ:
+   Әр кадрда SVG-сурет бар. Генерацияланған суретпен алмастыру үшін
+   IMAGES нысанына кадр нөмірін және сурет жолын жазыңыз, мысалы:
+   const IMAGES = {"2a":"img/2a.webp","3b":"img/3b.webp"};
+   Әр кадрдың промпты «Промпттар» батырмасы арқылы көрінеді.
+   ===================================================================== */
+const IMAGES = {};
+
+const STYLE = "Cinematic graphic novel panel, Kazakh ethno-modern style, realistic proportions, dramatic rim light, film grain, painterly ink and gouache, palette of deep brown, black, sand, warm amber and earth tones, 1950s-60s Soviet Virgin Lands (Tyń) steppe, no text, not cartoon, not childish.";
+const CAST = {
+ S:"SULTAN: 18-year-old Kazakh youth, very thin and lanky, thin sparse short black hair, no hat, dark quilted work jacket (kurteshe), dark trousers, kirza boots, serious proud eyes.",
+ A:"ALDANYSH 'SHOYYNKULAK': huge broad-shouldered Kazakh tractor driver ~25, pitchfork-like big hands, large lumpy nose bent to one side like a frostbitten potato, thick upper lip, sharp eyes, oil-stained flat cap, faded army-style work shirt; later a soldier's greatcoat (shinel).",
+ O:"OLZHABEK: big kind Kazakh tractor driver ~35, large sheep-like eyes, shovel-sized palms, heavy legs, simple work shirt.",
+ T:"TILEUGABYL the brigade leader: short stocky Kazakh man, playful eyes, yellowish teeth, uncut hair grown down to his neck, smells of machine oil, home-made whip (kamshy).",
+ N:"NAZIRA: young Kazakh village doctor, modest 1960s dress, long black braid."
+};
+
+/* ---------------- drawing kit ---------------- */
+let seed=7;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const f=n=>Math.round(n*10)/10;
+const C={dark:"#140c07",dark2:"#1d120b",rim:"#f0a64a",rimCool:"#9fb7d6",paper:"#f4e7cd"};
+
+function grad(id,stops,vertical=true){
+ return `<linearGradient id="${id}" x1="0" y1="0" x2="${vertical?0:1}" y2="${vertical?1:0}">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient>`;
+}
+function rgrad(id,stops,cx=.5,cy=.5,r=.5){
+ return `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a??1}"/>`).join("")}</radialGradient>`;
+}
+function ridge(W,H,y,amp,s,fill,n=7){
+ seed=s;let d=`M0 ${H} L0 ${f(y+(rnd()-.5)*amp)}`;
+ const step=W/n;
+ for(let i=1;i<=n;i++){const x=i*step,cx=x-step/2,yy=y+(rnd()-.5)*amp,cy=y+(rnd()-.5)*amp*1.6;d+=` Q${f(cx)} ${f(cy)} ${f(x)} ${f(yy)}`;}
+ return `<path d="${d} L${W} ${H}Z" fill="${fill}"/>`;
+}
+function stars(W,yMax,n,s,op=.85){
+ seed=s;let o="";for(let i=0;i<n;i++){const r=rnd()*1.8+.4;o+=`<circle cx="${f(rnd()*W)}" cy="${f(rnd()*yMax)}" r="${f(r)}" fill="#fff4dc" opacity="${f(op*(.35+rnd()*.65))}"/>`}return o;
+}
+function furrows(W,H,yTop,vx,col,n=26,op=.55){
+ let o="";for(let i=-n;i<=n;i++){const xb=vx+i*(W/n)*1.6;o+=`<line x1="${f(vx+i*6)}" y1="${yTop}" x2="${f(xb)}" y2="${H}" stroke="${col}" stroke-width="${f(2+Math.abs(i)*.18)}" opacity="${op}"/>`}return o;
+}
+function tufts(W,y0,y1,n,s,col){
+ seed=s;let o="";for(let i=0;i<n;i++){const x=rnd()*W,y=y0+rnd()*(y1-y0),h=8+rnd()*16*(y/y1);o+=`<path d="M${f(x)} ${f(y)} l${f(-h*.4)} ${f(-h)} M${f(x)} ${f(y)} l0 ${f(-h*1.2)} M${f(x)} ${f(y)} l${f(h*.45)} ${f(-h*.9)}" stroke="${col}" stroke-width="2" fill="none" stroke-linecap="round"/>`}return o;
+}
+function birds(list,col="#1a0f08"){return list.map(([x,y,s])=>`<path d="M${x} ${y} q${s*.5} ${-s*.45} ${s} 0 q${s*.5} ${-s*.45} ${s} 0" fill="none" stroke="${col}" stroke-width="${f(s*.14)}" stroke-linecap="round"/>`).join("")}
+function smoke(x,y,s,col="#c9b49a",op=.35){
+ let o="";for(let i=0;i<6;i++){o+=`<circle cx="${f(x-i*s*.55)}" cy="${f(y-i*s*.6)}" r="${f(s*(.28+i*.16))}" fill="${col}" opacity="${f(op*(1-i*.14))}"/>`}return o;
+}
+
+/* crawler tractor, side view, facing right; (x,y)=front-bottom of track */
+function tractor(x,y,s=1,dir=1,o={}){
+ const body=o.body||"#1b120c",rim=o.rim||C.rim,glass=o.glass||"#3b2a1c",lit=o.lights;
+ const t=`translate(${x},${y}) scale(${s*dir},${s}) translate(-300,0)`;
+ let g=`<g transform="${t}">`;
+ if(lit)g+=`<path d="M298 -112 L${o.beam||900} -170 L${o.beam||900} 40 Z" fill="url(#${o.beamId})" opacity=".9"/>`;
+ g+=`<rect x="0" y="-56" width="285" height="56" rx="28" fill="${body}"/>`;
+ g+=`<rect x="6" y="-50" width="273" height="44" rx="22" fill="none" stroke="#3a2a1d" stroke-width="5" stroke-dasharray="9 7"/>`;
+ for(const cx of [32,88,144,200,254])g+=`<circle cx="${cx}" cy="-28" r="17" fill="#2c2017" stroke="#4a3626" stroke-width="3"/><circle cx="${cx}" cy="-28" r="5" fill="#6a5038"/>`;
+ g+=`<path d="M140 -128 L292 -128 L300 -118 L300 -56 L140 -56Z" fill="${body}"/>`;
+ g+=`<path d="M292 -126 L300 -118 L300 -60 L292 -60Z" fill="#2c2017"/>`;
+ for(let i=0;i<6;i++)g+=`<line x1="${158+i*20}" y1="-118" x2="${158+i*20}" y2="-66" stroke="#2c2017" stroke-width="4"/>`;
+ g+=`<rect x="232" y="-196" width="10" height="70" fill="${body}"/><rect x="228" y="-200" width="18" height="8" fill="${body}"/>`;
+ g+=`<path d="M14 -56 L14 -206 L150 -206 L150 -56 Z" fill="${body}"/><rect x="4" y="-214" width="156" height="12" rx="3" fill="${body}"/>`;
+ g+=`<rect x="32" y="-192" width="98" height="66" fill="${glass}"/>`;
+ if(o.driver)g+=o.driver;
+ g+=`<path d="M140 -128 L292 -128" stroke="${rim}" stroke-width="3" opacity=".8"/><path d="M4 -214 L160 -214" stroke="${rim}" stroke-width="3" opacity=".7"/><path d="M0 -40 Q0 -56 28 -56 L257 -56" fill="none" stroke="${rim}" stroke-width="2.5" opacity=".55"/>`;
+ g+=`<circle cx="300" cy="-112" r="9" fill="${lit?"#fff2c4":"#4a3626"}"/>`;
+ if(lit)g+=`<circle cx="300" cy="-112" r="26" fill="#ffd98a" opacity=".35"/>`;
+ g+=`</g>`;
+ if(o.smoke)g+=smoke(x+(o.smokeDx??(-63*s*dir)),y-205*s,26*s,o.smokeCol,o.smokeOp);
+ return g;
+}
+
+/* old fuel truck, facing right */
+function truck(x,y,s=1,dir=1,col="#1b120c",rim=C.rim){
+ return `<g transform="translate(${x},${y}) scale(${s*dir},${s})">
+ <rect x="-150" y="-110" width="170" height="70" rx="34" fill="${col}"/>
+ <path d="M-170 -40 L120 -40 L120 -62 L95 -62 L80 -125 L30 -125 L30 -62 L-170 -62Z" fill="${col}"/>
+ <path d="M95 -62 L150 -66 Q160 -64 160 -50 L160 -40 L95 -40Z" fill="${col}"/>
+ <rect x="40" y="-116" width="34" height="40" fill="#3b2a1c"/>
+ <circle cx="-110" cy="-36" r="24" fill="#0e0905" stroke="#3b2a1c" stroke-width="5"/><circle cx="-50" cy="-36" r="24" fill="#0e0905" stroke="#3b2a1c" stroke-width="5"/><circle cx="110" cy="-36" r="24" fill="#0e0905" stroke="#3b2a1c" stroke-width="5"/>
+ <path d="M-150 -110 Q-150 -112 -116 -112 L-14 -112" stroke="${rim}" stroke-width="3" fill="none" opacity=".7"/><path d="M30 -125 L80 -125" stroke="${rim}" stroke-width="3" opacity=".7"/>
+ </g>`;
+}
+
+/* living wagon (vagon) on wheels */
+function vagon(x,y,s=1,col="#22150d",rim=C.rim,lit=false){
+ return `<g transform="translate(${x},${y}) scale(${s})">
+ <rect x="-160" y="-170" width="320" height="140" rx="10" fill="${col}"/>
+ <path d="M-170 -170 Q0 -205 170 -170 Z" fill="${col}"/>
+ ${[-110,-40,30].map(wx=>`<rect x="${wx}" y="-140" width="40" height="34" fill="${lit?"#f2b65e":"#3a2a1c"}"/>`).join("")}
+ <rect x="95" y="-150" width="40" height="118" fill="#120b06"/>
+ <circle cx="-110" cy="-22" r="20" fill="#0e0905"/><circle cx="110" cy="-22" r="20" fill="#0e0905"/>
+ <rect x="150" y="-200" width="8" height="40" fill="${col}"/>
+ <path d="M-170 -170 Q0 -205 170 -170" stroke="${rim}" stroke-width="3" fill="none" opacity=".6"/>
+ </g>`;
+}
+
+/* horse, side view facing right; (x,y)=ground under belly */
+function horse(x,y,s=1,dir=1,col="#1a100a",gallop=false,rim=C.rim){
+ const L=gallop?
+  [["150,-92 172,-62 196,-58",10],["138,-90 150,-52 168,-36",10],["58,-94 34,-66 6,-62",11],["70,-90 62,-52 44,-32",11]]:
+  [["150,-92 154,-46 156,0",10],["136,-92 136,-46 132,0",10],["58,-94 54,-46 50,0",11],["72,-92 76,-46 80,0",11]];
+ return `<g transform="translate(${x},${y}) scale(${s*dir},${s}) translate(-100,0)" fill="${col}" stroke="${col}" stroke-linecap="round" stroke-linejoin="round">
+ ${L.map(([p,w])=>`<polyline points="${p}" stroke-width="${w}" fill="none"/>`).join("")}
+ <ellipse cx="104" cy="-110" rx="68" ry="30" stroke="none"/>
+ <polyline points="152,-118 176,-158" stroke-width="32" fill="none"/>
+ <polyline points="178,-164 206,-142" stroke-width="20" fill="none"/>
+ <path d="M172 -182 l6 -16 l6 15z" stroke-width="2"/>
+ <path d="M40 -120 Q8 ${gallop?-118:-100} -2 ${gallop?-92:-60}" stroke-width="10" fill="none"/>
+ <path d="M150 -136 Q160 -160 172 -176" stroke="${rim}" stroke-width="3" fill="none" opacity=".7"/>
+ <path d="M50 -134 Q100 -146 150 -132" stroke="${rim}" stroke-width="3" fill="none" opacity=".6"/>
+ </g>`;
+}
+
+/* characters: build, height scale, features */
+const CH={
+ S:{b:.74,h:1,hair:"thin"},
+ A:{b:1.38,h:1.05,cap:1,nose:1.9},
+ O:{b:1.3,h:1.0,nose:1.1},
+ T:{b:1.08,h:.86,long:1,nose:1},
+ N:{b:.72,h:.93,braid:1,dress:1,nose:.8},
+ M:{b:1.1,h:.98,nose:1}
+};
+const POSES={
+ stand:{h:[0,-91],sh:[0,-79],hp:[0,-48],eB:[-3,-63],hB:[-2,-47],eF:[3,-63],hF:[3,-47],kB:[-3,-24],fB:[-5,0],kF:[3,-24],fF:[6,0]},
+ fight:{h:[1,-91],sh:[0,-79],hp:[0,-48],eB:[-11,-62],hB:[-7,-51],eF:[11,-62],hF:[7,-51],kB:[-8,-24],fB:[-13,0],kF:[8,-24],fF:[13,0]},
+ walk:{h:[2,-91],sh:[1,-79],hp:[0,-48],eB:[6,-64],hB:[11,-52],eF:[-5,-64],hF:[-9,-51],kB:[-6,-25],fB:[-15,0],kF:[8,-26],fF:[13,0]},
+ carry:{h:[2,-91],sh:[1,-79],hp:[0,-48],eB:[-5,-64],hB:[-9,-51],eF:[7,-70],hF:[3,-83],kB:[-6,-25],fB:[-15,0],kF:[8,-26],fF:[13,0]},
+ point:{h:[0,-91],sh:[0,-79],hp:[0,-48],eB:[-3,-63],hB:[-2,-47],eF:[12,-74],hF:[25,-78],kB:[-3,-24],fB:[-5,0],kF:[3,-24],fF:[6,0]},
+ wave:{h:[0,-91],sh:[0,-79],hp:[0,-48],eB:[-3,-63],hB:[-2,-47],eF:[9,-92],hF:[13,-110],kB:[-3,-24],fB:[-5,0],kF:[3,-24],fF:[6,0]},
+ sitDown:{h:[9,-50],sh:[2,-50],hp:[-6,-14],eB:[8,-34],hB:[14,-30],eF:[9,-36],hF:[15,-31],kB:[10,-34],fB:[16,0],kF:[12,-32],fF:[19,0]},
+ sit:{h:[0,-60],sh:[-1,-48],hp:[-3,-14],eB:[3,-30],hB:[10,-24],eF:[4,-31],hF:[12,-25],kB:[12,-20],fB:[20,-2],kF:[14,-18],fF:[22,0]},
+ bench:{h:[0,-74],sh:[0,-62],hp:[-2,-31],eB:[5,-46],hB:[13,-40],eF:[7,-46],hF:[15,-42],kB:[12,-31],fB:[12,0],kF:[14,-30],fF:[15,0]},
+ lift:{h:[13,-82],sh:[8,-73],hp:[0,-46],eB:[14,-62],hB:[24,-66],eF:[16,-62],hF:[25,-64],kB:[-3,-23],fB:[-7,0],kF:[6,-24],fF:[9,0]},
+ limp:{h:[-3,-88],sh:[-1,-77],hp:[0,-47],eB:[-9,-66],hB:[-12,-54],eF:[6,-66],hF:[5,-54],kB:[-3,-24],fB:[-4,0],kF:[3,-24],fF:[5,0]},
+ stroke:{h:[0,-91],sh:[0,-79],hp:[0,-48],eB:[-3,-63],hB:[-2,-47],eF:[11,-82],hF:[21,-84],kB:[-3,-24],fB:[-5,0],kF:[3,-24],fF:[6,0]},
+ slap:{h:[2,-90],sh:[1,-79],hp:[0,-48],eB:[-9,-66],hB:[-14,-58],eF:[14,-80],hF:[27,-84],kB:[-6,-24],fB:[-11,0],kF:[7,-24],fF:[12,0]},
+ cheek:{h:[-3,-89],sh:[-1,-78],hp:[0,-48],eB:[-3,-63],hB:[-2,-47],eF:[8,-72],hF:[4,-86],kB:[-4,-24],fB:[-8,0],kF:[3,-24],fF:[6,0]},
+ read:{h:[1,-90],sh:[0,-79],hp:[0,-48],eB:[7,-64],hB:[13,-72],eF:[8,-64],hF:[14,-74],kB:[-3,-24],fB:[-5,0],kF:[3,-24],fF:[6,0]},
+ write:{h:[11,-50],sh:[5,-44],hp:[-4,-14],eB:[12,-30],hB:[20,-24],eF:[13,-31],hF:[22,-26],kB:[12,-20],fB:[20,-2],kF:[14,-18],fF:[22,0]},
+ hug:{h:[2,-92],sh:[1,-80],hp:[0,-48],eB:[9,-84],hB:[16,-92],eF:[10,-86],hF:[17,-94],kB:[-4,-24],fB:[-7,0],kF:[3,-24],fF:[4,0]},
+ hold:{h:[1,-91],sh:[0,-79],hp:[0,-48],eB:[8,-70],hB:[13,-84],eF:[9,-70],hF:[15,-86],kB:[-3,-24],fB:[-5,0],kF:[3,-24],fF:[6,0]},
+ prone:{h:[44,-8],sh:[34,-8],hp:[6,-7],eB:[40,-14],hB:[50,-16],eF:[38,-3],hF:[50,-5],kB:[-14,-6],fB:[-34,-3],kF:[-14,-3],fF:[-34,-1]},
+ ride:{h:[0,-91],sh:[0,-79],hp:[0,-50],eB:[5,-64],hB:[12,-58],eF:[6,-64],hF:[14,-58],kB:[9,-38],fB:[5,-16],kF:[10,-37],fF:[7,-15]},
+ rideBack:{h:[-1,-90],sh:[0,-79],hp:[0,-50],eB:[-6,-64],hB:[-2,-54],eF:[-5,-64],hF:[-1,-55],kB:[-9,-38],fB:[-5,-16],kF:[-10,-37],fF:[-7,-15]},
+ cook:{h:[6,-86],sh:[4,-76],hp:[0,-46],eB:[10,-62],hB:[20,-58],eF:[12,-62],hF:[24,-60],kB:[-2,-23],fB:[-4,0],kF:[4,-23],fF:[7,0]},
+ drive:{h:[1,-60],sh:[0,-48],hp:[-3,-16],eB:[8,-34],hB:[16,-32],eF:[9,-34],hF:[18,-33],kB:[12,-18],fB:[14,0],kF:[13,-17],fF:[16,0]},
+ doze:{h:[7,-52],sh:[2,-47],hp:[-3,-16],eB:[8,-34],hB:[16,-32],eF:[9,-34],hF:[18,-33],kB:[12,-18],fB:[14,0],kF:[13,-17],fF:[16,0]}
+};
+function person(o){
+ const ch=CH[o.k],P=POSES[o.pose||"stand"],k=o.s/100*ch.h,d=o.dir||1,b=ch.b,col=o.col||C.dark;
+ const pt=a=>[o.x+a[0]*k*d,o.y+a[1]*k];
+ const pl=(arr,w)=>`<polyline points="${arr.map(a=>pt(a).map(f).join(",")).join(" ")}" stroke-width="${f(w*k)}" fill="none"/>`;
+ const H=pt(P.h),hr=7.4*k;
+ const lb=Math.max(b,.85);
+ const arm=(s,e,h)=>pl([s,e],6.4*b)+pl([e,h],5*b)+`<circle cx="${f(pt(h)[0])}" cy="${f(pt(h)[1])}" r="${f(3.2*b*k)}" stroke="none"/>`;
+ const leg=(hp,kn,ft)=>pl([hp,kn],9.4*lb)+pl([kn,ft],7*lb)+pl([ft,[ft[0]+6,ft[1]+.6]],5.4*lb);
+ const torso=()=>{const a=pt(P.sh),c=pt(P.hp),vx=c[0]-a[0],vy=c[1]-a[1],L=Math.hypot(vx,vy)||1,ux=vx/L,uy=vy/L,nx=-uy,ny=ux;
+  const sw=9*b*k,ww=6.6*b*k,hw=7.6*b*k,m=[a[0]+vx*.58,a[1]+vy*.58],q=(p,s,e=0)=>`${f(p[0]+nx*s+ux*e)},${f(p[1]+ny*s+uy*e)}`;
+  const chest=-d*1.2*b*k;
+  return `<polygon points="${q(a,sw+chest,-1.5*k)} ${q(m,ww+chest*.4)} ${q(c,hw,2*k)} ${q(c,-hw,2*k)} ${q(m,-ww)} ${q(a,-sw,-1.5*k)}" stroke-width="${f(3.4*k)}"/>`};
+ let g=`<g fill="${col}" stroke="${col}" stroke-linecap="round" stroke-linejoin="round">`;
+ g+=arm(P.sh,P.eB,P.hB);
+ g+=leg(P.hp,P.kB,P.fB);
+ if(ch.long)g+=`<ellipse cx="${f(H[0]-3*k*d)}" cy="${f(H[1]+4*k)}" rx="${f(7*k)}" ry="${f(9.5*k)}" stroke="none"/>`;
+ if(ch.braid)g+=pl([[P.h[0]-5,P.h[1]+2],[P.sh[0]-7,P.sh[1]+6],[P.sh[0]-8,P.sh[1]+20]],3);
+ g+=torso();
+ g+=pl([P.h,P.sh],5.4*b);
+ if(o.coat){const s=pt(P.sh),kn=pt([(P.kB[0]+P.kF[0])/2,(P.kB[1]+P.kF[1])/2+4]),w=12*b*k;g+=`<path d="M${f(s[0]-w*.8)} ${f(s[1])} L${f(s[0]+w*.8)} ${f(s[1])} L${f(kn[0]+w*1.1)} ${f(kn[1])} L${f(kn[0]-w*1.3-(o.flap||0)*k*d)} ${f(kn[1]+3*k)}Z" stroke-width="${f(2*k)}"/>`}
+ if(ch.dress&&o.pose!=="prone"){const hp=pt(P.hp),kn=pt([(P.kB[0]+P.kF[0])/2,(P.kB[1]+P.kF[1])/2+6]),w=9*k;g+=`<path d="M${f(hp[0]-w)} ${f(hp[1]-6*k)} L${f(hp[0]+w)} ${f(hp[1]-6*k)} L${f(kn[0]+w*1.5)} ${f(kn[1])} L${f(kn[0]-w*1.5)} ${f(kn[1])}Z" stroke="none"/>`}
+ g+=leg(P.hp,P.kF,P.fF);
+ g+=arm(P.sh,P.eF,P.hF);
+ g+=`<circle cx="${f(H[0])}" cy="${f(H[1])}" r="${f(hr)}" stroke="none"/>`;
+ const hp=(dx,dy)=>`${f(H[0]+dx*k*d)} ${f(H[1]+dy*k)}`;
+ const nz=ch.nose||1;
+ g+=`<path d="M${hp(6,-3)} L${hp(7+3.6*nz,1+nz*.9)} L${hp(5.5,3.4)}Z" stroke-width="${f(k*.8)}"/>`;
+ if(ch.cap)g+=`<path d="M${hp(-7.6,-1.5)} Q${hp(-7,-10)} ${hp(1,-10.2)} Q${hp(7.5,-9.6)} ${hp(8,-3)} L${hp(15,-2.2)} L${hp(15,-0.6)} L${hp(-7.6,-0.4)}Z" stroke-width="${f(k)}"/>`;
+ if(ch.hair==="thin")g+=[-6,-3.5,-1,1.5,4].map((hx,i)=>`<path d="M${hp(hx,-6.6+Math.abs(hx)*.12)} q${f(.6*k*d)} ${f(-1.6*k)} ${f((i-1)*.9*k*d)} ${f(-2.4*k)}" stroke-width="${f(.8*k)}" fill="none"/>`).join("");
+ if(o.bandage)g+=`<path d="M${hp(-7.4,-2)} Q${hp(0,-6)} ${hp(7.4,-3.4)}" stroke="#efe2c4" stroke-width="${f(2.6*k)}" fill="none"/>`;
+ g+=`</g>`;
+ if(o.extra)g+=o.extra(pt,k,d);
+ return g;
+}
+/* person with rim light offset toward the light source */
+function P(o){
+ const r=o.rimCol||C.rim,dx=(o.light??-1)*o.s*.012;
+ return `<g transform="translate(${f(dx)},${f(-o.s*.004)})">${person({...o,col:r,extra:null})}</g>`+person(o);
+}
+
+/* close-up profile, facing right; (x,y)=centre of head, s = head height px */
+function profile(o){
+ const k=o.s/100,d=o.dir||1,col=o.col||C.dark,rim=o.rim||C.rim;
+ const nl=o.nl??12,nd=o.nd??2,jaw=o.shout?10:0;
+ const nose=o.lumpy?[[41+nl*.45,-8],[41+nl*.62,-4],[41+nl,6+nd],[41+nl*.95,14+nd],[41+nl*.5,16+nd*.6]]:[[41+nl,6+nd],[41+nl*.35,14+nd*.6]];
+ const pts=[[-6,-52],[22,-48],[38,-34],[41,-16],...nose,[42,18],[45,24],[40,28+jaw*.3],[43,32+jaw],[36,46+jaw],[12,54+jaw*.5],[16,74],[22,92],[o.wide?120:84,108],[o.wide?130:96,150],[-120,150],[-110,104],[-48,86],[-34,66],[-46,34],[-50,-6],[-40,-38]];
+ const tp=([a,b])=>`${f(o.x+a*k*d)},${f(o.y+b*k)}`;
+ let g=`<polygon points="${pts.map(tp).join(" ")}" fill="${rim}" transform="translate(${f(3*k*d)},${f(-2*k)})"/>`;
+ g+=`<polygon points="${pts.map(tp).join(" ")}" fill="${col}"/>`;
+ if(o.cap)g+=`<path d="M${tp([-54,-20])} Q${tp([-52,-66])} ${tp([2,-66])} Q${tp([36,-64])} ${tp([42,-34])} L${tp([74,-30])} Q${tp([76,-24])} ${tp([70,-22])} L${tp([-52,-14])}Z" fill="${col}"/><path d="M${tp([-54,-20])} Q${tp([-52,-66])} ${tp([2,-66])} Q${tp([36,-64])} ${tp([42,-34])} L${tp([74,-30])}" fill="none" stroke="${rim}" stroke-width="${f(2.4*k)}"/><path d="M${tp([-50,-30])} Q${tp([0,-40])} ${tp([40,-36])}" stroke="#3a2416" stroke-width="${f(2*k)}" fill="none"/>`;
+ if(o.hair)g+=[-34,-20,-6,8,20].map((hx,i)=>`<path d="M${tp([hx,-46+Math.abs(hx)*.1])} l${f((i-2)*2.5*k*d)} ${f(-7*k)}" stroke="${col}" stroke-width="${f(2*k)}" stroke-linecap="round"/>`).join("");
+ if(o.bandage)g+=`<path d="M${tp([-50,-18])} Q${tp([0,-34])} ${tp([40,-22])}" stroke="#efe2c4" stroke-width="${f(10*k)}" fill="none"/><circle cx="${f(o.x+30*k*d)}" cy="${f(o.y-26*k)}" r="${f(4*k)}" fill="#a8341f"/>`;
+ const ex=o.x+24*k*d,ey=o.y-8*k;
+ if(o.eye==="angry")g+=`<path d="M${f(ex-8*k*d)} ${f(ey-6*k)} L${f(ex+8*k*d)} ${f(ey+1*k)}" stroke="${rim}" stroke-width="${f(3*k)}" stroke-linecap="round"/><circle cx="${f(ex)}" cy="${f(ey+3*k)}" r="${f(2.4*k)}" fill="#fff1d6"/>`;
+ else if(o.eye==="down")g+=`<path d="M${f(ex-7*k*d)} ${f(ey+2*k)} q${f(7*k*d)} ${f(5*k)} ${f(14*k*d)} 0" stroke="${rim}" stroke-width="${f(2.4*k)}" fill="none" stroke-linecap="round"/>`;
+ else g+=`<ellipse cx="${f(ex)}" cy="${f(ey)}" rx="${f((o.big?5:3.6)*k)}" ry="${f((o.big?3.6:2.6)*k)}" fill="#f6e4c4"/><circle cx="${f(ex+1.2*k*d)}" cy="${f(ey)}" r="${f((o.big?2.4:1.7)*k)}" fill="${col}"/>`;
+ if(o.shout)g+=`<path d="M${tp([40,28])} L${tp([30,30])} L${tp([42,36])}Z" fill="#5a1d12"/>`;
+ if(o.tear)g+=`<path d="M${f(ex+4*k*d)} ${f(ey+10*k)} q${f(3*k)} ${f(8*k)} 0 ${f(12*k)} q${f(-3*k)} ${f(-4*k)} 0 ${f(-12*k)}" fill="#cfe3f0"/>`;
+ return g;
+}
+function hand(x,y,s,rot,col=C.dark,rim=C.rim){
+ return `<g transform="translate(${x},${y}) rotate(${rot}) scale(${s})"><path d="M0 0 C10 -18 42 -20 58 -8 L92 -10 Q100 -6 92 0 L64 2 L96 6 Q102 12 94 14 L62 12 L90 20 Q94 27 86 27 L58 22 L80 32 Q82 38 74 38 L44 30 Q18 30 0 18Z" fill="${col}" stroke="${rim}" stroke-width="2"/></g>`;
+}
+
+/* ---------------- scenes (W x 1000) ---------------- */
+const S={};
+S.cover=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#140a06"],[.42,"#4a2212"],[.66,"#b4541f"],[.8,"#f0a84c"]])}${rgrad(id+"g",[[0,"#ffd98a",.95],[.35,"#f3a447",.55],[1,"#f3a447",0]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${stars(W,300,70,11,.6)}
+<circle cx="${W*.66}" cy="640" r="430" fill="url(#${id}g)"/>
+<circle cx="${W*.66}" cy="650" r="150" fill="#fbd27c"/>
+${ridge(W,H,640,40,3,"#7a3a19",6)}${ridge(W,H,690,50,5,"#4a2412",7)}
+<rect y="735" width="${W}" height="265" fill="#1e110a"/>
+${furrows(W,H,735,W*.66,"#3a2214",40,.8)}
+${birds([[W*.3,260,22],[W*.34,300,16],[W*.38,240,13],[W*.8,330,15]],"#22120a")}
+${tractor(W*.52,860,1.65,-1,{smoke:1,smokeCol:"#5c3420",smokeOp:.5,smokeDx:63*1.65})}
+${P({k:"A",x:W*.72,y:900,s:420,dir:-1,pose:"fight",light:1})}
+${P({k:"S",x:W*.82,y:905,s:360,dir:-1,pose:"stand",light:1})}`;
+
+S.arrival=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#5b3a24"],[.55,"#c98d4e"],[.75,"#ecc489"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+<circle cx="${W*.5}" cy="160" r="70" fill="#fbe3a8" opacity=".9"/>
+${ridge(W,H,560,40,8,"#a8774a",8)}
+${[.06,.1,.13,.19,.24,.28].map((p,i)=>`<rect x="${W*p}" y="${548-i%3*6}" width="${30+i%2*16}" height="${22+i%3*5}" fill="#7d5434"/>`).join("")}
+${ridge(W,H,640,30,12,"#7e5230",9)}
+<rect y="690" width="${W}" height="310" fill="#4d311d"/>
+${tufts(W,700,990,90,4,"#6f8a3c")}
+${vagon(W*.6,860,1.25)}
+${smoke(W*.8,700,40,"#efe0c4",.45)}
+<path d="M${W*.78} 860 l40 -40 l40 40" stroke="#1d120b" stroke-width="10" fill="none"/>
+<ellipse cx="${W*.8}" cy="855" rx="40" ry="12" fill="#f19a3e" opacity=".9"/>
+${P({k:"N",x:W*.86,y:880,s:230,dir:-1,pose:"cook",col:"#24160d"})}
+${P({k:"N",x:W*.74,y:870,s:210,dir:1,pose:"stand",col:"#24160d"})}
+${truck(W*.38,880,1.2,1)}
+${P({k:"S",x:W*.17,y:930,s:330,dir:1,pose:"carry",light:-1})}
+<rect x="${W*.17+8}" y="${930-330*.86}" width="34" height="44" rx="8" fill="#3b2416" stroke="#f0a64a" stroke-width="2"/>`;
+
+S.vagon1=(W,H,id)=>`<defs>${rgrad(id+"l",[[0,"#f2b25a",.85],[1,"#f2b25a",0]])}</defs>
+<rect width="${W}" height="${H}" fill="#2a190e"/>
+${Array.from({length:14},(_,i)=>`<rect y="${i*72}" width="${W}" height="70" fill="${i%2?"#2f1d11":"#331f12"}"/>`).join("")}
+<circle cx="${W*.5}" cy="230" r="360" fill="url(#${id}l)"/>
+<path d="M${W*.5} 0 L${W*.5} 150" stroke="#140c07" stroke-width="4"/><rect x="${W*.5-14}" y="150" width="28" height="44" rx="10" fill="#ffd27a"/>
+<rect x="${W*.4}" y="420" width="${W*.62}" height="34" fill="#170e08"/><rect x="${W*.4}" y="420" width="${W*.62}" height="5" fill="#f0a64a" opacity=".7"/>
+<rect x="${W*.45}" y="770" width="${W*.6}" height="40" fill="#170e08"/>
+${P({k:"O",x:W*.72,y:420,s:430,dir:-1,pose:"bench",light:-1})}
+${P({k:"S",x:W*.22,y:1010,s:640,dir:1,pose:"stand",light:1})}
+<rect x="${W*.06}" y="610" width="70" height="90" rx="14" fill="#3b2416"/>`;
+
+S.mother=(W,H,id)=>`<defs>${rgrad(id+"l",[[0,"#e39a46",.9],[1,"#2a160b",1]],.75,.3,.8)}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}l)"/>
+${profile({x:W*.42,y:520,s:520,dir:1,hair:1,eye:"down",nl:9,nd:3})}
+${hand(W*.08,860,2.6,-12,"#1a100a")}`;
+
+S.brigDoor=(W,H,id)=>`<defs>${grad(id+"d",[[0,"#ffe0a0"],[1,"#e39a46"]])}</defs>
+<rect width="${W}" height="${H}" fill="#24160d"/>
+${Array.from({length:8},(_,i)=>`<rect x="${i*W/8}" width="${W/8-6}" height="${H}" fill="#2c1b10"/>`).join("")}
+<rect x="${W*.44}" y="140" width="${W*.13}" height="860" fill="url(#${id}d)"/>
+<path d="M${W*.44} 1000 L${W*.57} 1000 L${W*.72} 1000 L${W*.6} 860Z" fill="#e39a46" opacity=".25"/>
+${P({k:"T",x:W*.505,y:1000,s:640,dir:-1,pose:"stand",light:1,rimCol:"#ffe0a0"})}
+${P({k:"O",x:W*.8,y:1000,s:520,dir:-1,pose:"bench",light:-1})}
+${P({k:"S",x:W*.17,y:1000,s:520,dir:1,pose:"bench",light:1})}
+<rect x="${W*.08}" y="852" width="${W*.2}" height="22" fill="#170e08"/><rect x="${W*.7}" y="852" width="${W*.22}" height="22" fill="#170e08"/>`;
+
+S.ride=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#6a4126"],[.6,"#dca664"],[.8,"#efcf98"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${ridge(W,H,600,50,21,"#a2703f",7)}
+<rect y="660" width="${W}" height="340" fill="#5b3a21"/>
+${furrows(W,H,660,W*.82,"#3b2416",30,.55)}
+${tractor(W*.86,690,.32,1,{smoke:1,smokeCol:"#e9d6b4",smokeOp:.55})}
+<ellipse cx="${W*.76}" cy="690" rx="90" ry="14" fill="#c99863" opacity=".6"/>
+${horse(W*.3,960,2.3,1,"#1a100a",false)}
+${P({k:"T",x:W*.3+70,y:960-230*.55,s:330,dir:1,pose:"point",light:-1})}
+${P({k:"S",x:W*.3-30,y:960-230*.57,s:340,dir:1,pose:"ride",light:-1})}
+<path d="M${W*.3+70+25*3.3*.86} ${960-230*.55-78*3.3*.86} q60 -40 130 -50" stroke="#1a100a" stroke-width="5" fill="none"/>`;
+
+S.meet=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#5d3922"],[.6,"#d49a58"],[.78,"#ebc48a"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${ridge(W,H,560,40,31,"#9b6a3c",6)}
+<rect y="610" width="${W}" height="390" fill="#4b2f1b"/>
+${furrows(W,H,610,W*.3,"#2e1c10",34,.6)}
+${tractor(W*.98,880,1.25,-1,{smoke:1,smokeCol:"#e8d5b2",smokeOp:.4,smokeDx:63*1.25})}
+${P({k:"A",x:W*.6,y:930,s:560,dir:-1,pose:"fight",light:-1})}
+${P({k:"S",x:W*.2,y:950,s:500,dir:1,pose:"walk",light:-1})}`;
+
+S.angry=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#b9622a"],[1,"#f0b25a"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+<rect x="${W*.78}" y="380" width="46" height="620" fill="#1a100a"/><rect x="${W*.78-12}" y="370" width="70" height="22" fill="#1a100a"/>
+${smoke(W*.8,320,70,"#6d4a33",.55)}
+${profile({x:W*.34,y:600,s:520,dir:1,cap:1,lumpy:1,nl:30,nd:10,eye:"angry",shout:1,wide:1})}
+<path d="M${W*.34+300} 640 l60 -20 M${W*.34+305} 680 l70 0 M${W*.34+300} 720 l60 20" stroke="#1a100a" stroke-width="10" stroke-linecap="round"/>`;
+
+S.cabin=(W,H,id)=>`<defs>${grad(id+"w",[[0,"#e7b46a"],[1,"#8c5a2e"]])}</defs>
+<rect width="${W}" height="${H}" fill="#1b110a"/>
+<rect x="${W*.08}" y="70" width="${W*.84}" height="380" rx="10" fill="url(#${id}w)"/>
+${ridge(W*.84,380,250,30,40,"#6b4426",5).replace("<path",`<path transform="translate(${W*.08},70)"`)}
+<rect x="${W*.08}" y="70" width="${W*.84}" height="380" rx="10" fill="none" stroke="#0d0805" stroke-width="22"/>
+<path d="M0 500 L${W} 470 L${W} 1000 L0 1000Z" fill="#2b1b10"/>
+<path d="M0 500 L${W} 470" stroke="#f0a64a" stroke-width="3" opacity=".6"/>
+${[.26,.5,.74].map((p,i)=>`<circle cx="${W*p}" cy="760" r="${W*.085}" fill="#0f0905" stroke="#5b3d25" stroke-width="10"/><circle cx="${W*p}" cy="760" r="${W*.07}" fill="#e9dcc0"/><line x1="${W*p}" y1="760" x2="${W*p+Math.cos(-2.2+i)*W*.055}" y2="${760+Math.sin(-2.2+i)*W*.055}" stroke="#1b110a" stroke-width="7" stroke-linecap="round"/>`).join("")}
+<text x="${W*.5}" y="${880}" text-anchor="middle" font-size="44" fill="#d9b98a" font-weight="700">МАСЛО</text>
+<text x="${W*.5}" y="610" text-anchor="middle" font-size="${Math.min(150,W*.14)}" fill="none" stroke="#f3d9a6" stroke-width="4" transform="rotate(-8 ${W*.5} 610)" style="font-family:'PT Serif',serif;font-style:italic">Алданыш</text>`;
+
+S.nightdrive=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#05060c"],[.7,"#16182a"],[1,"#2a1d22"]])}${grad(id+"b",[[0,"#ffe2a0"],[1,"#ffe2a000"]],false)}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${stars(W,640,150,51)}
+<circle cx="${W*.16}" cy="180" r="46" fill="#efe6cf"/><circle cx="${W*.16+18}" cy="170" r="42" fill="#07080e"/>
+${ridge(W,H,690,30,52,"#0d0c12",6)}
+<rect y="740" width="${W}" height="260" fill="#0a0808"/>
+${tractor(W*.36,860,1.2,1,{lights:1,beam:1600,beamId:id+"b",glass:"#1d1a24",rim:"#9fb7d6",driver:person({k:"S",x:75,y:-118,s:110,pose:"doze",col:"#06060a"})})}`;
+
+S.ravine=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#0b0d18"],[1,"#263048"]])}${rgrad(id+"m",[[0,"#ffcf73",.95],[.3,"#ffb24a",.4],[1,"#ffb24a",0]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${stars(W,400,70,61,.6)}
+<path d="M0 560 Q${W*.3} 540 ${W*.5} 620 L${W*.62} 1000 L0 1000Z" fill="#141018"/>
+<path d="M${W*.58} 1000 Q${W*.66} 700 ${W} 650 L${W} 1000Z" fill="#100c12"/>
+<g transform="rotate(24 ${W*.48} 720)">${tractor(W*.6,760,1,1,{glass:"#1d1a24",rim:"#9fb7d6"})}</g>
+${smoke(W*.66,560,40,"#c8cfe0",.35)}
+<circle cx="${W*.24}" cy="760" r="230" fill="url(#${id}m)"/>
+${P({k:"S",x:W*.22,y:880,s:300,dir:1,pose:"cheek",light:1,rimCol:"#ffcf73"})}
+<path d="M${W*.22+20} ${880-300*.9} l2 -14" stroke="#ffd27a" stroke-width="5"/>
+<path d="M${W*.22+14} ${880-300*.84} q-4 26 4 48" stroke="#b0261a" stroke-width="7" fill="none"/>`;
+
+S.dawn=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#2b2238"],[.5,"#a6553a"],[.75,"#f3b45e"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+<circle cx="${W*.78}" cy="520" r="90" fill="#fde0a0"/>
+${ridge(W,H,500,60,71,"#3e2420",5)}
+<rect y="600" width="${W}" height="400" fill="#2a1912"/>
+<path d="M${W*.62} 540 Q${W*.5} 700 ${W*.2} 1000" stroke="#4f3022" stroke-width="40" fill="none"/>
+<path d="M${W*.62} 540 Q${W*.5} 700 ${W*.2} 1000" stroke="#1d120b" stroke-width="8" stroke-dasharray="18 14" fill="none"/>
+${P({k:"A",x:W*.63,y:540,s:110,dir:-1,pose:"walk",light:1,rimCol:"#ffd38a"})}
+${birds([[W*.3,300,16],[W*.36,250,12],[W*.42,330,10]],"#2a160b")}
+${tractor(W*.32,880,.9,1,{})}
+${P({k:"S",x:W*.56,y:930,s:420,dir:-1,pose:"sitDown",light:1,rimCol:"#ffc36a"})}`;
+
+S.lift=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#6b4a3a"],[.6,"#e4a560"],[.85,"#f6d59a"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${ridge(W,H,640,40,81,"#9a6a42",6)}
+<path d="M0 760 L${W*.7} 740 L${W*.78} 1000 L0 1000Z" fill="#3a2416"/>
+<path d="M${W*.7} 740 L${W*.78} 1000" stroke="#f0a64a" stroke-width="4"/>
+<path d="M${W*.78} 1000 L${W*.8} 880 L${W} 860 L${W} 1000Z" fill="#1f130b" opacity=".9"/>
+${P({k:"A",x:W*.36,y:960,s:600,dir:1,pose:"lift",light:-1})}
+${P({k:"S",x:W*.36+600*1.05*.27,y:930,s:520,dir:-1,pose:"limp",light:-1})}`;
+
+S.cards=(W,H,id)=>`<defs>${rgrad(id+"l",[[0,"#f2b25a",.9],[1,"#20120a",1]],.5,.25,.75)}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}l)"/>
+<rect x="${W*.5-12}" y="160" width="24" height="40" rx="8" fill="#ffd27a"/>
+<rect x="${W*.06}" y="650" width="${W*.5}" height="30" fill="#140c07"/>
+${[.12,.2,.28,.36,.44].map((p,i)=>`<rect x="${W*p}" y="634" width="30" height="20" fill="#efe2c4" transform="rotate(${i*9-14} ${W*p+15} 644)"/>`).join("")}
+${P({k:"M",x:W*.1,y:1000,s:560,dir:1,pose:"bench",col:"#160d07"})}
+${P({k:"M",x:W*.48,y:1000,s:540,dir:-1,pose:"bench",col:"#160d07"})}
+${profile({x:W*.74,y:540,s:330,dir:-1,hair:1,bandage:1,nl:9,nd:3})}
+${hand(W*.98,360,1.9,160,"#1a100a")}`;
+
+S.flashback=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#2a120a"],[1,"#7d3417"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${stars(W,500,60,91,.5)}
+<path d="M${W*.62} 760 L${W*.62} 560 L${W*.78} 500 L${W*.94} 560 L${W*.94} 760Z" fill="#1d0e07"/>
+<rect x="${W*.7}" y="600" width="70" height="70" fill="#f0a64a"/>
+<rect y="760" width="${W}" height="240" fill="#26110a"/>
+${horse(W*.34,940,2.4,1,"#140905",true,"#f0a64a")}
+${P({k:"T",x:W*.31,y:940-240*.62,s:320,dir:-1,pose:"rideBack",light:1})}
+<path d="M${W*.31-40} ${940-240*.62-150} l80 30 M${W*.31-40} ${940-240*.62-120} l80 30" stroke="#d9b98a" stroke-width="5"/>
+<path d="M${W*.1} 980 q60 -40 120 -10" stroke="#f0a64a" stroke-width="4" fill="none" opacity=".6"/>`;
+
+S.brothers=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#07080f"],[.75,"#1b1a2b"],[1,"#382024"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${stars(W,700,190,101)}
+<path d="M0 ${H*.18} Q${W*.5} ${H*.05} ${W} ${H*.3}" stroke="#d9cbe0" stroke-width="80" opacity=".05" fill="none"/>
+${ridge(W,H,760,20,102,"#0b0a10",5)}
+${tractor(W*.88,900,.9,-1,{glass:"#1d1a24",rim:"#9fb7d6"})}
+${P({k:"A",x:W*.38,y:960,s:560,dir:1,pose:"stroke",light:1,rimCol:"#9fb7d6"})}
+${P({k:"S",x:W*.38+560*1.05*.27,y:965,s:470,dir:-1,pose:"stand",light:1,rimCol:"#9fb7d6"})}`;
+
+S.slap=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#c47234"],[1,"#f0c07a"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+<rect y="620" width="${W}" height="380" fill="#6a4426"/>
+${tractor(W*.95,700,.9,-1,{smoke:0})}
+<path d="M${W*.42} 980 L${W} 720 L${W} 1000Z" fill="#2b1a0e" opacity=".55"/>
+${Array.from({length:9},(_,i)=>`<rect x="${W*.1+i*44}" y="930" width="38" height="18" rx="4" fill="#24170e" transform="rotate(${i*3} ${W*.1+i*44} 930)"/>`).join("")}
+${P({k:"A",x:W*.46,y:960,s:580,dir:1,pose:"slap",light:-1})}
+${P({k:"S",x:W*.46+580*1.05*.34,y:965,s:500,dir:-1,pose:"cheek",light:-1})}`;
+
+S.confess=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#05060c"],[.8,"#141526"],[1,"#24182a"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${stars(W,760,240,111)}
+<circle cx="${W*.84}" cy="160" r="36" fill="#efe6cf"/>
+${ridge(W,H,800,20,112,"#0a090f",6)}
+${tractor(W*.3,880,.95,1,{glass:"#1d1a24",rim:"#9fb7d6"})}
+${P({k:"A",x:W*.56,y:920,s:420,dir:1,pose:"sit",light:-1,rimCol:"#9fb7d6"})}
+${P({k:"S",x:W*.72,y:922,s:380,dir:-1,pose:"sit",light:-1,rimCol:"#9fb7d6"})}`;
+
+S.letter=(W,H,id)=>`<defs>${rgrad(id+"b",[[0,"#ffe6a8",.95],[.5,"#f2b25a",.35],[1,"#0c0806",0]],.5,.55,.55)}${grad(id+"f",[[0,"#ffe6a800"],[1,"#ffe6a8"]],false)}</defs>
+<rect width="${W}" height="${H}" fill="#0c0806"/>
+${stars(W,240,60,121,.5)}
+<circle cx="${W*.46}" cy="640" r="${W*.48}" fill="url(#${id}b)"/>
+<rect x="${W*.28}" y="700" width="${W*.42}" height="300" rx="20" fill="#3d2414"/><rect x="${W*.28}" y="700" width="${W*.42}" height="8" fill="#f0a64a" opacity=".7"/>
+<g transform="rotate(-4 ${W*.48} 690)"><rect x="${W*.36}" y="640" width="${W*.26}" height="64" fill="#f4e7cd"/>${Array.from({length:3},(_,i)=>`<path d="M${W*.38} ${658+i*16} q${W*.04} -5 ${W*.08} 0 t${W*.08} 0" stroke="#3a2a1c" stroke-width="3" fill="none"/>`).join("")}</g>
+
+${P({k:"S",x:W*.18,y:1000,s:620,dir:1,pose:"write",light:1,rimCol:"#f2b25a"})}
+<path d="M${W*.18+620*.22} ${1000-620*.27} l26 -46" stroke="#0c0806" stroke-width="7" stroke-linecap="round"/>
+${P({k:"A",x:W*.86,y:1000,s:600,dir:-1,pose:"hold",col:"#0d0805",rimCol:"#f2b25a",light:-1})}
+<path d="M${W*.86-94} 458 L${W*.5} 610 L${W*.5} 740Z" fill="url(#${id}f)" opacity=".55"/><rect x="${W*.86-112}" y="446" width="36" height="22" rx="5" fill="#ffe6a8"/>`;
+
+S.reply=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#9a6a42"],[1,"#e3c08b"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${ridge(W,H,600,40,131,"#8b6040",6)}
+<rect y="660" width="${W}" height="340" fill="#4a2f1b"/>
+${furrows(W,H,660,W*.5,"#2c1a0f",30,.5)}
+${tractor(W*.24,860,1,-1,{})}
+${P({k:"A",x:W*.66,y:960,s:600,dir:-1,pose:"read",light:1})}
+<rect x="${W*.66-600*1.05*.16}" y="${960-600*1.05*.8}" width="60" height="78" fill="#f4e7cd" transform="rotate(-8 ${W*.66-600*1.05*.13} ${960-600*1.05*.76})"/>
+${P({k:"S",x:W*.14,y:880,s:260,dir:-1,pose:"sitDown",light:1})}`;
+
+S.leave=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#3d2a2a"],[.6,"#c07a46"],[.85,"#e9b87a"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+<path d="M0 620 Q${W*.5} 440 ${W} 520 L${W} 1000 L0 1000Z" fill="#7a5233"/>
+${truck(W*.78,510,.4,-1,"#1a100a")}
+${P({k:"A",x:W*.67,y:525,s:150,dir:-1,pose:"wave",light:1,coat:1,flap:6})}
+<path d="M${W*.04} 820 Q${W*.5} 700 ${W} 760 L${W} 1000 L0 1000Z" fill="#3a2414"/>
+${tractor(W*.62,950,1.05,-1,{})}
+${P({k:"S",x:W*.12,y:940,s:620,dir:1,pose:"prone",light:-1})}
+<path d="M${W*.44} 930 q30 -40 70 -18 q20 30 -30 34z" fill="#24170e"/>`;
+
+S.autumn=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#1c1424"],[.55,"#6b3a32"],[.8,"#d98a4a"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${stars(W,300,40,141,.5)}
+${ridge(W,H,620,40,142,"#3a2420",7)}
+<rect y="680" width="${W}" height="320" fill="#24160e"/>
+${furrows(W,H,680,W*.3,"#3a2316",36,.7)}
+<path d="M0 700 L${W} 690" stroke="#5a3a26" stroke-width="18"/>
+${truck(W*.68,720,.85,-1,"#140c07","#f0a64a")}
+<rect x="${W*.68-100}" y="${720-115*.85}" width="22" height="34" fill="#f3c36d"/>
+${P({k:"A",x:W*.52,y:800,s:330,dir:-1,pose:"walk",light:1,coat:1,flap:4})}
+${tractor(W*.24,900,1,1,{})}
+${P({k:"S",x:W*.3,y:930,s:340,dir:1,pose:"stand",light:1})}`;
+
+S.hug=(W,H,id)=>`<defs>${rgrad(id+"g",[[0,"#f3b25a",1],[.45,"#a8502a",.9],[1,"#1a0f0a",1]],.5,.75,.85)}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}g)"/>
+${stars(W,300,50,151,.45)}
+${ridge(W,H,820,30,152,"#140c07",5)}
+${P({k:"A",x:W*.43,y:1040,s:900,dir:1,pose:"stroke",coat:1,light:-1})}
+${P({k:"S",x:W*.43+900*1.05*.2,y:1030,s:740,dir:-1,pose:"hug",light:1})}`;
+
+S.final=(W,H,id)=>`<defs>${grad(id+"s",[[0,"#0d0a14"],[.55,"#3a2230"],[.78,"#c06a3c"],[.86,"#f0a64a"]])}</defs>
+<rect width="${W}" height="${H}" fill="url(#${id}s)"/>
+${stars(W,560,160,161)}
+${ridge(W,H,780,24,162,"#2a160e",8)}
+<rect y="820" width="${W}" height="180" fill="#140c07"/>
+${furrows(W,H,820,W*.72,"#2a180e",40,.7)}
+${tractor(W*.86,880,.38,-1,{})}
+${P({k:"A",x:W*.58,y:900,s:170,dir:1,pose:"walk",coat:1,light:-1})}
+${P({k:"S",x:W*.62,y:902,s:150,dir:1,pose:"walk",light:-1})}`;
+
+/* mini portraits for the cast strip */
+const mini=(o)=>`<svg viewBox="0 0 100 100" aria-hidden="true">${profile({x:46,y:58,s:62,...o})}</svg>`;
+
+/* ---------------- story data ---------------- */
+const PAGES=[
+ {cover:1},
+ {title:"Тыңға келген бала",sub:"Оқиғаның басталуы. Көктем, тың жердегі совхоз, жаңа ортаға келген он сегіз жасар Сұлтан.",cast:1,rows:[
+  {r:2.35,p:[{id:"2a",scene:"arrival",c:"SN",cap:[{t:"Аласапыран көктемнің кезі еді. Мен үш айлық механизаторлар курсын бітіріп, тыңдағы бір совхозға дәл осы кезеңде келіп едім.",x:2.5,y:4,mw:"46%",mmw:"78%"}],
+   pr:"Wide establishing shot: early spring on the Virgin Lands steppe, thawing sandy earth with first green shoots, a scattered sovkhoz far on the horizon. Field camp (kos): a mobile living wagon on wheels, two women cooks at a smoking open hearth, a fuel truck. Thin young Sultan arrives on foot with a sack over his shoulder."}]},
+  {r:2.1,p:[{id:"2b",w:1.25,scene:"vagon1",c:"SO",b:[{t:"Иә, бала, бізге келдің бе? Жасың нешеде?",who:"Олжабек",x:44,y:6,tail:"br",mw:"40%"},{t:"Он сегіздемін.",who:"Сұлтан",x:3,y:30,tail:"bl",mw:"30%"}],
+   pr:"Interior of a wooden living wagon lit by a kerosene lamp. Olzhabek lies on the upper bunk, legs dangling, squinting down at newcomer Sultan who stands below with his bag."},
+   {id:"2c",w:1,scene:"mother",c:"SO",b:[{t:"Менің анам жоқ.",who:"Сұлтан",x:6,y:6,tail:"bl",mw:"44%"},{t:"Қой, қайғырма. Міне дала, міне трактор, мін де жер жырт, қайратыңды аямасаң болғаны.",who:"Олжабек",x:38,y:52,tail:"br",mw:"58%",mmw:"62%"}],
+   pr:"Close-up profile of Sultan looking down in grief; Olzhabek's huge shovel-like palm rests on his shoulder. Warm lamp light."}]},
+  {r:2.7,p:[{id:"2d",scene:"brigDoor",c:"SOT",b:[{t:"А, бізге келетін тракторист сен емессің бе? Жақсы, Шойынқұлақпен бірге істейтін боласың.",who:"Бригадир",x:58,y:6,tail:"bl",mw:"38%",mmw:"52%"},{t:"«Шойынқұлақ»... Аты қызық екен.",who:"Сұлтан",x:3,y:8,tail:"bl",kind:"think",mw:"30%",mmw:"40%"}],
+   pr:"The short, oil-smelling brigade leader Tileugabyl appears in the bright wagon doorway, grinning with yellowish teeth, hair grown down to his neck. Sultan sits eating bread on a bench, Olzhabek on the right."}]}
+ ]},
+ {title:"Шойынқұлақ",sub:"Оқиғаның дамуы. Сұлтан болашақ кезектесімен танысады. Алғашқы кездесу тартыстан басталады.",rows:[
+  {r:2.4,p:[{id:"3a",scene:"ride",c:"ST",b:[{t:"Ана тракторды көрдің бе? Сенің баратының сол, қазір ауыстыруға тиіссің.",who:"Бригадир",x:42,y:6,tail:"bl",mw:"36%",mmw:"55%"}],cap:[{t:"Түс ауа бригадир мені атқа мінгестіріп алды да, жұмыс жаққа қарай алып жүрді.",x:2,y:4,mw:"32%",mmw:"40%"}],
+   pr:"Brigade leader on horseback with Sultan sitting behind him, pointing with his home-made whip at a crawler tractor ploughing a quarter-kilometre away. Midday, wide steppe, fresh furrows."}]},
+  {r:2.05,p:[{id:"3b",w:1.3,scene:"meet",c:"SA",b:[{t:"Саламатсыз ба?",who:"Сұлтан",x:3,y:8,tail:"bl",mw:"26%"},{t:"Сен «сізіңді» қоя тұр. Менімен бірге істейді екенсің, құрдас боласың. Трактор айдауға шамаң келе ме?",who:"Шойынқұлақ",x:42,y:5,tail:"bl",mw:"46%",mmw:"58%"}],
+   pr:"Ploughed field. Huge Aldanysh has jumped off his tractor and stands motionless, legs apart, fists ready as if for a fight. Thin Sultan approaches across the soft furrows."},
+   {id:"3c",w:1,scene:"angry",c:"A",b:[{t:"Сен бала несің!",who:"Шойынқұлақ",x:5,y:5,tail:"bl",kind:"shout",mw:"50%"},{t:"Мен немін? Адаммын.",who:"Сұлтан",x:58,y:22,tail:"tl",mw:"38%"}],cap:[{t:"Ұрысқанда үстіңгі ерні желді күнгі түндіктей желп-желп етеді.",x:3,y:80,mw:"42%",mmw:"44%"}],
+   pr:"Extreme close-up profile of furious Aldanysh shouting, oily cap, big lumpy crooked nose, thick upper lip flapping; tractor exhaust pipe with bluish smoke behind."}]},
+  {r:2.6,p:[{id:"3d",scene:"cabin",c:"S",b:[{t:"Мұның Шойынқұлағы несі, Алданышы несі?",who:"Сұлтан",x:3,y:6,kind:"think",tail:"bl",mw:"28%",mmw:"44%"}],cap:[{t:"«Масло» деген көрсеткіштің дәл үстінде «Алданыш» деп жантайта жазылған. Бұл «Ер Төстік» ертегісіндегі Шойынқұлаққа теңеп, құрдастарының таққан айдары емес пе екен?",x:68,y:6,mw:"30%",mmw:"44%"}],
+   pr:"Inside the tractor cabin: worn dashboard with round gauges, the word 'Aldanysh' scratched in big slanted letters above the oil gauge; through the windshield the sunny steppe."}]}
+ ]},
+ {title:"Түнгі жыра",sub:"Негізгі оқиғалар. Алғашқы түнгі кезек апатпен аяқталады. Бірақ дәл осы түн екеуін жақындатады.",rows:[
+  {r:2.4,p:[{id:"4a",scene:"nightdrive",c:"S",cap:[{t:"Трактор мені бір жоғары, бір төмен тербеп, тыныш бір дүниеге жетектегендей, ұйқымды ұйыстыра түседі. Өстіп келе жатып, ұйықтап кетіппін.",x:56,y:5,mw:"40%",mmw:"60%",dark:1}],
+   pr:"Night ploughing: a lone crawler tractor with its headlight beam cutting the darkness under a vast starry sky and thin moon; inside the cabin Sultan dozes, head drooping."}]},
+  {r:2.05,p:[{id:"4b",w:1,scene:"ravine",c:"S",sfx:[{t:"САРТ!",x:58,y:8,r:-10}],cap:[{t:"Трактор су қазып кеткен жыраға тұмсығымен тіреле тоқтапты. Сіріңке шағып қарасам — қан!",x:3,y:4,mw:"52%",mmw:"64%",dark:1}],
+   pr:"Pre-dawn blue darkness: the tractor has slid nose-first into a washed-out gully, rear lifted, radiator steaming. Sultan strikes a match and sees blood on his hand from a gash on his forehead."},
+   {id:"4c",w:1,scene:"dawn",c:"SA",b:[{t:"Дәл өзі — Шойынқұлақ! «Біттім»...",who:"Сұлтан",x:4,y:6,kind:"think",tail:"bl",mw:"48%"}],cap:[{t:"Сонау белден әлдекімнің қурай сияқты мұнартқан тұлғасын көрдім.",x:44,y:74,mw:"52%"}],
+   pr:"Dawn, larks rising. The track line from the far ridge leads straight to the stuck tractor. A distant silhouette walks down along it. Sultan sits hunched, head down, waiting for punishment."}]},
+  {r:2.4,p:[{id:"4d",scene:"lift",c:"SA",b:[{t:"Ой Сұлтан, не болды, аманбысың? Ұйықтап қалдың ғой сен. Оқасы жоқ, бәрі де болады.",who:"Шойынқұлақ",x:3,y:5,tail:"bl",mw:"32%",mmw:"46%"},{t:"Алданыш, сен мұны ешкімге айтпашы.",who:"Сұлтан",x:58,y:5,tail:"bl",mw:"24%",mmw:"38%"},{t:"Жарайды, қалсын екеуміздің арамызда. Бірақ екіншілей ұйқың сергек болсын.",who:"Шойынқұлақ",x:3,y:64,tail:"tr",mw:"30%",mmw:"44%"}],cap:[{t:"Үлкен құлама жарға елу метрдей-ақ жетпей тоқтаппын.",x:72,y:78,mw:"26%",mmw:"30%"}],
+   pr:"Morning. Huge Aldanysh lifts bloodied Sultan up by the armpits with unexpected tenderness; Sultan weeps. Fifty metres behind them the edge of a steep cliff."}]}
+ ]},
+ {title:"Вагондағы әңгіме",sub:"Тартыс шиеленіседі. Сұлтан Шойынқұлақтың өткенін, мінезін, жүрек сырын біртіндеп таниды.",rows:[
+  {r:2.1,p:[{id:"5a",w:1.15,scene:"cards",c:"SOM",b:[{t:"Мына шекеңдегі немене, ана Шойынқұлақ ұрғаннан сау ма?",who:"Олжабек",x:3,y:5,tail:"bl",mw:"40%"},{t:"Жоқ. Әлгінде бір қатып қалған гайканы балғамен соғамын деп...",who:"Сұлтан",x:44,y:70,tail:"tr",mw:"44%",mmw:"54%"}],
+   pr:"Wagon interior, workers playing cards under a lamp. Olzhabek bandages Sultan's forehead; Sultan keeps the secret and blames a stuck nut."},
+   {id:"5b",w:1,scene:"flashback",c:"T",cap:[{t:"Мақыштың әңгімесі: «Оңбаған Шойынқұлақ!» деген бригадирді Шойынқұлақ ерге теріс қарай отырғызып, шылбырмен шандып, асау тайды қоя беріпті.",x:3,y:4,mw:"60%",mmw:"72%",dark:1}],b:[{t:"Ойбай, Мақыш, мына масқарашылық тісіңнен шыға көрмесін!",who:"Тілеуғабыл",x:52,y:62,tail:"bl",mw:"44%",mmw:"46%"}],
+   pr:"Flashback in red-sepia: at night an unbroken colt gallops around a mud-brick house; the brigade leader is tied backwards in the saddle, clutching it in terror."}]},
+  {r:2.1,p:[{id:"5c",w:1,scene:"brothers",c:"SA",cap:[{t:"Ол жас кезінде Балалар үйінде тәрбиеленген, әскери борышын өтеп, осында келген. Оның өзінен басқа ешкімі жоқ еді.",x:3,y:4,mw:"56%",mmw:"64%",dark:1}],b:[{t:"Сендей інім болса мен қандай бақытты болар едім, Сұлтан.",who:"Алданыш",x:52,y:52,tail:"bl",mw:"44%",mmw:"48%"}],
+   pr:"Starry night by the tractor. Aldanysh, who took Sultan's night shift, gently strokes the boy's sparse hair like an older brother."},
+   {id:"5d",w:1.15,scene:"slap",c:"SA",sfx:[{t:"ШАРТ!",x:60,y:30,r:-12}],b:[{t:"Сен неге арықсың-ей?",who:"Шойынқұлақ",x:3,y:5,tail:"bl",mw:"34%"},{t:"Сен неге Шойынқұлақсың?",who:"Сұлтан",x:58,y:5,tail:"br",mw:"38%"}],cap:[{t:"Содан кейін мен оны ешқашан да «Шойынқұлақ» демейтін болдым.",x:3,y:80,mw:"46%",mmw:"54%"}],
+   pr:"Hot afternoon beside the tractor with a broken track chain on the ground. Offended Aldanysh slaps Sultan; the boy holds his burning cheek."}]}
+ ]},
+ {title:"Хат",sub:"Шарықтау шегі. Алданыш жүрек сырын ашады. Сұлтанның қолымен жазылған хаттар жауапсыз қалмайды...",rows:[
+  {r:2.3,p:[{id:"6a",scene:"confess",c:"SA",b:[{t:"Сұлтан, сен тісіңнен шығармайсың ба? Айтшы, сен ғашық болып көрдің бе?",who:"Алданыш",x:3,y:6,tail:"bl",mw:"34%",mmw:"48%"},{t:"Сен біреуге ғашықсың ғой, Алданыш?",who:"Сұлтан",x:62,y:6,tail:"bl",mw:"28%",mmw:"38%"},{t:"Иә. Мен Нәзираны сүйемін.",who:"Алданыш",x:30,y:44,tail:"bl",mw:"26%",mmw:"34%"}],
+   pr:"Deep night, engine switched off, huge sky full of stars. The two friends sit on the ground by the dark tractor; Aldanysh confesses his love in a trembling voice."}]},
+  {r:2.0,p:[{id:"6b",w:1,scene:"letter",c:"SA",b:[{t:"Қымбатты, жаннан артық көруші ақ сәулем Нәзира!..",who:"Алданыш",x:4,y:5,tail:"bl",mw:"46%"},{t:"Өй, мынауың амандық хат қой, жаным-ау.",who:"Сұлтан",x:4,y:27,tail:"bl",mw:"40%"}],note:[{t:"Сарғайып жүрек езілді,<br>Сен үшін пида болсыншы,<br>Бақытқа бөлеп сезімді<br>Жанымды нұрға толтыршы.",lab:"Хаттың соңғы шумағы",x:50,y:5,o:60,mw:"46%",mmw:"52%",r:3}],
+   pr:"Night, a pocket flashlight beam on a sheet of paper laid on a fuel canister; Sultan writes the love letter, Aldanysh leans in, excited like a child."},
+   {id:"6c",w:1.2,scene:"reply",c:"SA",note:[{t:"Менің басқа жігітім бар. Енді көп байланыса беруші болма. Осымен бәрі де бітсін, Шойынқұлақ.",lab:"Нәзираның жауабы",x:3,y:5,mw:"44%",mmw:"56%",r:-3}],cap:[{t:"Ол оқып шығып, есінен айырылған адамша, сол орнында қатты да қалды.",x:52,y:78,mw:"44%",mmw:"48%"}],
+   pr:"Daytime field. Aldanysh stands frozen reading the short reply letter; Sultan has walked off to sit in the tractor's shade, unable to watch."}]},
+  {r:2.5,p:[{id:"6d",scene:"leave",c:"SA",cap:[{t:"Бір күні Нәзираның күйеуге тигенін естідік. Шойынқұлақ мүлде өзгеріп кетті.",x:3,y:4,mw:"34%",mmw:"50%"},{t:"Сонау қия бетте солдат шинелінің етегі желбіреп, кетіп бара жатқан Шойынқұлақты көрдім.",x:66,y:66,mw:"32%",mmw:"40%"}],note:[{t:"Сұлтан, мүмкін тағы бір жерде кездесіп қалармыз. Мен кеттім, қош бол.",lab:"Газет арасынан түскен қағаз",x:38,y:5,mw:"28%",mmw:"42%",r:3}],
+   pr:"Far up the slope Aldanysh in a soldier's greatcoat climbs into a truck, waving his cap; in the foreground Sultan lies face-down by the tractor weeping, his thrown-off jacket beside him."}]}
+ ]},
+ {title:"Сағыныш",sub:"Шығарманың аяқталуы. Жаз өтіп, күз келеді. Тың далада зябь жыртылып жатыр.",finale:1,rows:[
+  {r:2.4,p:[{id:"7a",scene:"autumn",c:"SA",cap:[{t:"Жаз болды. Егін орылып бітіп, күз де келді. Бір күні ымырт жабылған уақытта жол жиегіне май таситын машина тұра қалды.",x:3,y:4,mw:"40%",mmw:"60%",dark:1}],
+   pr:"Autumn dusk over ploughed fallow. A fuel truck has stopped on the roadside; a big man in a greatcoat jumps out and strides toward Sultan, who is dusting off by his tractor."}]},
+  {r:2.0,p:[{id:"7b",w:1,scene:"hug",c:"SA",b:[{t:"Өй, ақымақ, сен Сұлтанбысың-ей!",who:"Алданыш",x:4,y:5,tail:"bl",kind:"shout",mw:"52%"},{t:"Шойынқұлағым!",who:"Сұлтан",x:58,y:30,tail:"bl",mw:"36%"}],
+   pr:"Silhouettes against the glowing dusk: Sultan throws his arms around giant Aldanysh's shoulders; Aldanysh strokes his head."},
+   {id:"7c",w:1.25,scene:"final",c:"SA",b:[{t:"Тыңды сағындым, сонан соң, ақымақ, сені сағындым ғой мен.",who:"Алданыш",x:4,y:5,tail:"bl",mw:"44%",mmw:"54%"}],cap:[{t:"Адамда осындай мінез бен махаббат та кездесе береді екен-ау!",x:46,y:66,mw:"50%",mmw:"52%"}],
+   pr:"Last light over the endless Virgin Lands: two tiny figures, the giant and the thin youth, walk side by side toward a distant tractor under the first stars."}]}
+ ]}
+];
+
+/* ---------------- render ---------------- */
+const esc=s=>s;
+function letters(p){
+ const items=[
+  ...(p.cap||[]).map(c=>({...c,y0:c.y,h:`<div class="cap${c.dark?" dark":""}" style="left:${c.x}%;top:${c.y}%;--mw:${c.mw||"52%"};--mmw:${c.mmw||c.mw||"70%"};--j:JJ">${c.t}</div>`})),
+  ...(p.b||[]).map(b=>({...b,h:`<div class="bub ${b.kind||""} t-${b.tail||"bl"}" style="left:${b.x}%;top:${b.y}%;--mw:${b.mw||"44%"};--mmw:${b.mmw||b.mw||"62%"};--j:JJ"><b>${b.who}</b>${b.t}</div>`})),
+  ...(p.note||[]).map(n=>({...n,h:`<div class="note" style="left:${n.x}%;top:${n.y}%;--mw:${n.mw};--mmw:${n.mmw||n.mw};--r:${n.r||-3}deg;--j:JJ"><small>${n.lab}</small>${n.t}</div>`}))
+ ].sort((a,b)=>(a.o??a.y)-(b.o??b.y)||a.x-b.x);
+ return items.map((it,j)=>it.h.replace("JJ",j)).join("");
+}
+const sfx=p=>(p.sfx||[]).map(s=>`<div class="sfx" style="left:${s.x}%;top:${s.y}%;--r:${s.r}deg;--j:1">${s.t}</div>`).join("");
+function panelHTML(p,ratio,i){
+ const W=Math.round(1000*ratio);
+ const m=Math.min(Math.max(ratio,1.15),1.9).toFixed(3);
+ const art=IMAGES[p.id]?`<img src="${IMAGES[p.id]}" alt="">`:`<svg viewBox="0 0 ${W} 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${p.id} кадр">${S[p.scene](W,1000,"g"+p.id)}</svg>`;
+ const prompt=`${p.pr} ${(p.c||"").split("").map(k=>CAST[k]).join(" ")} ${STYLE} Aspect ratio ${ratio.toFixed(2)}:1.`;
+ return `<figure class="panel" style="--w:${p.w||1};--i:${i};--m:${m};--r:${ratio.toFixed(3)}"><div class="art">${art}${sfx(p)}<span class="pid">${p.id}</span><div class="prompt"><strong>Кадр ${p.id} · сурет промпты</strong>${prompt}</div></div><div class="lt">${letters(p)}</div></figure>`;
+}
+function pageHTML(pg,n){
+ if(pg.cover)return `<section class="page" id="p1" aria-label="1-бет, мұқаба"><div class="cover"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="kb">${S.cover(1600,1000,"gc")}</g></svg><div class="cframe"></div>
+ <div class="ctext"><p class="by">Дулат Исабеков</p><h1>ШОЙЫН&shy;ҚҰЛАҚ</h1><p class="tag">Тың даланың түнгі жыртысы, намысшыл алып пен он сегіз жасар баланың достығы. Әңгіме желісімен жасалған жеті беттік графикалық новелла.</p><button class="nb primary start" id="start">Комиксті бастау →</button></div>
+ <div class="cfoot"><span>1 / 7 · Мұқаба</span><span>Қазақ әдебиеті · Цифрлық графикалық новелла</span></div></div></section>`;
+ let i=0;
+ const cast=pg.cast?`<div class="cast">${[
+  ["Сұлтан","18 жаста, курс бітірген тракторист, баяндаушы",{hair:1,nl:9,nd:2}],
+  ["Алданыш","«Шойынқұлақ», алып денелі, намысшыл тракторист",{cap:1,nl:22,nd:8}],
+  ["Олжабек","кешкі кезектегі мейірімді тракторист",{nl:12,nd:3,big:1}],
+  ["Тілеуғабыл","бригадир, «мінезі шарт, тілі ащы»",{nl:12,nd:2,hair:1}],
+  ["Нәзира","қос басына келіп тұратын дәрігер қыз",{nl:7,nd:1}]
+ ].map(([n,d,o])=>`<div class="who">${mini(o)}<div><h4>${n}</h4><p>${d}</p></div></div>`).join("")}</div>`:"";
+ const rows=pg.rows.map(r=>{const tot=r.p.reduce((a,p)=>a+(p.w||1),0);return `<div class="row">${r.p.map(p=>panelHTML(p,r.r*(p.w||1)/tot,i++)).join("")}</div>`}).join("");
+ const fin=pg.finale?`<section class="finale"><div class="wrap fgrid">
+  <div><h3>Шығарманы толық оқуға шақырамыз!</h3>
+  <blockquote>«Адамда осындай мінез бен махаббат та кездесе береді екен-ау!»</blockquote>
+  <p class="lead">Комикс әңгіменің негізгі желісін ғана көрсетті. Шойынқұлақтың өжет мінезі, Олжабектің әкелік қамқорлығы, вагондағы күлкі мен түнгі даланың үні, хаттағы әрбір сөз, ең бастысы, автордың жылы да мұңды үні тек түпнұсқада толық естіледі. Кітапты ашыңыз: Сұлтанмен бірге тыңның алғашқы көктемін өзіңіз өткеріңіз.</p>
+  <div class="cta"><a class="nb primary" href="https://qalamger.kz/literature/proza/dulat-isabekov-shojyn-la/728" target="_blank" rel="noopener">Әңгімені толық оқу ↗</a><button class="nb" id="again">Комиксті басынан оқу</button></div>
+  <p class="src">Мәтін көзі: qalamger.kz, «Дулат Исабеков. Шойынқұлақ». Комикстегі барлық диалог пен баяндау түпнұсқадан алынған, кейбірі қысқартылған.</p></div>
+  <div class="card"><h4>Дулат Исабеков</h4>
+  <p>Қазақтың көрнекті прозаигі және драматургі. 1942 жылы Оңтүстік Қазақстанда туған. Әңгімелері мен повестері ауыл адамдарының, қарапайым еңбек иелерінің жан дүниесін нәзік юмормен, терең психологизммен ашады.</p>
+  <p>«Гауһартас», «Тіршілік» повестерінің, «Әпке», «Мұрагерлер», «Ертеңді күту» пьесаларының авторы. Қазақстан Республикасы Мемлекеттік сыйлығының лауреаты.</p>
+  <dl><dt>Шығарма</dt><dd>«Шойынқұлақ», әңгіме</dd><dt>Орны</dt><dd>жазушының алғашқы әңгімелерінің бірі, 1960 жылдары «Лениншіл жас» газетінде жарияланған</dd><dt>Уақыты</dt><dd>тың игеру жылдары, совхоз, трактор бригадасы</dd><dt>Тақырыбы</dt><dd>достық, намыс, махаббат, адамның сырт бейнесі мен ішкі жан дүниесі</dd></dl></div>
+ </div></section>`:"";
+ return `<section class="page" id="p${n}" aria-label="${n}-бет"><div class="wrap"><div class="phead"><div><h2>${pg.title}</h2><p>${pg.sub}</p><span class="orn"></span></div><div class="pnum">${n}/7</div></div>${cast}${rows}</div>${fin}</section>`;
+}
+
+const book=document.getElementById("book");
+book.innerHTML=PAGES.map((p,i)=>pageHTML(p,i+1)).join("");
+const pages=[...book.querySelectorAll(".page")];
+const prog=document.getElementById("prog");
+prog.innerHTML=pages.map((_,i)=>`<button aria-label="${i+1}-бет"></button>`).join("");
+const dots=[...prog.children],prev=document.getElementById("prev"),next=document.getElementById("next"),count=document.getElementById("count"),hint=document.getElementById("hint");
+let cur=-1;
+function go(i,push=true){
+ i=Math.max(0,Math.min(pages.length-1,i));
+ if(i===cur)return;
+ pages.forEach((p,k)=>p.classList.toggle("on",k===i));
+ dots.forEach((d,k)=>{d.classList.toggle("done",k<i);d.classList.toggle("cur",k===i);d.setAttribute("aria-current",k===i?"page":"false")});
+ count.textContent=`${i+1} / 7`;
+ prev.hidden=i===0;
+ next.textContent=i===0?"Комиксті бастау →":i===pages.length-1?"↺ Басына оралу":"Келесі →";
+ hint.hidden=i!==0&&innerWidth<640;
+ cur=i;
+ window.scrollTo({top:0,behavior:"instant"});
+ if(push){try{history.replaceState(null,"",i?`#bet-${i+1}`:"#")}catch(e){}}
+}
+dots.forEach((d,k)=>d.addEventListener("click",()=>go(k)));
+prev.addEventListener("click",()=>go(cur-1));
+next.addEventListener("click",()=>go(cur===pages.length-1?0:cur+1));
+document.getElementById("start").addEventListener("click",()=>go(1));
+document.getElementById("again").addEventListener("click",()=>go(0));
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1)});
+let tx=0,ty=0;
+book.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+book.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)go(cur+(dx<0?1:-1))},{passive:true});
+const ptog=document.getElementById("ptog");
+ptog.addEventListener("click",()=>{const on=document.body.classList.toggle("prompts");ptog.setAttribute("aria-pressed",on)});
+const fromHash=()=>{const m=location.hash.match(/bet-(\d)/);return m?+m[1]-1:0};
+addEventListener("hashchange",()=>go(fromHash(),false));
+go(fromHash(),false);
+}
+</script>
+<!--ARTIFACT-END-->
+</html>
