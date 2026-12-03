@@ -1,10 +1,12 @@
 import type { Course, Lecture } from "@/types/db";
 import { sid } from "./ids";
 import { TEACHER_ID, TEACHER2_ID } from "./users";
+import { ageLectures } from "./age-psychology";
 
 type SeedCourse = Omit<Course, "created_at" | "updated_at">;
 type SeedLecture = Omit<Lecture, "created_at" | "updated_at">;
 
+/** foundations / upbringing / didactics were merged into «Педагогика»; their ids stay for the content migration. */
 export const C = {
   pedagogy: sid("course:pedagogy"),
   foundations: sid("course:foundations"),
@@ -16,15 +18,16 @@ export const C = {
   parents: sid("course:parents"),
 };
 
+export const PEDAGOGY_DESCRIPTION = "Педагогиканың жалпы негіздері, дидактика (оқыту теориясы) және тәрбие теориясы: педагогика ғылымының пәні, тұлғаның дамуы, оқыту принциптері мен бағалау, тәрбие әдістері және бастауыш сынып мұғалімінің кәсіби қызметі.";
+export const AGE_PSY_TITLE = "Жас ерекшелік психологиясы";
+export const AGE_PSY_DESCRIPTION = "Психикалық дамудың заңдылықтары мен жас кезеңдері: мектеп жасына дейінгі, кіші мектеп және жеткіншек жастың психологиялық ерекшеліктері.";
+
 export const courses: SeedCourse[] = [
-  { id: C.pedagogy, title: "Педагогика", slug: "pedagogika", description: "Педагогика ғылымының пәні, міндеттері, категориялары және бастауыш сынып мұғалімінің кәсіби қызметі.", color: "#244538", position: 1, owner_id: TEACHER_ID, status: "published" },
-  { id: C.foundations, title: "Педагогиканың жалпы негіздері", slug: "zhalpy-negizder", description: "Тұлғаның дамуы, тәрбиеленуі және білім беру жүйесінің әдіснамалық негіздері.", color: "#617D68", position: 2, owner_id: TEACHER_ID, status: "published" },
-  { id: C.upbringing, title: "Тәрбие теориясы", slug: "tarbie-teoriyasy", description: "Тәрбие мақсаты, принциптері, әдістері мен формалары; ұлттық тәрбие дәстүрлері.", color: "#B99A60", position: 3, owner_id: TEACHER_ID, status: "published" },
-  { id: C.didactics, title: "Дидактика", slug: "didaktika", description: "Оқыту теориясы: оқыту принциптері, мазмұны, әдістері, формалары және бағалау.", color: "#2E5546", position: 4, owner_id: TEACHER2_ID, status: "published" },
-  { id: C.psychology, title: "Педагогикалық психология", slug: "ped-psihologiya", description: "Кіші мектеп жасындағы баланың танымдық, эмоциялық және әлеуметтік дамуы.", color: "#7E6740", position: 5, owner_id: TEACHER_ID, status: "published" },
-  { id: C.methods, title: "Бастауыш мектептегі оқыту әдістемесі", slug: "oqytu-adistemesi", description: "Бастауыш сыныптағы сабақты жоспарлау, белсенді оқыту әдістері және саралау.", color: "#506A57", position: 6, owner_id: TEACHER2_ID, status: "published" },
-  { id: C.inclusive, title: "Инклюзивті білім беру", slug: "inklyuziv", description: "Ерекше білім беру қажеттіліктері бар балаларды оқыту мен қолдаудың тәсілдері.", color: "#9D8150", position: 7, owner_id: TEACHER_ID, status: "published" },
-  { id: C.parents, title: "Ата-аналармен педагогикалық жұмыс", slug: "ata-analarmen-zhumys", description: "Отбасы мен мектептің ынтымақтастығы, ата-анамен тиімді коммуникация.", color: "#1B342A", position: 8, owner_id: TEACHER_ID, status: "published" },
+  { id: C.pedagogy, title: "Педагогика", slug: "pedagogika", description: PEDAGOGY_DESCRIPTION, color: "#244538", position: 1, owner_id: TEACHER_ID, status: "published" },
+  { id: C.psychology, title: AGE_PSY_TITLE, slug: "ped-psihologiya", description: AGE_PSY_DESCRIPTION, color: "#7E6740", position: 2, owner_id: TEACHER_ID, status: "published" },
+  { id: C.methods, title: "Бастауыш мектептегі оқыту әдістемесі", slug: "oqytu-adistemesi", description: "Бастауыш сыныптағы сабақты жоспарлау, белсенді оқыту әдістері және саралау.", color: "#506A57", position: 3, owner_id: TEACHER2_ID, status: "published" },
+  { id: C.inclusive, title: "Инклюзивті білім беру", slug: "inklyuziv", description: "Ерекше білім беру қажеттіліктері бар балаларды оқыту мен қолдаудың тәсілдері.", color: "#9D8150", position: 4, owner_id: TEACHER_ID, status: "published" },
+  { id: C.parents, title: "Ата-аналармен педагогикалық жұмыс", slug: "ata-analarmen-zhumys", description: "Отбасы мен мектептің ынтымақтастығы, ата-анамен тиімді коммуникация.", color: "#1B342A", position: 5, owner_id: TEACHER_ID, status: "published" },
 ];
 
 export const L = {
@@ -42,7 +45,7 @@ export const L = {
 
 const base = { video_url: null, related_case_ids: [] as string[], status: "published" as const };
 
-export const lectures: SeedLecture[] = [
+const baseLectures: SeedLecture[] = [
   {
     ...base,
     id: L.pedagogySubject, course_id: C.pedagogy, position: 1, duration_minutes: 40, xp_reward: 20, author_id: TEACHER_ID,
@@ -142,7 +145,7 @@ export const lectures: SeedLecture[] = [
   },
   {
     ...base,
-    id: L.personality, course_id: C.foundations, position: 1, duration_minutes: 40, xp_reward: 20, author_id: TEACHER_ID,
+    id: L.personality, course_id: C.pedagogy, position: 3, duration_minutes: 40, xp_reward: 20, author_id: TEACHER_ID,
     title: "Тұлғаның дамуы мен қалыптасу факторлары",
     summary: "Тұқым қуалаушылық, орта, тәрбие және белсенділік тұлға дамуына қалай әсер етеді.",
     objectives: ["Тұлға дамуының негізгі факторларын атау", "Тәрбие мен ортаның өзара байланысын түсіндіру", "Бастауыш сынып оқушысының дамуына әсер ететін факторларды талдау"],
@@ -179,7 +182,7 @@ export const lectures: SeedLecture[] = [
   },
   {
     ...base,
-    id: L.upbringingMethods, course_id: C.upbringing, position: 1, duration_minutes: 45, xp_reward: 20, author_id: TEACHER_ID,
+    id: L.upbringingMethods, course_id: C.pedagogy, position: 4, duration_minutes: 45, xp_reward: 20, author_id: TEACHER_ID,
     title: "Тәрбие әдістері мен ұлттық тәрбие дәстүрлері",
     summary: "Тәрбие әдістерінің жіктелуі және қазақ халқының тәрбие тәжірибесін бастауыш сыныпта қолдану.",
     objectives: ["Тәрбие әдістерінің топтарын ажырату", "Мадақтау мен жазалаудың педагогикалық талаптарын түсіндіру", "Ұлттық тәрбие құралдарын сабақта қолдану мысалдарын келтіру"],
@@ -223,7 +226,7 @@ export const lectures: SeedLecture[] = [
   },
   {
     ...base,
-    id: L.didacticPrinciples, course_id: C.didactics, position: 1, duration_minutes: 40, xp_reward: 20, author_id: TEACHER2_ID,
+    id: L.didacticPrinciples, course_id: C.pedagogy, position: 5, duration_minutes: 40, xp_reward: 20, author_id: TEACHER2_ID,
     title: "Оқыту принциптері",
     summary: "Дидактиканың негізгі принциптері және оларды бастауыш сынып сабағында жүзеге асыру.",
     objectives: ["Дидактикалық принциптерді атау және сипаттау", "Әр принципті сабақта жүзеге асыру тәсілін ұсыну"],
@@ -258,7 +261,7 @@ export const lectures: SeedLecture[] = [
   },
   {
     ...base,
-    id: L.assessment, course_id: C.didactics, position: 2, duration_minutes: 35, xp_reward: 20, author_id: TEACHER2_ID,
+    id: L.assessment, course_id: C.pedagogy, position: 6, duration_minutes: 35, xp_reward: 20, author_id: TEACHER2_ID,
     title: "Қалыптастырушы бағалау және кері байланыс",
     summary: "Қалыптастырушы және жиынтық бағалаудың айырмашылығы, критерийлер мен дескрипторлар, тиімді кері байланыс.",
     objectives: ["Қалыптастырушы және жиынтық бағалауды ажырату", "Бағалау критерийі мен дескрипторды құрастыру", "Тиімді кері байланыс беру тәсілдерін қолдану"],
@@ -299,7 +302,7 @@ export const lectures: SeedLecture[] = [
   },
   {
     ...base,
-    id: L.childAge, course_id: C.psychology, position: 1, duration_minutes: 40, xp_reward: 20, author_id: TEACHER_ID,
+    id: L.childAge, course_id: C.psychology, position: 4, duration_minutes: 40, xp_reward: 20, author_id: TEACHER_ID,
     title: "Кіші мектеп жасының психологиялық ерекшеліктері",
     summary: "7–10 жастағы баланың зейіні, есі, ойлауы, эмоциясы және мектепке бейімделуі.",
     objectives: ["Кіші мектеп оқушысының танымдық үдерістерінің ерекшеліктерін сипаттау", "Мектепке бейімделу қиындықтарын тану", "Психологиялық ерекшеліктерді ескеріп сабақ құру"],
@@ -478,3 +481,5 @@ export const lectures: SeedLecture[] = [
     ],
   },
 ];
+
+export const lectures: SeedLecture[] = [...baseLectures, ...ageLectures.map((l) => ({ ...l, course_id: C.psychology }))];

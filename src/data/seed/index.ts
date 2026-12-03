@@ -5,7 +5,7 @@ import { DEFAULT_LEVELS } from "@/lib/scoring/levels";
 import type { CompetencyKey, TableMap } from "@/types/db";
 import { assignments, A_IDS } from "./assignments";
 import { caseDefaults, cases, CASE_IDS } from "./cases";
-import { DEMO_PASSWORD, daysAgo, sid } from "./ids";
+import { CONTENT_VERSION, DEMO_PASSWORD, daysAgo, sid } from "./ids";
 import { courses, lectures, L } from "./lectures";
 import { heritage, resources } from "./library";
 import { achievements, classroomScenarios, diagnostics } from "./practice";
@@ -81,7 +81,7 @@ export function buildSeed(): Rows & { demo_credentials: { id: string; email: str
     app_settings: [
       { key: "levels", value: DEFAULT_LEVELS, updated_at: now },
       { key: "weekly_missions", value: DEFAULT_MISSIONS, updated_at: now },
-      { key: "content_version", value: 2, updated_at: now },
+      { key: "content_version", value: CONTENT_VERSION, updated_at: now },
     ],
   };
 

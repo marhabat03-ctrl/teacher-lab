@@ -45,7 +45,7 @@ export const assignments: A[] = [
     ],
   },
   {
-    ...common, id: A_IDS.principles, course_id: C.didactics, lecture_id: L.didacticPrinciples, author_id: TEACHER2_ID,
+    ...common, id: A_IDS.principles, course_id: C.pedagogy, lecture_id: L.didacticPrinciples, author_id: TEACHER2_ID,
     title: "Дидактикалық принциптерді сәйкестендір", activity_type: "matching", difficulty: "medium", xp_reward: 60,
     description: "Оқыту принципі мен оны жүзеге асыратын мұғалім әрекетін сәйкестендіріңіз.",
     instructions: "Сол жақтағы әр принципке оң жақтан сәйкес мысалды таңдаңыз.",
@@ -85,7 +85,7 @@ export const assignments: A[] = [
     ],
   },
   {
-    ...common, id: A_IDS.mistake, course_id: C.didactics, lecture_id: L.assessment, author_id: TEACHER2_ID,
+    ...common, id: A_IDS.mistake, course_id: C.pedagogy, lecture_id: L.assessment, author_id: TEACHER2_ID,
     title: "Қатені тап: бағалау мен кері байланыс", activity_type: "find_mistake", difficulty: "medium", xp_reward: 60,
     description: "Мұғалімнің әрекеттеріндегі педагогикалық қатені анықтаңыз.",
     instructions: "Мәтіндегі педагогикалық қате жіберілген фрагментті басып белгілеңіз.",
@@ -103,7 +103,7 @@ export const assignments: A[] = [
     ],
   },
   {
-    ...common, id: A_IDS.puzzle, course_id: C.upbringing, lecture_id: L.upbringingMethods, author_id: TEACHER_ID,
+    ...common, id: A_IDS.puzzle, course_id: C.pedagogy, lecture_id: L.upbringingMethods, author_id: TEACHER_ID,
     title: "Педагогикалық жұмбақ: тәрбие ұғымдары", activity_type: "puzzle", difficulty: "medium", xp_reward: 60,
     description: "Мәтіндегі бос орындарды тиісті педагогикалық терминдермен толтырыңыз.",
     instructions: "Әр бос орынға сөз банкінен немесе өз біліміңізден дұрыс терминді жазыңыз.",
@@ -121,7 +121,7 @@ export const assignments: A[] = [
     ],
   },
   {
-    ...common, id: A_IDS.crossword, course_id: C.didactics, lecture_id: L.didacticPrinciples, author_id: TEACHER2_ID,
+    ...common, id: A_IDS.crossword, course_id: C.pedagogy, lecture_id: L.didacticPrinciples, author_id: TEACHER2_ID,
     title: "Дидактикалық сөзжұмбақ", activity_type: "crossword", difficulty: "hard", xp_reward: 80,
     description: "Дидактика терминдері бойынша сөзжұмбақты шешіңіз.",
     instructions: "Анықтамаларды оқып, торға сөздерді енгізіңіз. Қиылысатын әріптер ортақ.",
@@ -249,7 +249,7 @@ export const assignments: A[] = [
     ],
   },
   {
-    ...common, id: A_IDS.heritage, course_id: C.upbringing, lecture_id: L.upbringingMethods, author_id: TEACHER_ID,
+    ...common, id: A_IDS.heritage, course_id: C.pedagogy, lecture_id: L.upbringingMethods, author_id: TEACHER_ID,
     title: "Ұлттық ойын және педагогикалық мақсат", activity_type: "matching", difficulty: "easy", xp_reward: 50,
     description: "Қазақтың ұлттық ойындарын олар дамытатын дағдылармен сәйкестендіріңіз.",
     instructions: "Әр ойынға оның сабақта шеше алатын педагогикалық міндетін таңдаңыз.",
@@ -280,7 +280,7 @@ export const assignments: A[] = [
     ],
   },
   {
-    ...common, id: A_IDS.asyq, course_id: C.didactics, lecture_id: L.didacticPrinciples, author_id: TEACHER2_ID,
+    ...common, id: A_IDS.asyq, course_id: C.pedagogy, lecture_id: L.didacticPrinciples, author_id: TEACHER2_ID,
     title: "Асық ату: дидактика сұрақтары", activity_type: "quiz", difficulty: "medium", xp_reward: 70,
     description: "Дұрыс жауап берген сайын сақаңыз асықты сызықтан ұшырады. Барлық асықты ұтып алыңыз!",
     instructions: "Әр сұраққа 25 секунд. Дұрыс жауап — асық сіздікі. Үш рет қателессеңіз, өміріңіз таусылады, бірақ ойын соңына дейін жалғасады.",
@@ -303,7 +303,7 @@ export const assignments: A[] = [
     ],
   },
   {
-    ...common, id: A_IDS.sort, course_id: C.didactics, lecture_id: L.assessment, author_id: TEACHER2_ID,
+    ...common, id: A_IDS.sort, course_id: C.pedagogy, lecture_id: L.assessment, author_id: TEACHER2_ID,
     title: "Топтарға сұрыпта: бағалау түрлері", activity_type: "matching", difficulty: "medium", xp_reward: 60,
     description: "Әр мысалды тиісті себетке салыңыз: қалыптастырушы немесе жиынтық бағалау.",
     instructions: "Карточканы басып таңдаңыз, содан кейін дұрыс себетті басыңыз.",
@@ -312,7 +312,7 @@ export const assignments: A[] = [
     ],
   },
   {
-    ...common, id: A_IDS.word, course_id: C.upbringing, lecture_id: L.upbringingMethods, author_id: TEACHER_ID,
+    ...common, id: A_IDS.word, course_id: C.pedagogy, lecture_id: L.upbringingMethods, author_id: TEACHER_ID,
     title: "Сөз құрастыр: педагогика сөздігі", activity_type: "puzzle", difficulty: "easy", xp_reward: 50,
     description: "Анықтаманы оқып, асық-әріптерден дұрыс терминді құрастырыңыз.",
     instructions: "Әріптерді ретімен басыңыз. Артық әріптер де бар — абай болыңыз!",

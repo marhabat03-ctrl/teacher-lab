@@ -14,3 +14,6 @@ export function daysAgo(days: number, hour = 10): string {
 }
 
 export const DEMO_PASSWORD = "TeacherLab2026";
+
+/** Version of the built-in content; existing installations are migrated step by step in bootstrap.syncContent. */
+export const CONTENT_VERSION = 3;
