@@ -34,7 +34,7 @@ export default async function GamificationPage({ searchParams }: { searchParams:
     db.select("assignment_attempts", { where: { user_id: user.id, status: "submitted" } }),
     db.select("assignment_questions", { where: { position: 1 } }),
   ]);
-  const GAME_LABELS: Record<string, string> = { arqan: "🪢 Арқан тартыс", asyq: "🦴 Асық ату", memory: "🃏 Жұп тап", categories: "🧺 Сұрыпта", word: "🔤 Сөз құрастыр" };
+  const GAME_LABELS: Record<string, string> = { arqan: "🪢 Арқан тартыс", asyq: "🦴 Асық ату", altybakan: "🌙 Алтыбақан", aksuiek: "✨ Ақсүйек", memory: "🃏 Жұп тап", categories: "🧺 Сұрыпта", word: "🔤 Сөз құрастыр" };
   const gameOf = (id: string) => {
     const q = gameQuestions.find((x) => x.assignment_id === id);
     const key = (q?.payload.game ?? q?.payload.mode) as string | undefined;

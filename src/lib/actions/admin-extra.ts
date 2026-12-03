@@ -71,8 +71,8 @@ const strArr = (min: number) => z.array(str).min(min).max(30);
 const base = { prompt: z.string().trim().min(3, "Сұрақ мәтіні тым қысқа.").max(2000), explanation: z.string().max(2000).default(""), points: z.coerce.number().int().min(1).max(20).default(1) };
 
 const questionSchema = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("single_choice"), payload: z.object({ options: strArr(2), game: z.enum(["arqan", "asyq"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
-  z.object({ ...base, type: z.literal("scenario_choice"), payload: z.object({ options: strArr(2), feedback: z.array(z.string().max(1000)).max(30).default([]), game: z.enum(["arqan", "asyq"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
+  z.object({ ...base, type: z.literal("single_choice"), payload: z.object({ options: strArr(2), game: z.enum(["arqan", "asyq", "altybakan", "aksuiek"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
+  z.object({ ...base, type: z.literal("scenario_choice"), payload: z.object({ options: strArr(2), feedback: z.array(z.string().max(1000)).max(30).default([]), game: z.enum(["arqan", "asyq", "altybakan", "aksuiek"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
   z.object({ ...base, type: z.literal("multi_choice"), payload: z.object({ options: strArr(2) }), answer: z.object({ correct: z.array(z.number().int().min(0)).min(1) }) }),
   z.object({ ...base, type: z.literal("matching"), payload: z.object({ left: strArr(2), right: strArr(2), mode: z.enum(["memory", "categories"]).optional() }), answer: z.object({}).default({}) }),
   z.object({ ...base, type: z.literal("ordering"), payload: z.object({ items: strArr(2) }), answer: z.object({}).default({}) }),
