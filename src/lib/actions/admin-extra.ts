@@ -271,3 +271,50 @@ export async function resetLevels() {
   await db.update("app_settings", { key: "levels" }, { value: DEFAULT_LEVELS });
   revalidatePath("/", "layout");
 }
+
+/* ───────── Main menu (labels, order, visibility) ───────── */
+
+const navSchema = z.object({
+  items: z.record(z.string(), z.object({
+    label: z.string().trim().max(40, "Мәзір атауы 40 таңбадан аспауы керек.").optional(),
+    short: z.string().trim().max(12, "Телефондағы қысқа атау 12 таңбадан аспауы керек.").optional(),
+    hidden: z.boolean().optional(),
+    position: z.number().int().min(1).max(99).optional(),
+  })),
+  groups: z.record(z.string(), z.string().trim().max(30, "Топ атауы 30 таңбадан аспауы керек.")),
+});
+
+export async function saveNavSettings(_p: ActionState, formData: FormData): Promise<ActionState> {
+  await assertUser("admin");
+  const { NAV_ITEMS, NAV_GROUP_LABELS } = await import("@/components/navigation/nav-items");
+  const { NAV_LOCKED } = await import("@/lib/nav-config");
+  const items: Record<string, unknown> = {};
+  for (const item of NAV_ITEMS) {
+    const label = String(formData.get(`label:${item.href}`) ?? "").trim();
+    const short = String(formData.get(`short:${item.href}`) ?? "").trim();
+    const position = Number(formData.get(`position:${item.href}`));
+    items[item.href] = {
+      ...(label && label !== item.label ? { label } : {}),
+      ...(short && short !== item.short ? { short } : {}),
+      ...(!NAV_LOCKED.includes(item.href) && formData.get(`hidden:${item.href}`) === "on" ? { hidden: true } : {}),
+      ...(Number.isInteger(position) && position > 0 ? { position } : {}),
+    };
+  }
+  const groups: Record<string, string> = {};
+  for (const [g, def] of Object.entries(NAV_GROUP_LABELS)) {
+    const v = String(formData.get(`group:${g}`) ?? "").trim();
+    if (v && v !== def) groups[g] = v;
+  }
+  const parsed = navSchema.safeParse({ items, groups });
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (await db.findOne("app_settings", { key: "nav" })) await db.update("app_settings", { key: "nav" }, { value: parsed.data });
+  else await db.insert("app_settings", { key: "nav", value: parsed.data });
+  revalidatePath("/", "layout");
+  return { ok: "Мәзір сақталды." };
+}
+
+export async function resetNavSettings() {
+  await assertUser("admin");
+  if (await db.findOne("app_settings", { key: "nav" })) await db.update("app_settings", { key: "nav" }, { value: { items: {}, groups: {} } });
+  revalidatePath("/", "layout");
+}

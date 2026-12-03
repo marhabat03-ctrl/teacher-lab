@@ -13,7 +13,10 @@ import { logoutAction } from "@/lib/auth/actions";
 import { ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/types/db";
-import { MOBILE_TABS, NAV_GROUP_LABELS, NAV_ITEMS, type NavGroup } from "./nav-items";
+import { MOBILE_TABS, type NavGroup, type NavItem } from "./nav-items";
+
+/** Menu as configured by the administrator (labels, order, hidden items). */
+export interface NavData { items: (NavItem & { hidden: boolean })[]; groupLabels: Record<NavGroup, string> }
 
 const ICONS = {
   home: House, book: BookOpen, puzzle: Puzzle, lab: MessagesSquare, cases: ClipboardList, library: Library,
@@ -24,15 +27,15 @@ export interface SidebarUser { fullName: string; role: Role; avatarColor: string
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-function NavList({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
+function NavList({ role, nav, onNavigate }: { role: Role; nav: NavData; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const items = NAV_ITEMS.filter((i) => !i.roles || i.roles.includes(role));
+  const items = nav.items.filter((i) => !i.hidden && (!i.roles || i.roles.includes(role)));
   const groups = [...new Set(items.map((i) => i.group))] as NavGroup[];
   return (
     <nav aria-label="Негізгі мәзір" className="no-scrollbar relative flex-1 space-y-6 overflow-y-auto px-4 pb-4">
       {groups.map((g) => (
         <div key={g}>
-          <p className="mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-eyebrow text-onpri/40">{NAV_GROUP_LABELS[g]}</p>
+          <p className="mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-eyebrow text-onpri/40">{nav.groupLabels[g]}</p>
           <ul className="space-y-0.5">
             {items.filter((i) => i.group === g).map((item) => {
               const Icon = ICONS[item.icon as keyof typeof ICONS];
@@ -84,7 +87,7 @@ function ProfileBlock({ user }: { user: SidebarUser }) {
   );
 }
 
-function SidebarPanel({ user, onNavigate, onClose }: { user: SidebarUser; onNavigate?: () => void; onClose?: () => void }) {
+function SidebarPanel({ user, nav, onNavigate, onClose }: { user: SidebarUser; nav: NavData; onNavigate?: () => void; onClose?: () => void }) {
   return (
     <>
       <div className="kerege-bg-dark pointer-events-none absolute inset-0 opacity-60" aria-hidden />
@@ -93,13 +96,13 @@ function SidebarPanel({ user, onNavigate, onClose }: { user: SidebarUser; onNavi
         <Link href="/dashboard" onClick={onNavigate}><Logo inverted subtitle /></Link>
         {onClose && <button onClick={onClose} className="rounded-lg p-2 text-onpri/70 hover:bg-onpri/10" aria-label="Мәзірді жабу"><X className="h-5 w-5" /></button>}
       </div>
-      <NavList role={user.role} onNavigate={onNavigate} />
+      <NavList role={user.role} nav={nav} onNavigate={onNavigate} />
       <ProfileBlock user={user} />
     </>
   );
 }
 
-export function Sidebar({ user }: { user: SidebarUser }) {
+export function Sidebar({ user, nav }: { user: SidebarUser; nav: NavData }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
@@ -110,12 +113,15 @@ export function Sidebar({ user }: { user: SidebarUser }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const tabs = MOBILE_TABS.map((href) => NAV_ITEMS.find((i) => i.href === href)!).filter(Boolean);
+  // Fixed mobile slots, skipping hidden sections and filling up from the menu order.
+  const visible = nav.items.filter((i) => !i.hidden && (!i.roles || i.roles.includes(user.role)) && i.href !== "/admin");
+  const preferred = MOBILE_TABS.map((href) => visible.find((i) => i.href === href)).filter((i): i is NavData["items"][number] => !!i);
+  const tabs = [...preferred, ...visible.filter((i) => !preferred.includes(i))].slice(0, 4);
 
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col overflow-hidden bg-forest lg:flex">
-        <SidebarPanel user={user} />
+        <SidebarPanel user={user} nav={nav} />
       </aside>
 
       {/* Mobile: top bar */}
@@ -155,7 +161,7 @@ export function Sidebar({ user }: { user: SidebarUser }) {
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Мәзір">
           <div className="absolute inset-0 bg-forest-900/40 backdrop-blur-[3px]" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-[296px] max-w-[86vw] animate-fade-up flex-col overflow-hidden bg-forest shadow-lift">
-            <SidebarPanel user={user} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
+            <SidebarPanel user={user} nav={nav} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
           </aside>
         </div>
       )}
@@ -164,13 +170,13 @@ export function Sidebar({ user }: { user: SidebarUser }) {
 }
 
 /** Current section label for the top bar (client-side, from the pathname). */
-export function CurrentSection() {
+export function CurrentSection({ nav }: { nav: NavData }) {
   const pathname = usePathname();
-  const item = NAV_ITEMS.find((i) => isActive(pathname, i.href));
+  const item = nav.items.find((i) => isActive(pathname, i.href));
   if (!item) return null;
   return (
     <span className="hidden items-center gap-2 text-[12.5px] font-medium text-ink-muted md:inline-flex">
-      <span className="text-ink-soft">{NAV_GROUP_LABELS[item.group]}</span>
+      <span className="text-ink-soft">{nav.groupLabels[item.group]}</span>
       <span className="h-[5px] w-[5px] rotate-45 bg-gold" aria-hidden />
       <span className="font-semibold text-ink">{item.label}</span>
     </span>

@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import { CheckCircle2, Lock, Radar as RadarIcon, Settings2 } from "lucide-react";
 import { PageHeader, Notice, Progress, EmptyState } from "@/components/ui/misc";
@@ -12,7 +13,9 @@ import { levelLabel } from "@/lib/scoring/diagnostics";
 import { cn, formatDate } from "@/lib/utils";
 import type { DiagnosticStage } from "@/types/db";
 
-export const metadata: Metadata = { title: "Педагогикалық диагностика" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/diagnostics") };
+}
 const ORDER: DiagnosticStage[] = ["initial", "intermediate", "final"];
 
 export default async function DiagnosticsPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
@@ -33,7 +36,7 @@ export default async function DiagnosticsPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader art="diagnostics" eyebrow="Кәсіби құзыреттер" title="Педагогикалық диагностика" description="Жеті құзырет бойынша бастапқы, аралық және қорытынды диагностика. Барлық кезеңде бірдей рубрика мен баламалы тапсырмалар қолданылады."
+      <PageHeader art="diagnostics" eyebrow="Кәсіби құзыреттер" title={await navLabel("/diagnostics")} description="Жеті құзырет бойынша бастапқы, аралық және қорытынды диагностика. Барлық кезеңде бірдей рубрика мен баламалы тапсырмалар қолданылады."
         actions={isStaff(user) ? <LinkButton href="/admin/diagnostics" variant="outline"><Settings2 className="h-4 w-4" /> Топ нәтижелері</LinkButton> : undefined} />
       {result && <Notice tone="success" className="mb-6">Диагностика аяқталды! Нәтижеңіз төменде көрсетілген.</Notice>}
 

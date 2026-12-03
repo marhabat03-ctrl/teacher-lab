@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import { themed } from "@/lib/palette";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,7 +11,9 @@ import { db } from "@/lib/db";
 import { ensureSeeded } from "@/lib/supabase/bootstrap";
 import { courseVisibility } from "@/lib/course-access";
 
-export const metadata: Metadata = { title: "Лекциялар" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/lectures") };
+}
 
 export default async function LecturesPage() {
   const user = await requireUser();
@@ -28,7 +31,7 @@ export default async function LecturesPage() {
     <div>
       <PageHeader art="lectures" variant="academic"
         eyebrow="Теориялық білім"
-        title="Лекциялар"
+        title={await navLabel("/lectures")}
         description="Пәндер бойынша құрылымдалған лекциялар. Әр лекцияны өзін-өзі тексеру сұрақтарымен аяқтап, XP жинаңыз."
         actions={isStaff(user) ? <LinkButton href="/admin/content/lectures" variant="outline"><Settings2 className="h-4 w-4" /> Лекцияларды басқару</LinkButton> : undefined}
       />

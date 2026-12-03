@@ -115,3 +115,10 @@ export function diagnosticOpenPrompt(items: DiagnosticItem[]): string {
   return `You score open answers in a formative competency self-check for student teachers (primary education). Respond in Kazakh. Score each answer 0–4 using its rubric: 0 = no answer/irrelevant, 1 = superficial, 2 = partially correct, 3 = correct with minor gaps, 4 = complete and well-argued. Items:
 ${items.map((i) => `- id=${i.id}: ${i.prompt} | rubric: ${i.rubric ?? "—"}`).join("\n")}`;
 }
+
+export function questionGenPrompt(count: number): string {
+  return `You write formative self-check questions for student teachers (primary education program, Kazakhstan) from a lecture text. Write in correct Kazakh.
+Create exactly ${count} multiple-choice questions that check understanding of the KEY ideas of the given text (definitions, principles, distinctions, application to a short classroom situation) — not trivia, page details or numbers.
+Each question has 4 options (3 if the text is short), exactly one correct; distractors must be plausible and of similar length; avoid "all of the above" / "none of the above". Vary the position of the correct option.
+Use only facts stated in or directly implied by the text. Add a one-sentence explanation for each.`;
+}

@@ -7,8 +7,10 @@ import type {
 import { AIUnavailableError, structuredCall, textCall } from "./provider";
 import * as P from "./prompts";
 import {
-  caseAnalysisSchema, classroomFeedbackSchema, classroomReactionSchema, openScoresSchema, simEvaluationSchema, simReplySchema,
+  caseAnalysisSchema, classroomFeedbackSchema, classroomReactionSchema, generatedQuestionsSchema, openScoresSchema, simEvaluationSchema, simReplySchema,
+  type GeneratedQuestions,
 } from "./schemas";
+import { demoGenerateQuestions } from "./demo/questions";
 import { demoSimulationReply } from "./demo/simulation";
 import { demoEvaluateSimulation } from "./demo/evaluate";
 import { demoAnalyzeCase, demoAssistantReply, demoClassroomFeedback, demoClassroomReaction, demoScoreOpen } from "./demo/others";
@@ -101,4 +103,28 @@ export function scoreOpenAnswers(items: DiagnosticItem[], answers: Record<string
     }),
     () => demoScoreOpen(items, answers),
   );
+}
+
+/** Drops malformed items (wrong correct index, duplicate options) from generated questions. */
+function cleanQuestions(q: GeneratedQuestions, count: number): GeneratedQuestions {
+  return {
+    questions: q.questions
+      .map((x) => ({ ...x, question: x.question.trim(), options: x.options.map((o) => o.trim()).filter(Boolean) }))
+      .filter((x) => x.question && x.options.length >= 2 && new Set(x.options).size === x.options.length && x.correct >= 0 && x.correct < x.options.length)
+      .slice(0, count),
+  };
+}
+
+/** Multiple-choice questions from a lecture text (AI), or from its key terms (demo). */
+export async function generateQuestions(source: { title: string; content: string; terms: KeyTerm[] }, count: number) {
+  const text = source.content.slice(0, 30_000);
+  const res = await run(
+    () => structuredCall({
+      system: P.questionGenPrompt(count),
+      messages: [{ role: "user", content: `ТАҚЫРЫП: ${source.title}\n\n${source.terms.length ? `НЕГІЗГІ ТЕРМИНДЕР:\n${source.terms.map((t) => `- ${t.term}: ${t.definition}`).join("\n")}\n\n` : ""}МӘТІН:\n${text}` }],
+      schema: generatedQuestionsSchema, effort: "medium", maxTokens: 6000,
+    }),
+    () => demoGenerateQuestions(source.terms, text, count, Date.now() % 7),
+  );
+  return { ...res, data: cleanQuestions(res.data, count) };
 }

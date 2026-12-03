@@ -8,6 +8,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Notice } from "@/components/ui/misc";
 import { QUESTION_TYPE_LABELS } from "@/lib/constants";
 import type { QuestionType } from "@/types/db";
+import { GenerateQuestionsButton } from "./generate-questions";
 
 /* Form-friendly representation of every question type (all strings), converted to JSON on save. */
 type EQ = { type: QuestionType; prompt: string; explanation: string; points: string; a: string; b: string; c: string; d: string; e: string; g?: string };
@@ -136,6 +137,12 @@ export function QuestionEditor({ assignmentId, initial }: { assignmentId: string
         </Field>
         <Button type="button" variant="outline" onClick={() => { setItems((l) => [...l, blank(newType)]); setOpen(items.length); }}><Plus className="h-4 w-4" /> Сұрақ қосу</Button>
       </div>
+      <GenerateQuestionsButton body={() => ({ assignmentId })} onResult={(qs) => {
+        // New questions join the game mode the existing ones use (e.g. all «Арқан тартыс»).
+        const game = items.find((q) => q.type === "single_choice")?.g ?? "";
+        setItems((l) => [...l, ...qs.map((q): EQ => ({ type: "single_choice", prompt: q.question, explanation: q.explanation, points: "1", a: q.options.join("\n"), b: String(q.correct + 1), c: "", d: "", e: "", g: game }))]);
+        setOpen(null);
+      }} />
       {msg.error && <Notice tone="error">{msg.error}</Notice>}
       {msg.ok && <Notice tone="success">{msg.ok}</Notice>}
       <Button disabled={pending} onClick={() => start(async () => setMsg(await saveQuestions(assignmentId, JSON.stringify(items.map(toJson)))))}>

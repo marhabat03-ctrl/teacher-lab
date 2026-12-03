@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, ClipboardList, MessagesSquare, Puzzle, Radar, School, Sparkles } from "lucide-react";
@@ -15,7 +16,9 @@ import { competencyHistory, radarData, studentOverview } from "@/lib/queries";
 import { COMPETENCIES, ROLE_LABELS, STAGE_LABELS } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Жеке кабинет" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/profile") };
+}
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await requireUser();

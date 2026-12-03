@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { saveEntity, type SaveState } from "@/lib/actions/admin";
 import { ENTITIES, type FieldDef, type SubField } from "@/lib/content/entities";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
 import { STATUS_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { GenerateQuestionsButton } from "./generate-questions";
 
 export type OptionsMap = Record<string, { value: string; label: string }[]>;
 
@@ -31,9 +32,25 @@ function ObjectListField({ f, initial }: { f: Extract<FieldDef, { type: "objectL
     n.splice(i + d, 0, x);
     return n;
   });
+  const anchor = useRef<HTMLDivElement>(null);
+  // Self-check questions can be drafted from the lecture text that is currently in the form.
+  const lectureSource = () => {
+    const form = anchor.current?.closest("form");
+    if (!form) return null;
+    const fd = new FormData(form);
+    let terms: { term: string; definition: string }[] = [];
+    try { terms = (JSON.parse(String(fd.get("key_terms") ?? "[]")) as { term?: string; definition?: string }[]).filter((t) => t.term && t.definition).map((t) => ({ term: String(t.term), definition: String(t.definition) })); } catch { /* no terms */ }
+    return { title: String(fd.get("title") ?? ""), content: String(fd.get("content") ?? ""), keyTerms: terms };
+  };
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" ref={anchor}>
       <input type="hidden" name={f.name} value={JSON.stringify(items)} />
+      {f.name === "self_check" && (
+        <GenerateQuestionsButton body={lectureSource} onResult={(qs) => {
+          setItems((l) => [...l, ...qs.map((q) => ({ question: q.question, options: q.options.join("\n"), correct: q.correct + 1 }))]);
+          setOpen(null);
+        }} />
+      )}
       {items.map((it, i) => {
         const title = String(it[f.fields[0].name] ?? it[f.fields[1]?.name] ?? "").slice(0, 80) || `${f.itemLabel} ${i + 1}`;
         return (

@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import { visibleCourseIds } from "@/lib/course-access";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -16,7 +17,9 @@ import { levelFor } from "@/lib/scoring/levels";
 import { cn } from "@/lib/utils";
 import type { ActivityType } from "@/types/db";
 
-export const metadata: Metadata = { title: "Ойын тапсырмалары" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/gamification") };
+}
 
 /** Geometric card headers — rotating through the brand palette. */
 const THEMES = [
@@ -54,7 +57,7 @@ export default async function GamificationPage({ searchParams }: { searchParams:
     <div>
       <PageHeader art="games" variant="dark"
         eyebrow="Геймификация"
-        title="Ойын тапсырмалары"
+        title={await navLabel("/gamification")}
         description="Интерактивті тапсырмаларды орындап, XP жинаңыз, деңгейіңізді көтеріп, жетістіктерге қол жеткізіңіз."
         actions={isStaff(user) ? <LinkButton href="/admin/content/assignments" variant="ivory"><Settings2 className="h-4 w-4" /> Тапсырмаларды басқару</LinkButton> : undefined}
       />

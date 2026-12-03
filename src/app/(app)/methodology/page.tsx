@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, Eye, Heart, Library, Search, Settings2, X } from "lucide-react";
@@ -15,7 +16,9 @@ import { fileUrl, formatSize } from "@/lib/storage";
 import { normalize } from "@/lib/scoring/grade";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Әдістемелік қоржын" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/methodology") };
+}
 
 export default async function MethodologyPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; fav?: string; open?: string }> }) {
   const user = await requireUser();
@@ -41,7 +44,7 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader art="library" variant="academic" eyebrow="Цифрлық әдістемелік кітапхана" title="Әдістемелік қоржын" description="Сабақ жоспарлары, дидактикалық ойындар, бағалау және рефлексия тәсілдері — бастауыш сынып мұғаліміне қажетті ресурстар."
+      <PageHeader art="library" variant="academic" eyebrow="Цифрлық әдістемелік кітапхана" title={await navLabel("/methodology")} description="Сабақ жоспарлары, дидактикалық ойындар, бағалау және рефлексия тәсілдері — бастауыш сынып мұғаліміне қажетті ресурстар."
         actions={<>
           <LinkButton href="/heritage" variant="outline">Ұлттық мұра және педагогика</LinkButton>
           {isStaff(user) && <LinkButton href="/admin/content/resources" variant="outline"><Settings2 className="h-4 w-4" /> Ресурстарды басқару</LinkButton>}

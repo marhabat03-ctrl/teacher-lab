@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { History, School, Settings2 } from "lucide-react";
@@ -12,7 +13,9 @@ import { TEACHING_METHODS } from "@/lib/constants";
 import { appMode } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Виртуалды сынып" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/virtual-classroom") };
+}
 
 export default async function ClassroomPage() {
   const user = await requireUser();
@@ -22,7 +25,7 @@ export default async function ClassroomPage() {
   ]);
   return (
     <div>
-      <PageHeader art="classroom" eyebrow="Педагогикалық практика" title="Виртуалды сынып" description="Сіз — бастауыш сынып мұғалімісіз. Тақырып пен мақсатты белгілеп, әдіс таңдаңыз, содан кейін әр түрлі оқушылардан тұратын виртуалды сыныпқа нұсқаулық беріп, олардың реакциясына қарай сабақты бейімдеңіз."
+      <PageHeader art="classroom" eyebrow="Педагогикалық практика" title={await navLabel("/virtual-classroom")} description="Сіз — бастауыш сынып мұғалімісіз. Тақырып пен мақсатты белгілеп, әдіс таңдаңыз, содан кейін әр түрлі оқушылардан тұратын виртуалды сыныпқа нұсқаулық беріп, олардың реакциясына қарай сабақты бейімдеңіз."
         actions={isStaff(user) ? <LinkButton href="/admin/content/classroom" variant="outline"><Settings2 className="h-4 w-4" /> Сценарийлерді басқару</LinkButton> : undefined} />
       {scenarios.length === 0 ? <EmptyState icon={School} title="Сынып сценарийлері әлі жоқ" /> : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">

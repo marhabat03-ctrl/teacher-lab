@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, Gem, Settings2, Users } from "lucide-react";
@@ -12,7 +13,10 @@ import { db } from "@/lib/db";
 import { HERITAGE_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Ұлттық мұра және педагогика" };
+export async function generateMetadata(): Promise<Metadata> {
+  const label = await navLabel("/heritage");
+  return { title: label === "Ұлттық мұра" ? "Ұлттық мұра және педагогика" : label };
+}
 
 export default async function HeritagePage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const user = await requireUser();
@@ -25,7 +29,7 @@ export default async function HeritagePage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader art="heritage" variant="heritage" eyebrow="Тақырыптық бөлім" title="Ұлттық мұра және педагогика" description="Қазақ халқының педагогикалық мұрасы — ұлттық ойындар, мақал-мәтелдер, ауыз әдебиеті, қолөнер — сабақтың нақты оқу мақсатына қызмет ететін құрал ретінде."
+      <PageHeader art="heritage" variant="heritage" eyebrow="Тақырыптық бөлім" title={(await navLabel("/heritage")) === "Ұлттық мұра" ? "Ұлттық мұра және педагогика" : await navLabel("/heritage")} description="Қазақ халқының педагогикалық мұрасы — ұлттық ойындар, мақал-мәтелдер, ауыз әдебиеті, қолөнер — сабақтың нақты оқу мақсатына қызмет ететін құрал ретінде."
         actions={isStaff(user) ? <LinkButton href="/admin/content/heritage" variant="outline"><Settings2 className="h-4 w-4" /> Материалдарды басқару</LinkButton> : undefined} />
       <OrnamentBand className="mb-7 opacity-70" />
       <div className="mb-6 flex flex-wrap gap-2">

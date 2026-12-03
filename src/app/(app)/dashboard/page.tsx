@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, CalendarClock, Flame, Puzzle, Sparkles, Trophy } from "lucide-react";
@@ -12,7 +13,9 @@ import { studentOverview } from "@/lib/queries";
 import { ACTIVITY_LABELS } from "@/lib/constants";
 import { formatDate, zonedParts } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Басты бет" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/dashboard") };
+}
 
 function greeting() {
   const h = zonedParts(new Date()).hour;

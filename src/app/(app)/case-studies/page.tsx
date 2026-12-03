@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ClipboardList, Settings2 } from "lucide-react";
@@ -9,7 +10,9 @@ import { db } from "@/lib/db";
 import { CASE_CATEGORIES, DIFFICULTY_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Педагогикалық жағдаяттар" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/case-studies") };
+}
 
 export default async function CasesPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const user = await requireUser();
@@ -24,7 +27,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader art="cases" eyebrow="Кейс-әдіс" title="Педагогикалық жағдаяттар" description="Бастауыш мектептегі шынайы жағдаяттарды талдап, кәсіби шешім ұсыныңыз. Жауабыңыз рубрика бойынша талданады, содан кейін ұсынылған шешіммен салыстыра аласыз."
+      <PageHeader art="cases" eyebrow="Кейс-әдіс" title={await navLabel("/case-studies")} description="Бастауыш мектептегі шынайы жағдаяттарды талдап, кәсіби шешім ұсыныңыз. Жауабыңыз рубрика бойынша талданады, содан кейін ұсынылған шешіммен салыстыра аласыз."
         actions={isStaff(user) ? <LinkButton href="/admin/content/cases" variant="outline"><Settings2 className="h-4 w-4" /> Жағдаяттарды басқару</LinkButton> : undefined} />
       <div className="mb-6 flex flex-wrap gap-2">
         <Link href="/case-studies" className={cn("chip", !category ? "chip-active" : "chip-idle")}>Барлығы</Link>

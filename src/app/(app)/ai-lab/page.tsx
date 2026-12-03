@@ -1,3 +1,4 @@
+import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bot, Briefcase, GraduationCap, History, MessagesSquare, Play, Settings2, Sparkles, Users } from "lucide-react";
@@ -14,7 +15,9 @@ import { appMode } from "@/lib/env";
 import { cn, formatDate } from "@/lib/utils";
 import type { BotKind } from "@/types/db";
 
-export const metadata: Metadata = { title: "AI Situation Lab" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await navLabel("/ai-lab") };
+}
 
 const KIND_META: Record<Exclude<BotKind, "assistant">, { icon: typeof Bot; text: string }> = {
   parent: { icon: Users, text: "Наразы, күмәнді немесе эмоционалды ата-анамен мессенджердегі диалог." },
@@ -41,7 +44,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
     <div>
       <PageHeader art="lab" variant="lab"
         eyebrow="Педагогикалық симуляция зертханасы"
-        title="AI Situation Lab"
+        title={await navLabel("/ai-lab")}
         description="Шынайы педагогикалық жағдаяттарды қауіпсіз ортада жаттықтырыңыз. Кейіпкер сіздің нақты жауабыңызға әрекет етеді, ал симуляция соңында бүкіл диалог рубрика бойынша бағаланады."
         actions={
           <>

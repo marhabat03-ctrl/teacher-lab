@@ -81,3 +81,21 @@ test("demo open-answer scoring is bounded 0..4", () => {
   const r = demoScoreOpen([{ id: "x", competency: "communication", type: "open", prompt: "", rubric: "эмпатия, критерий, кездесу" }], { x: "Эмпатия білдіріп, критерий бойынша түсіндіріп, кездесу ұсынамын." });
   assert.ok(r.items[0].score >= 0 && r.items[0].score <= 4);
 });
+
+test("demo question builder makes valid term-definition questions", async () => {
+  const { demoGenerateQuestions } = await import("@/lib/ai/demo/questions");
+  const terms = [
+    { term: "Дидактика", definition: "Оқыту теориясы, білім беру мен оқытудың заңдылықтарын зерттейтін педагогика саласы" },
+    { term: "Тәрбие", definition: "Тұлғаны мақсатты түрде қалыптастыру процесі" },
+    { term: "Әдіс", definition: "Мұғалім мен оқушының бірлескен әрекетінің тәсілі" },
+  ];
+  const content = "**Рефлексия** — оқушының өз іс-әрекетін саналы түрде бағалауы және талдауы.";
+  const { questions } = demoGenerateQuestions(terms, content, 5, 2);
+  assert.equal(questions.length, 4);
+  for (const q of questions) {
+    assert.ok(q.options.length >= 3 && new Set(q.options).size === q.options.length);
+    assert.ok(q.correct >= 0 && q.correct < q.options.length);
+    assert.ok(q.question.includes("анықтамасы"));
+  }
+  assert.equal(demoGenerateQuestions(terms.slice(0, 2), "", 5).questions.length, 0);
+});
