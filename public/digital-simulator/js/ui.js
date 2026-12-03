@@ -8,7 +8,7 @@ KA.UI = (function () {
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let timers = [];
-  const clearTimers = () => { timers.forEach((t) => clearInterval(t)); timers = []; };
+  const clearTimers = () => { timers.forEach((t) => { clearInterval(t); clearTimeout(t); }); timers = []; };
 
   function toast(msg, ms) {
     const t = $("#toast");
@@ -139,6 +139,43 @@ KA.UI = (function () {
       tick(); timers.push(setInterval(tick, 1000));
     },
 
+    faceid(root) {
+      root.innerHTML = `<h4>🙂 Face ID арқылы кіруді сынап көріңіз</h4>
+        <div class="scan"><div class="scan-face">🙂<i></i></div><div class="scan-info"><b data-st>Камераға қараңыз…</b><small data-sub>Турникет күтуде</small></div></div>
+        <button class="btn-sm" data-go>▶ Сканерлеу</button>`;
+      $("[data-go]", root).onclick = () => {
+        KA.Audio.click();
+        const box = $(".scan", root), st = $("[data-st]", root), sub = $("[data-sub]", root);
+        box.classList.remove("ok"); box.classList.add("run"); st.textContent = "Тануда…"; sub.textContent = "Бет-әлпет үлгісі салыстырылуда";
+        timers.push(setTimeout(() => {
+          box.classList.remove("run"); box.classList.add("ok"); KA.Audio.open();
+          const t = new Date();
+          st.textContent = "Кіруге рұқсат ✓"; sub.textContent = `Студент · 0,8 с · қатысу ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} тіркелді`;
+        }, 1600));
+      };
+    },
+
+    rfid(root) {
+      root.innerHTML = `<h4>🧥 Киімді тапсыру</h4>
+        <div class="desk-grid"><button class="tile" data-a="in">📥 Киімді тапсыру</button><button class="tile" data-a="out">📤 Киімді алу</button></div>
+        <div class="progress" hidden><i></i></div><div class="ok" hidden></div>`;
+      let num = null;
+      root.querySelectorAll(".tile").forEach((b) => (b.onclick = () => {
+        KA.Audio.click();
+        const p = $(".progress", root), ok = $(".ok", root), bar = $("i", p);
+        p.hidden = false; ok.hidden = true; let v = 0;
+        const t = setInterval(() => {
+          v += 10; bar.style.width = Math.min(v, 100) + "%";
+          if (v >= 100) {
+            clearInterval(t); ok.hidden = false;
+            if (b.dataset.a === "in") { num = 100 + Math.floor(Math.random() * 400); ok.textContent = `Киімді тапсыру расталды ✓ Ілгіш №${num} · RFID белгісі студенттік картаға байланды`; }
+            else ok.textContent = num ? `Ілгіш №${num} жарықпен белгіленді — киіміңізді алыңыз ✓` : "Сізде тапсырылған киім жоқ";
+          }
+        }, 35);
+        timers.push(t);
+      }));
+    },
+
     light(root) {
       const L = KA.content.lightModes;
       root.innerHTML = `<h4>💡 Бейімделгіш жарықтандыру</h4>
@@ -155,24 +192,25 @@ KA.UI = (function () {
   };
 
   /* ---------------- Ақпараттық терезе ---------------- */
-  function openInfo(id, index, total, handlers) {
+  function openInfo(id, kicker, nextLabel, handlers) {
     clearTimers();
     const info = KA.content.hotspots[id];
     const m = $("#infoModal");
     m.innerHTML = `
       <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
         <button class="x" data-close aria-label="Жабу">✕</button>
-        <div class="kicker">Технология ${index + 1} / ${total}</div>
+        <div class="kicker">${esc(kicker)}</div>
         <h2 id="infoTitle"><span class="ico">${info.icon}</span>${esc(info.title)}</h2>
         <section><h3>Негізгі мәні</h3><p>${esc(info.meaning)}</p></section>
         <section><h3>Атқаратын қызметтері</h3><ul class="fn">${info.functions.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></section>
         <section class="widget"></section>
         <div class="modal-foot">
           <button class="btn ghost" data-close>Жабу</button>
-          <button class="btn primary" data-next>Келесі нысанға өту →</button>
+          <button class="btn primary" data-next>${esc(nextLabel)}</button>
         </div>
       </div>`;
-    widgets[info.widget]($(".widget", m));
+    const wEl = $(".widget", m);
+    if (info.widget && widgets[info.widget]) widgets[info.widget](wEl); else wEl.remove();
     m.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => handlers.onClose()));
     $("[data-next]", m).onclick = () => handlers.onNext();
     m.onclick = (e) => { if (e.target === m) handlers.onClose(); };
@@ -198,8 +236,9 @@ KA.UI = (function () {
           <div class="kicker">Цифрлық сертификат</div>
           <h2>Құттықтаймыз!</h2>
           <p class="lead">Сіз Қорқыт Ата цифрлық университетінің барлық инновациялық шешімдерімен таныстыңыз.</p>
+          <p class="sub">${KA.config.scenes.length} локация · ${KA.config.scenes.reduce((n, s) => n + s.spots.length, 0)} цифрлық технология</p>
           <label class="name-row">Аты-жөніңіз: <input id="certName" maxlength="60" placeholder="Мысалы: Айгерім Серікқызы"></label>
-          <ol class="cert-list">${KA.config.hotspots.map((h) => `<li>✓ ${esc(KA.content.hotspots[h.id].title)}</li>`).join("")}</ol>
+          <ol class="cert-list">${KA.config.scenes.map((s) => `<li>✓ ${s.icon} ${esc(s.name)} — ${s.spots.length} технология</li>`).join("")}</ol>
           <div class="cert-meta"><span>Қорқыт Ата атындағы Қызылорда университеті</span><span>${esc(d)}</span></div>
         </div>
         <div class="modal-foot">

@@ -93,7 +93,7 @@ body.era-before .hs-dot { filter: saturate(0.4); }
 .crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); z-index: 4; pointer-events: none; opacity: 0; }
 body.running .crosshair { opacity: 0.7; }
 
-.prompt { position: fixed; z-index: 15; left: 50%; bottom: 150px; transform: translateX(-50%); padding: 10px 16px; font-size: 14px; white-space: nowrap; animation: rise 0.25s ease; }
+.prompt { position: fixed; z-index: 15; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; font-size: 14px; white-space: nowrap; animation: rise 0.25s ease; }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 /* ---------- Scan sweep (Before/After) ---------- */
@@ -269,7 +269,7 @@ blockquote { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; text-ali
   .modal-card { max-height: 78vh; padding: 18px 16px; }
   .modal-card h2 { font-size: 19px; }
   .desk-grid, .nav-grid { grid-template-columns: 1fr; }
-  .toast { top: 118px; }
+  .toast { top: 168px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -283,4 +283,65 @@ blockquote { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; text-ali
   .cert { box-shadow: none; background: #fff; color: #000; border: 0; }
   .cert * { color: #000 !important; text-shadow: none !important; }
   .modal-foot, .confetti { display: none !important; }
+}
+
+/* ==========================================================================
+ * Виртуалды тур: локация, карта, порталдар, ауысу экраны
+ * ========================================================================== */
+.loc { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.loc .icon-btn:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+.loc-chip { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; border: 1px solid var(--glass-brd); background: rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 4px 12px; min-height: 36px; max-width: 280px; }
+.loc-chip b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loc-chip small { grid-row: 2; font-size: 11px; color: var(--muted); }
+.loc-chip .caret { grid-row: 1 / 3; grid-column: 2; color: var(--neon); }
+.loc-chip:hover { box-shadow: var(--glow); }
+
+.map-panel { position: fixed; z-index: 30; top: 70px; left: 10px; width: min(360px, calc(100vw - 20px)); max-height: calc(100vh - 90px); overflow: auto; padding: 14px; }
+.map-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.map-head .x { position: static; }
+.map-list { display: grid; gap: 6px; }
+.map-item { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; text-align: left; padding: 9px 10px; border-radius: 12px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.04); transition: 0.2s; }
+.map-item:hover { border-color: var(--glass-brd); background: rgba(0, 212, 255, 0.1); }
+.map-item.current { border-color: var(--neon); box-shadow: var(--glow); }
+.mi-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: rgba(0, 212, 255, 0.15); color: var(--neon); }
+.map-item.done .mi-n { background: var(--ok); color: var(--bg); }
+.mi-t b { display: block; font-size: 14px; } .mi-t small { color: var(--muted); font-size: 11.5px; }
+.mi-p { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.map-item.done .mi-p { color: var(--ok); font-size: 16px; }
+
+.hotspot.portal { width: auto; height: auto; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgba(7, 13, 25, 0.72); border: 1.5px solid var(--neon); box-shadow: 0 0 16px rgba(0, 212, 255, 0.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pt-arrow { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--neon); color: var(--bg); font-weight: 800; animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateX(3px); box-shadow: 0 0 18px var(--neon); } }
+.pt-label { font: 700 13px var(--font); white-space: nowrap; }
+.hotspot.portal.near { background: rgba(0, 212, 255, 0.28); box-shadow: 0 0 26px var(--neon); }
+
+.fade { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 0.4s ease;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 60, 100, 0.85), #070d19 70%); }
+.fade.on { opacity: 1; pointer-events: auto; }
+.fade div { text-align: center; transform: scale(0.96); transition: transform 0.5s; }
+.fade.on div { transform: none; }
+.fade b { display: block; font-size: clamp(24px, 4vw, 40px); color: #fff; text-shadow: 0 0 24px var(--neon); }
+.fade small { display: block; margin-top: 6px; color: var(--neon2); letter-spacing: 0.16em; text-transform: uppercase; font-size: 13px; }
+.fade::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: linear-gradient(90deg, transparent, var(--neon), transparent); opacity: 0.6; }
+
+/* Face ID виджеті */
+.scan { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.scan-face { position: relative; width: 64px; height: 64px; border-radius: 16px; border: 2px solid var(--glass-brd); display: grid; place-items: center; font-size: 32px; overflow: hidden; }
+.scan-face i { position: absolute; left: 0; right: 0; height: 2px; top: 0; background: var(--neon); box-shadow: 0 0 10px var(--neon); opacity: 0; }
+.scan.run .scan-face i { opacity: 1; animation: scanline 0.8s linear infinite; }
+.scan.run .scan-face { border-color: var(--neon); }
+.scan.ok .scan-face { border-color: var(--ok); box-shadow: 0 0 16px rgba(0, 255, 170, 0.5); }
+.scan.ok b { color: var(--ok); }
+@keyframes scanline { from { top: 0; } to { top: 100%; } }
+.scan-info b { display: block; font-size: 15px; } .scan-info small { color: var(--muted); font-size: 12.5px; }
+
+.intro-bg { background-image: radial-gradient(ellipse at 50% 30%, rgba(0, 212, 255, 0.18), transparent 60%), linear-gradient(180deg, rgba(7, 13, 25, 0.45), rgba(7, 13, 25, 0.92)), url("../images/facade.jpg"); background-size: cover; background-position: center; }
+
+@media (max-width: 1500px) { .brand-text { display: none; } }
+@media (max-width: 760px) {
+  .loc { flex: 1 1 100%; order: -1; }
+  .loc-chip { flex: 1; max-width: none; }
+  .map-panel { top: 160px; max-height: calc(100vh - 180px); }
+  .hotspot.portal { padding: 4px 10px 4px 4px; }
+  .pt-label { font-size: 12px; }
 }

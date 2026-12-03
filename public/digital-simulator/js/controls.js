@@ -6,7 +6,7 @@ window.KA = window.KA || {};
 
 KA.Controls = function (camera, dom) {
   const M = KA.config.move;
-  let S = Object.assign({}, KA.config.start);
+  let S = Object.assign({ x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 }, KA.config.start);
   camera.rotation.order = "YXZ";
 
   const state = {

@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070d19">
-  <title>Қорқыт Ата Цифрлық Университеті: Интерактивті Симулятор</title>
+  <title>Қорқыт Ата Цифрлық Университеті</title>
+  <meta name="description" content="Қорқыт Ата атындағы Қызылорда университетінің болашақ цифрлық кампусының интерактивті 3D виртуалды туры">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <!-- 3D сахна -->
-  <canvas id="scene" aria-label="Цифрлық аудиторияның 3D кеңістігі"></canvas>
+  <canvas id="scene" aria-label="Цифрлық университеттің 3D кеңістігі"></canvas>
   <div id="hotspotLayer" class="hotspot-layer"></div>
   <div id="scanSweep" aria-hidden="true"></div>
   <div class="crosshair" aria-hidden="true"></div>
@@ -19,6 +20,11 @@
     <div class="brand">
       <div class="logo">ҚА</div>
       <div class="brand-text"><b>Қорқыт Ата Цифрлық Университеті</b><small>Интерактивті симулятор</small></div>
+    </div>
+
+    <div class="loc">
+      <button id="btnBack" class="icon-btn" title="Артқа (Backspace)" disabled>←</button>
+      <button id="btnMap" class="loc-chip" title="Кампус картасы (Q)"><b id="locName">…</b><small id="locSub"></small><span class="caret">▾</span></button>
     </div>
 
     <div id="progress" class="progress-box" title="Квест прогресі">
@@ -33,12 +39,10 @@
     </div>
 
     <div class="tools">
-      <button id="btnMode" class="icon-btn" hidden title="Көрініс режимі">🖼 <span>Фото 2.5D</span></button>
       <div class="upload-wrap">
-        <button id="btnUpload" class="icon-btn" title="Суретті жүктеу">📁 <span>Суретті жүктеу</span></button>
+        <button id="btnUpload" class="icon-btn" title="Суретті ауыстыру">📁 <span>Суретті ауыстыру</span></button>
         <div id="uploadMenu" class="upload-menu glass" hidden>
-          <label class="up">Цифрлық аудитория (digital.png)<input type="file" accept="image/*" data-kind="digital"></label>
-          <label class="up">Қазіргі күйі (before.png, міндетті емес)<input type="file" accept="image/*" data-kind="before"></label>
+          <label class="up">«<b id="uploadLoc"></b>» локациясының суретін ауыстыру<input id="uploadInput" type="file" accept="image/*"></label>
           <small>Сурет тек браузеріңізде өңделеді, ешқайда жіберілмейді.</small>
         </div>
       </div>
@@ -47,6 +51,15 @@
       <button id="btnFull" class="icon-btn" title="Толық экран">⛶</button>
     </div>
   </header>
+
+  <!-- Кампус картасы -->
+  <div id="mapPanel" class="map-panel glass" hidden>
+    <div class="map-head"><b>🗺 Кампус картасы</b><button id="mapClose" class="x" aria-label="Жабу">✕</button></div>
+    <div id="mapList" class="map-list"></div>
+  </div>
+
+  <!-- Локация ауысу экраны -->
+  <div id="fade" class="fade" aria-hidden="true"><div><b id="fadeTitle"></b><small id="fadeSub"></small></div></div>
 
   <!-- Жақын нысан туралы кеңес -->
   <div id="prompt" class="prompt glass" hidden></div>
@@ -86,13 +99,15 @@
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><span>Алға, солға, артқа, оңға жүру</span></div>
         <div><kbd>Shift</kbd><span>Жылдам жүру</span></div>
         <div><kbd>Тінтуір</kbd><span>Басып тұрып сүйреу — жан-жаққа қарау. Екі рет шерту — тінтуірді бекіту (Esc — босату)</span></div>
-        <div><kbd>E</kbd> / <kbd>Enter</kbd><span>Жақын тұрған цифрлық нысанды ашу</span></div>
+        <div><kbd>E</kbd> / <kbd>Enter</kbd><span>Экран ортасындағы нысанды ашу немесе ➜ порталмен келесі бөлмеге өту</span></div>
+        <div><kbd>Q</kbd><span>Кампус картасы — кез келген локацияға өту</span></div>
+        <div><kbd>Backspace</kbd><span>Алдыңғы локацияға оралу</span></div>
         <div><kbd>T</kbd><span>«Қазіргі кез ↔ Цифрлық университет» ауыстыру</span></div>
         <div><kbd>R</kbd><span>Бастапқы нүктеге оралу</span></div>
         <div><kbd>M</kbd><span>Дыбысты қосу / өшіру</span></div>
         <div><kbd>Alt</kbd> + шерту<span>Нүкте координатын көрсету (hotspot баптауға арналған)</span></div>
       </div>
-      <p class="sub">Телефонда: экранды саусақпен сүйреп жан-жаққа қараңыз, төменгі батырмалармен жүріңіз. Жарқыраған нүктелерді басып, 5 технологияның бәрін зерттеңіз.</p>
+      <p class="sub">Телефонда: экранды саусақпен сүйреп жан-жаққа қараңыз, төменгі батырмалармен жүріңіз. Жарқыраған нүктелерді басып технологияларды зерттеңіз, ➜ белгілерін басып келесі бөлмеге өтіңіз.</p>
       <div class="modal-foot"><button class="btn primary" data-close-help>Түсінікті</button></div>
     </div>
   </div>
@@ -104,7 +119,7 @@
       <div class="logo big">ҚА</div>
       <p class="kicker">Қорқыт Ата атындағы Қызылорда университеті</p>
       <h1>Қорқыт Ата Цифрлық Университеті</h1>
-      <p class="lead">Интерактивті симулятор: болашақтың цифрлық аудиториясын аралап, 5 инновациялық технологияны зерттеңіз.</p>
+      <p class="lead">Виртуалды тур: болашақтың цифрлық университетін аралап — кіреберістен бастап вестибюль, гардероб, кітапхана, смарт баспалдақ, мәжіліс залы мен цифрлық аудиторияға дейін — 35 инновациялық шешіммен танысыңыз.</p>
       <div class="intro-actions">
         <button id="btnStart" class="btn primary big">▶ Турды бастау</button>
       </div>
@@ -112,9 +127,9 @@
         <li><kbd>W A S D</kbd> — жүру</li>
         <li><kbd>Тінтуір</kbd> — қарау</li>
         <li><kbd>E</kbd> — нысанды ашу</li>
+        <li><kbd>Q</kbd> — карта</li>
         <li><kbd>T</kbd> — уақытты ауыстыру</li>
       </ul>
-      <div id="fileStatus" class="file-status"></div>
     </div>
   </div>
 

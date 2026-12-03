@@ -1,8 +1,8 @@
 /* ==========================================================================
- * Фото-проекция (2.5D) режимі
- * digital.png суреті сурет түсірілген нүктеден бөлменің қабырғаларына, еденіне
- * және төбесіне проекцияланады (camera projection mapping). Нәтижесінде фото
- * ішінде жүріп, жан-жаққа бұрылғанда шынайы параллакс пайда болады.
+ * Фото-проекция (2.5D): университет суреті сол сурет түсірілген нүктеден
+ * бөлменің қабырғаларына, еденіне және төбесіне проекцияланады
+ * (camera projection mapping). Сурет ішінде жүріп, жан-жаққа бұрылғанда
+ * шынайы тереңдік (параллакс) пайда болады.
  * ========================================================================== */
 window.KA = window.KA || {};
 
@@ -90,33 +90,26 @@ KA.Photo = (function () {
       float inTransit = step(0.001, uMix) * step(uMix, 0.999);
       col += vec3(0.0, 0.83, 1.0) * exp(-abs(uv.x + n - edge) * 55.0) * 0.9 * inTransit;
 
-      gl_FragColor = vec4(mix(fallback, col, inside), 1.0);
+      // Сурет шегінен тыс: шеткі пиксельдерді күңгірттеп жалғастыру
+      vec2 o2 = max(-uv, uv - 1.0);
+      float outside = max(max(o2.x, o2.y), 0.0);
+      vec3 ext = mix(col * 0.5, fallback, smoothstep(0.0, 0.45, outside));
+      gl_FragColor = vec4(mix(ext, col, inside), 1.0);
     }`;
 
+  /* Бір локацияның фото-бөлмесі. setScene() әр локацияға қайта бапталады. */
   function PhotoRoom(scene) {
-    const cfg = KA.config.photo;
-    const R = cfg.room;
-    const photoCam = new THREE.PerspectiveCamera(cfg.fov, 16 / 9, 0.05, 100);
+    const photoCam = new THREE.PerspectiveCamera(60, 16 / 9, 0.05, 200);
+    photoCam.rotation.order = "YXZ";
     const uniforms = {
       uDigital: { value: null }, uBefore: { value: null }, uShaderFilter: { value: 1 },
       uMix: { value: 1 }, uTime: { value: 0 }, uPhotoMat: { value: new THREE.Matrix4() },
     };
     const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide });
-    const geo = new THREE.BoxGeometry(R.width, R.height, R.depth);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(0, R.height / 2, 0);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
     mesh.visible = false;
     scene.add(mesh);
-    let aspect = 16 / 9;
-
-    function updateMatrix() {
-      photoCam.aspect = aspect;
-      photoCam.position.set(cfg.camera.x, cfg.camera.y, cfg.camera.z);
-      photoCam.lookAt(cfg.target.x, cfg.target.y, cfg.target.z);
-      photoCam.updateMatrixWorld(true);
-      photoCam.updateProjectionMatrix();
-      uniforms.uPhotoMat.value.multiplyMatrices(photoCam.projectionMatrix, photoCam.matrixWorldInverse);
-    }
+    let R = { w: 10, h: 3, d: 10 }, cfg = null, start = null, bounds = null;
 
     function makeTex(canvas) {
       const t = new THREE.CanvasTexture(canvas); // кодтаусыз: пиксель мәндері тікелей шығады
@@ -124,28 +117,58 @@ KA.Photo = (function () {
       return t;
     }
 
-    function setImages(digitalCanvas, beforeCanvas) {
+    /* Жоғалу нүктесі (vp) бойынша камераның бұрылысын есептеу:
+     * бөлменің −z осі суретте vp нүктесіне түсетіндей yaw/pitch табамыз. */
+    function orient(sc, aspect) {
+      const tv = Math.tan(THREE.MathUtils.degToRad(sc.fov) / 2), th = tv * aspect;
+      const dx = (sc.vp[0] * 2 - 1) * th, dy = (1 - sc.vp[1] * 2) * tv;
+      const pitch = -Math.atan(dy);
+      const yaw = Math.atan(dx / Math.sqrt(1 + dy * dy));
+      return { yaw, pitch };
+    }
+
+    function setScene(sc, canvas, beforeCanvas) {
+      cfg = sc;
+      R = { w: sc.room[0], h: sc.room[1], d: sc.room[2] };
+      mesh.geometry.dispose();
+      mesh.geometry = new THREE.BoxGeometry(R.w, R.h, R.d);
+      mesh.position.set(0, R.h / 2, 0);
+
+      if (uniforms.uBefore.value && uniforms.uBefore.value !== uniforms.uDigital.value) uniforms.uBefore.value.dispose();
       if (uniforms.uDigital.value) uniforms.uDigital.value.dispose();
-      if (uniforms.uBefore.value) uniforms.uBefore.value.dispose();
-      aspect = digitalCanvas.width / digitalCanvas.height;
-      uniforms.uDigital.value = makeTex(digitalCanvas);
-      let before = beforeCanvas || cssFiltered(digitalCanvas, KA.config.beforeCssFilter);
+      const aspect = canvas.width / canvas.height;
+      uniforms.uDigital.value = makeTex(canvas);
+      const before = beforeCanvas || cssFiltered(canvas, KA.config.beforeCssFilter);
       uniforms.uShaderFilter.value = before ? 0 : 1;
       uniforms.uBefore.value = before ? makeTex(before) : uniforms.uDigital.value;
-      updateMatrix();
+
+      const o = orient(sc, aspect);
+      photoCam.fov = sc.fov; photoCam.aspect = aspect;
+      photoCam.position.set(sc.cam[0], sc.cam[1], sc.cam[2]);
+      photoCam.rotation.set(o.pitch, o.yaw, 0);
+      photoCam.updateMatrixWorld(true);
+      photoCam.updateProjectionMatrix();
+      uniforms.uPhotoMat.value.multiplyMatrices(photoCam.projectionMatrix, photoCam.matrixWorldInverse);
+
+      start = { x: sc.cam[0], y: sc.cam[1], z: sc.cam[2], yaw: o.yaw, pitch: o.pitch };
+      const [lat, fwd, back] = sc.walk || [1, 2, 0.3];
+      bounds = {
+        minX: Math.max(-R.w / 2 + 0.4, sc.cam[0] - lat), maxX: Math.min(R.w / 2 - 0.4, sc.cam[0] + lat),
+        minZ: Math.max(-R.d / 2 + 0.6, sc.cam[2] - fwd), maxZ: Math.min(R.d / 2 - 0.4, sc.cam[2] + back),
+      };
+      return { start, bounds, aspect };
     }
 
     /* Суреттегі (u,v) нүктесінен бөлме бетіне сәуле жіберіп, 3D нүктесін табу */
     function uvToWorld(u, v) {
-      updateMatrix();
       const ndc = new THREE.Vector3(u * 2 - 1, 1 - v * 2, 0.5).unproject(photoCam);
       const o = photoCam.position.clone(), dir = ndc.sub(o).normalize();
-      const hw = R.width / 2, hd = R.depth / 2;
+      const hw = R.w / 2, hd = R.d / 2;
       let best = Infinity;
-      [[dir.x, hw - o.x], [dir.x, -hw - o.x], [dir.y, R.height - o.y], [dir.y, -o.y], [dir.z, hd - o.z], [dir.z, -hd - o.z]].forEach(([dd, dist]) => {
+      [[dir.x, hw - o.x], [dir.x, -hw - o.x], [dir.y, R.h - o.y], [dir.y, -o.y], [dir.z, hd - o.z], [dir.z, -hd - o.z]].forEach(([dd, dist]) => {
         if (Math.abs(dd) > 1e-6) { const t = dist / dd; if (t > 0 && t < best) best = t; }
       });
-      return o.add(dir.multiplyScalar(best * 0.985));
+      return o.add(dir.multiplyScalar(best * 0.97));
     }
 
     function worldToUv(p) {
@@ -154,11 +177,11 @@ KA.Photo = (function () {
     }
 
     return {
-      mesh, setImages, uvToWorld, worldToUv,
+      mesh, setScene, uvToWorld, worldToUv,
+      get start() { return start; }, get bounds() { return bounds; }, get scene() { return cfg; },
       setMix(m) { uniforms.uMix.value = m; },
       update(t) { uniforms.uTime.value = t; },
       setVisible(v) { mesh.visible = v; },
-      bounds: { minX: -R.width / 2 + 0.4, maxX: R.width / 2 - 0.4, minZ: -R.depth / 2 + 0.6, maxZ: R.depth / 2 - 0.4 },
     };
   }
 

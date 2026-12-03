@@ -1,12 +1,14 @@
 /* ==========================================================================
- * Қосымшаның негізгі логикасы: сахна, режимдер, квест, HUD, файлдар
+ * Негізгі логика: локациялар (виртуалды тур), өтулер, квест, HUD, суреттер
  * ========================================================================== */
 window.KA = window.KA || {};
 
 (function () {
   const $ = (s) => document.querySelector(s);
   const CFG = KA.config;
-  const TOTAL = CFG.hotspots.length;
+  const SCENES = CFG.scenes;
+  const byId = (id) => SCENES.find((s) => s.id === id);
+  const TOTAL = SCENES.reduce((n, s) => n + s.spots.length, 0);
 
   if (!window.THREE) {
     document.body.innerHTML = '<p class="noscript">Three.js жүктелмеді. «vendor/three.min.js» файлы орнында екенін тексеріңіз.</p>';
@@ -26,36 +28,167 @@ window.KA = window.KA || {};
   renderer.outputEncoding = THREE.sRGBEncoding;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#070d19");
-  const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 100);
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 200);
 
-  const world = KA.World(scene);
-  const photo = KA.Photo.PhotoRoom(scene);
+  const world = KA.World(scene);          // 3D модель аудитория
+  world.setVisible(false);
+  const photo = KA.Photo.PhotoRoom(scene); // фото-локациялар
   const controls = KA.Controls(camera, canvas);
-  const hotspots = KA.Hotspots(camera, $("#hotspotLayer"), (id) => openHotspot(id));
-  controls.setWorld(world.bounds, world.colliders);
   controls.onStep = (run) => KA.Audio.step(run);
+  const hotspots = KA.Hotspots(camera, $("#hotspotLayer"), {
+    onSpot: (it) => openSpot(it.cfg.id),
+    onPortal: (it) => usePortal(it),
+  });
 
   const app = {
-    mode: "model",          // "model" | "photo"
-    mix: 1, mixTarget: 1,   // 0 — қазіргі кез, 1 — цифрлық
-    visited: new Set(),
-    certShown: false,
-    current: null,
-    images: { digital: null, before: null },
-    started: false,
+    scene: null, imageAspect: 16 / 9, busy: false,
+    history: [],
+    mix: 1, mixTarget: 1,
+    visited: new Set(), seenScenes: new Set(),
+    certShown: false, current: null, started: false,
   };
   KA.app = { setLightTint: (c) => world.setTint(c) };
 
+  /* ---------------- Көру бұрышы ---------------- */
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = window.innerWidth, h = window.innerHeight, sa = w / h;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    // Фото режимінде камера суреттің көру бұрышына сәйкес (сурет экранды толтырады)
-    camera.fov = app.mode === "photo" ? CFG.photo.fov * 0.92 : (w < h ? 82 : 70);
+    camera.aspect = sa;
+    const sc = app.scene;
+    if (sc && sc.type !== "model") {
+      // Көру бұрышы: суретті барынша толық, бірақ тым жақын емес көрсету
+      const tv = Math.tan(THREE.MathUtils.degToRad(sc.fov) / 2);
+      const th = tv * app.imageAspect;
+      const cover = Math.min(tv, th / sa) * 0.94;          // сурет экранды толық жабады
+      const fit = Math.pow(cover, 0.6) * Math.pow(tv * 0.92, 0.4); // тік суретте сәл кеңірек
+      camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(fit)), 30, 90);
+    } else {
+      camera.fov = sa < 1 ? 82 : 70;
+    }
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);
   resize();
+
+  /* ---------------- Суреттерді жүктеу ---------------- */
+  const imageCache = {};
+  let embeddedPromise = null;
+  function loadEmbedded() {
+    // file:// арқылы ашқанда браузер суретті WebGL-ге бермейді — сондықтан
+    // суреттердің base64 нұсқасы бар js/images-embedded.js файлын қосамыз.
+    if (!embeddedPromise) embeddedPromise = new Promise((res) => {
+      const s = document.createElement("script");
+      s.src = "js/images-embedded.js";
+      s.onload = () => res(true); s.onerror = () => res(false);
+      document.head.appendChild(s);
+    });
+    return embeddedPromise;
+  }
+  async function getImage(sc) {
+    if (imageCache[sc.id]) return imageCache[sc.id];
+    let r = { ok: false };
+    if (location.protocol !== "file:") r = await KA.Photo.loadImageCanvas("images/" + sc.image, 15000);
+    if (!r.ok && (await loadEmbedded()) && KA.embedded && KA.embedded[sc.id]) r = await KA.Photo.loadImageCanvas(KA.embedded[sc.id], 15000);
+    if (!r.ok) return null;
+    imageCache[sc.id] = r.canvas;
+    return r.canvas;
+  }
+  function preloadAll() { SCENES.filter((s) => s.type !== "model").reduce((p, s) => p.then(() => getImage(s)), Promise.resolve()); }
+
+  /* ---------------- Локацияға өту ---------------- */
+  const fade = $("#fade");
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function goTo(id, opts) {
+    opts = opts || {};
+    const sc = byId(id);
+    if (!sc || app.busy) return;
+    app.busy = true;
+    controls.setEnabled(false);
+    $("#fadeTitle").textContent = `${sc.icon} ${sc.name}`;
+    $("#fadeSub").textContent = sc.floor;
+    fade.classList.add("on");
+    if (!opts.instant) { KA.Audio.toggle(true); await wait(450); }
+
+    let ok = true;
+    if (sc.type === "model") {
+      photo.setVisible(false);
+      world.setVisible(true);
+      controls.setStart(sc.start, true);
+      controls.setWorld(world.bounds, world.colliders);
+      app.scene = sc;
+      hotspots.build(sc, (s) => new THREE.Vector3().fromArray(s.pos), app.visited);
+    } else {
+      const img = await getImage(sc);
+      if (!img) {
+        ok = false;
+        KA.UI.toast(`«${sc.image}» суреті жүктелмеді. «📁 Суретті ауыстыру» арқылы таңдаңыз.`, 5000);
+      } else {
+        const r = photo.setScene(sc, img);
+        app.imageAspect = r.aspect;
+        world.setVisible(false);
+        photo.setVisible(true);
+        controls.setStart(r.start, true);
+        controls.setWorld(r.bounds, []);
+        app.scene = sc;
+        hotspots.build(sc, (s) => photo.uvToWorld(s.uv[0], s.uv[1]), app.visited);
+      }
+    }
+    if (ok) {
+      if (opts.pushHistory && opts.from) app.history.push(opts.from);
+      app.seenScenes.add(sc.id);
+      resize();
+      updateLocationUI();
+    }
+    await wait(opts.instant ? 50 : 250);
+    fade.classList.remove("on");
+    app.busy = false;
+    if (app.started) controls.setEnabled(true);
+  }
+
+  function updateLocationUI() {
+    const sc = app.scene;
+    const n = sc.spots.filter((s) => app.visited.has(s.id)).length;
+    $("#locName").textContent = `${sc.icon} ${sc.name}`;
+    $("#locSub").textContent = `${sc.floor} · ${n}/${sc.spots.length}`;
+    $("#btnBack").disabled = app.history.length === 0;
+    renderMap();
+  }
+
+  function renderMap() {
+    const list = $("#mapList");
+    list.innerHTML = SCENES.map((s, i) => {
+      const n = s.spots.filter((x) => app.visited.has(x.id)).length;
+      const done = n === s.spots.length;
+      const cur = app.scene && app.scene.id === s.id;
+      return `<button class="map-item${cur ? " current" : ""}${done ? " done" : ""}" data-id="${s.id}">
+        <span class="mi-n">${i + 1}</span><span class="mi-t"><b>${s.icon} ${s.name}</b><small>${s.floor}${s.type === "model" ? " · 3D модель" : ""}</small></span>
+        <span class="mi-p">${done ? "✓" : `${n}/${s.spots.length}`}</span></button>`;
+    }).join("");
+    list.querySelectorAll(".map-item").forEach((b) => (b.onclick = () => {
+      $("#mapPanel").hidden = true;
+      if (app.scene && b.dataset.id === app.scene.id) return;
+      goTo(b.dataset.id, { pushHistory: true, from: app.scene && app.scene.id });
+    }));
+  }
+  $("#btnMap").onclick = (e) => { e.stopPropagation(); KA.Audio.click(); $("#mapPanel").hidden = !$("#mapPanel").hidden; };
+  $("#mapClose").onclick = () => { $("#mapPanel").hidden = true; };
+  $("#btnBack").onclick = () => { if (app.history.length && !app.current) { KA.Audio.click(); goTo(app.history.pop()); } };
+
+  /* ---------------- Порталдар ---------------- */
+  async function usePortal(it) {
+    if (app.busy || app.current) return;
+    controls.setEnabled(false);
+    // Порталға қарай бірнеше қадам жүру, сосын келесі локацияға өту
+    const p = controls.state.pos, w = it.world;
+    const dir = new THREE.Vector3(w.x - p.x, 0, w.z - p.z);
+    const len = dir.length();
+    dir.normalize().multiplyScalar(Math.min(len * 0.45, 3));
+    const b = app.scene.type === "model" ? world.bounds : photo.bounds;
+    const to = [THREE.MathUtils.clamp(p.x + dir.x, b.minX, b.maxX), p.y, THREE.MathUtils.clamp(p.z + dir.z, b.minZ, b.maxZ)];
+    await controls.flyTo(to, w.toArray(), 0.8);
+    await goTo(it.cfg.to, { pushHistory: true, from: app.scene.id });
+  }
 
   /* ---------------- Қазіргі кез ↔ Цифрлық ---------------- */
   function applyMix(m) {
@@ -75,158 +208,79 @@ window.KA = window.KA || {};
     const sweep = $("#scanSweep");
     sweep.classList.remove("run", "rev"); void sweep.offsetWidth;
     sweep.classList.add("run"); if (!digital) sweep.classList.add("rev");
-    KA.UI.toast(digital ? "Цифрлық университет — 2030+" : "Қазіргі кез — аудиторияның бүгінгі күйі", 1800);
+    KA.UI.toast(digital ? "Цифрлық университет — болашақ" : "Қазіргі кез — цифрландыруға дейінгі күй", 1800);
   }
   $("#btnBefore").onclick = () => setEra(false);
   $("#btnAfter").onclick = () => setEra(true);
   $("#mixSlider").addEventListener("input", (e) => { const v = e.target.value / 100; app.mixTarget = v; applyMix(v); });
 
-  /* ---------------- Режимдер: 3D модель / Фото 2.5D ---------------- */
-  function setMode(mode) {
-    if (mode === "photo" && !app.images.digital) mode = "model";
-    app.mode = mode;
-    const isPhoto = mode === "photo";
-    world.setVisible(!isPhoto);
-    photo.setVisible(isPhoto);
-    if (isPhoto) {
-      const pc = CFG.photo.camera, t = CFG.photo.target;
-      const dx = t.x - pc.x, dy = t.y - pc.y, dz = t.z - pc.z;
-      controls.setStart({ x: pc.x, y: pc.y, z: pc.z, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }, true);
-      controls.setWorld(photo.bounds, []);
-      hotspots.usePhoto(photo);
-    } else {
-      controls.setStart(CFG.start, true);
-      controls.setWorld(world.bounds, world.colliders);
-      hotspots.usePhoto(null);
-    }
-    resize();
-    const b = $("#btnMode");
-    b.hidden = !app.images.digital;
-    b.querySelector("span").textContent = isPhoto ? "Фото 2.5D" : "3D модель";
-  }
-  $("#btnMode").onclick = () => { KA.Audio.click(); setMode(app.mode === "photo" ? "model" : "photo"); KA.UI.toast(app.mode === "photo" ? "Фото-проекция (2.5D) режимі" : "Толық 3D модель режимі"); };
-
-  function useImages(digitalCanvas, beforeCanvas) {
-    if (digitalCanvas) app.images.digital = digitalCanvas;
-    if (beforeCanvas) app.images.before = beforeCanvas;
-    if (!app.images.digital) return;
-    photo.setImages(app.images.digital, app.images.before);
-    setMode("photo");
-  }
-
-  /* ---------------- Файлдарды тексеру ---------------- */
-  const status = {};
-  function renderStatus() {
-    const row = (name, s) => {
-      const map = {
-        ok: ["ok", "табылды"], missing: ["warn", "жоқ"], cors: ["err", "браузер бұғаттады (CORS)"],
-        timeout: ["warn", "жауап жоқ"], wait: ["wait", "тексерілуде…"], filter: ["ok", "жоқ → CSS сүзгі имитациясы"],
-        uploaded: ["ok", "жүктелді"], novideo: ["warn", "жоқ → бірден симуляторға"],
-      };
-      const [cls, txt] = map[s] || ["wait", s];
-      return `<span class="fs ${cls}"><code>${name}</code> ${txt}</span>`;
-    };
-    let html = row(CFG.files.digital, status.digital || "wait") + row(CFG.files.before, status.before || "wait") + row(CFG.files.video, status.video || "wait");
-    if (status.digital === "cors") html += `<p class="hint">Файлдан тікелей ашқанда браузер суретті WebGL-ге бермейді. Жоғарғы панельдегі <b>📁 Суретті жүктеу</b> батырмасымен таңдаңыз немесе жобаны локалды сервер арқылы ашыңыз. Әзірге толық 3D модель жұмыс істейді.</p>`;
-    else if (status.digital === "missing") html += `<p class="hint">digital.png табылмады — симулятор кіріктірілген 3D модельмен жұмыс істейді. Өз суретіңізді <b>📁 Суретті жүктеу</b> арқылы қосуға болады.</p>`;
-    $("#fileStatus").innerHTML = html;
-  }
-  renderStatus();
-
-  (async function probe() {
-    const d = await KA.Photo.loadImageCanvas(CFG.files.digital);
-    status.digital = d.ok ? "ok" : d.reason;
-    let b = { ok: false };
-    if (d.ok) {
-      b = await KA.Photo.loadImageCanvas(CFG.files.before);
-      status.before = b.ok ? "ok" : (b.reason === "missing" ? "filter" : b.reason);
-      useImages(d.canvas, b.ok ? b.canvas : null);
-    } else {
-      status.before = "—";
-    }
-    renderStatus();
-    if (status.digital === "cors" && app.started) KA.UI.toast("Суретті «📁 Суретті жүктеу» батырмасы арқылы таңдаңыз", 4000);
-  })();
-
-  const video = $("#introVideo");
-  let hasVideo = false;
-  video.addEventListener("loadeddata", () => { hasVideo = true; status.video = "ok"; renderStatus(); }, { once: true });
-  video.addEventListener("error", () => { status.video = "novideo"; renderStatus(); }, { once: true });
-  video.src = CFG.files.video;
-  setTimeout(() => { if (!status.video) { status.video = "novideo"; renderStatus(); } }, 4000);
-
-  /* ---------------- Суретті жүктеу (резервтік) ---------------- */
-  const menu = $("#uploadMenu");
-  $("#btnUpload").onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
-  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
-  menu.querySelectorAll("input[type=file]").forEach((inp) => inp.addEventListener("change", async () => {
-    const f = inp.files && inp.files[0];
-    if (!f) return;
-    const url = URL.createObjectURL(f);
-    const r = await KA.Photo.loadImageCanvas(url);
-    URL.revokeObjectURL(url);
-    inp.value = "";
-    if (!r.ok) { KA.UI.toast("Суретті оқу мүмкін болмады"); return; }
-    menu.hidden = true;
-    if (inp.dataset.kind === "digital") { status.digital = "uploaded"; useImages(r.canvas, null); KA.UI.toast("Цифрлық сурет жүктелді — фото-проекция режимі қосылды"); }
-    else {
-      status.before = "uploaded";
-      app.images.before = r.canvas;
-      if (app.images.digital) { useImages(null, r.canvas); KA.UI.toast("«Қазіргі күй» суреті жүктелді"); }
-      else KA.UI.toast("Алдымен цифрлық аудитория суретін (digital.png) жүктеңіз");
-    }
-    renderStatus();
-  }));
-
-  /* ---------------- Hotspot ашу / квест ---------------- */
+  /* ---------------- Технологияны ашу / квест ---------------- */
+  /* Нысанға жақындау нүктесі және қарау нүктесі */
   function viewFor(it) {
-    if (app.mode === "model") return it.cfg.view;
-    const s = controls.state.pos, w = it.world;
-    const dir = new THREE.Vector3(s.x - w.x, 0, s.z - w.z);
-    if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
-    dir.normalize().multiplyScalar(2.6);
-    const b = photo.bounds;
-    return [THREE.MathUtils.clamp(w.x + dir.x, b.minX, b.maxX), 1.6, THREE.MathUtils.clamp(w.z + dir.z, b.minZ, b.maxZ)];
+    if (app.scene.type === "model") return { pos: it.cfg.view, look: it.world.toArray() };
+    // Фото-локацияда: аздап жақындап, нысанға жартылай бұрылу — сурет шегінен шықпау үшін
+    const st = photo.start, b = photo.bounds, w = it.world;
+    const base = new THREE.Vector3(st.x, st.y, st.z);
+    const fwd = new THREE.Vector3(-Math.sin(st.yaw) * Math.cos(st.pitch), Math.sin(st.pitch), -Math.cos(st.yaw) * Math.cos(st.pitch));
+    const toSpot = w.clone().sub(base);
+    const dist = toSpot.length();
+    const look = base.clone().add(fwd.multiplyScalar(dist).lerp(toSpot, 0.55));
+    const step = new THREE.Vector3(toSpot.x, 0, toSpot.z);
+    if (step.lengthSq() > 0.01) step.normalize().multiplyScalar(Math.min(dist * 0.2, 1.0));
+    const pos = [THREE.MathUtils.clamp(st.x + step.x, b.minX, b.maxX), st.y, THREE.MathUtils.clamp(st.z + step.z, b.minZ, b.maxZ)];
+    return { pos, look: look.toArray() };
   }
 
-  async function openHotspot(id) {
-    if (app.current) return;
+  function nextTarget(fromId) {
+    const sc = app.scene, ids = sc.spots.map((s) => s.id);
+    const start = ids.indexOf(fromId);
+    for (let k = 1; k <= ids.length; k++) { const id = ids[(start + k) % ids.length]; if (!app.visited.has(id)) return { type: "spot", id }; }
+    if (app.visited.size === TOTAL) return { type: "cert" };
+    const portal = (sc.portals || []).find((p) => byId(p.to).spots.some((s) => !app.visited.has(s.id)));
+    if (portal) return { type: "scene", id: portal.to };
+    const any = SCENES.find((s) => s.spots.some((x) => !app.visited.has(x.id)));
+    return { type: "scene", id: any.id };
+  }
+
+  async function openSpot(id) {
+    if (app.current || app.busy) return;
     const it = hotspots.get(id);
     if (!it) return;
     app.current = id;
     controls.setEnabled(false);
     $("#prompt").hidden = true;
     if (app.mixTarget < 0.5) setEra(true); // технология цифрлық режимде көрінеді
-    await controls.flyTo(viewFor(it), it.world.toArray(), 1.0);
+    const view = viewFor(it);
+    await controls.flyTo(view.pos, view.look, 0.9);
     if (app.current !== id) return;
     KA.Audio.open();
     if (!app.visited.has(id)) {
       app.visited.add(id);
       hotspots.markVisited(id);
       KA.UI.setProgress(app.visited.size, TOTAL);
-      if (app.visited.size < TOTAL) KA.UI.toast(`Жаңа технология зерттелді! ${app.visited.size} / ${TOTAL}`, 1800);
+      updateLocationUI();
     }
-    const index = CFG.hotspots.findIndex((h) => h.id === id);
-    KA.UI.openInfo(id, index, TOTAL, { onClose: closeHotspot, onNext: () => nextHotspot(id) });
+    const sc = app.scene;
+    const nt = nextTarget(id);
+    const label = nt.type === "spot" ? "Келесі нысанға өту →" : nt.type === "cert" ? "Сертификатты алу 🏅" : `Келесі локация: ${byId(nt.id).name} →`;
+    const n = sc.spots.filter((s) => app.visited.has(s.id)).length;
+    KA.UI.openInfo(id, `${sc.icon} ${sc.name} · ${n} / ${sc.spots.length}`, label, {
+      onClose: () => closeSpot(),
+      onNext: () => {
+        closeSpot(true);
+        if (nt.type === "spot") setTimeout(() => openSpot(nt.id), 120);
+        else if (nt.type === "cert") showCertificate();
+        else goTo(nt.id, { pushHistory: true, from: sc.id });
+      },
+    });
   }
 
-  function closeHotspot(skipCert) {
+  function closeSpot(skipCert) {
     KA.UI.closeInfo();
     KA.Audio.close();
     app.current = null;
     controls.setEnabled(true);
     if (!skipCert && app.visited.size === TOTAL && !app.certShown) showCertificate();
-  }
-
-  function nextHotspot(fromId) {
-    const order = CFG.hotspots.map((h) => h.id);
-    const start = order.indexOf(fromId);
-    let next = null;
-    for (let k = 1; k <= order.length; k++) { const id = order[(start + k) % order.length]; if (!app.visited.has(id)) { next = id; break; } }
-    if (!next && !app.certShown) { closeHotspot(); return; }
-    if (!next) next = order[(start + 1) % order.length];
-    closeHotspot(true);
-    setTimeout(() => openHotspot(next), 120);
   }
 
   function showCertificate() {
@@ -236,13 +290,36 @@ window.KA = window.KA || {};
     KA.UI.openCertificate({
       onClose: () => controls.setEnabled(true),
       onRestart: () => {
-        app.visited.clear(); app.certShown = false;
-        hotspots.resetVisited(); KA.UI.setProgress(0, TOTAL);
-        controls.setEnabled(true); controls.reset();
-        KA.UI.toast("Квест қайта басталды!");
+        app.visited.clear(); app.certShown = false; app.history = [];
+        KA.UI.setProgress(0, TOTAL);
+        goTo(CFG.firstScene);
+        KA.UI.toast("Тур қайта басталды!");
       },
     });
   }
+
+  /* ---------------- Суретті ауыстыру (резервтік) ---------------- */
+  const menu = $("#uploadMenu");
+  $("#btnUpload").onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; $("#uploadLoc").textContent = app.scene ? app.scene.name : ""; };
+  document.addEventListener("click", (e) => {
+    if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true;
+    const mp = $("#mapPanel");
+    if (!mp.hidden && !mp.contains(e.target) && e.target !== $("#btnMap")) mp.hidden = true;
+  });
+  $("#uploadInput").addEventListener("change", async (e) => {
+    const inp = e.target, f = inp.files && inp.files[0];
+    inp.value = "";
+    if (!f || !app.scene) return;
+    if (app.scene.type === "model") { KA.UI.toast("Бұл локация — 3D модель, суретті ауыстыру фото-локацияларда ғана"); return; }
+    const url = URL.createObjectURL(f);
+    const r = await KA.Photo.loadImageCanvas(url);
+    URL.revokeObjectURL(url);
+    if (!r.ok) { KA.UI.toast("Суретті оқу мүмкін болмады"); return; }
+    menu.hidden = true;
+    imageCache[app.scene.id] = r.canvas;
+    goTo(app.scene.id, { instant: true });
+    KA.UI.toast("Сурет ауыстырылды (тек осы браузерде)");
+  });
 
   /* ---------------- HUD батырмалары ---------------- */
   document.querySelectorAll("[data-act]").forEach((b) => {
@@ -255,8 +332,15 @@ window.KA = window.KA || {};
   });
   const runBtn = $("[data-toggle=run]");
   runBtn.onclick = () => { const on = !runBtn.classList.contains("on"); runBtn.classList.toggle("on", on); controls.press("run", on); KA.Audio.click(); };
-  $("#btnReset").onclick = () => { KA.Audio.click(); if (!app.current) controls.reset(); };
-  $("#btnInteract").onclick = () => { const n = hotspots.nearest(); if (n) openHotspot(n.cfg.id); };
+  $("#btnReset").onclick = () => { KA.Audio.click(); if (!app.current && !app.busy) controls.reset(); };
+  $("#btnInteract").onclick = () => activateNearest();
+
+  function activateNearest() {
+    const n = hotspots.nearest();
+    if (!n) return false;
+    if (n.kind === "portal") usePortal(n); else openSpot(n.cfg.id);
+    return true;
+  }
 
   function setSound(on) {
     KA.Audio.setEnabled(on);
@@ -285,45 +369,52 @@ window.KA = window.KA || {};
     if (e.code === "Escape") {
       if (help.classList.contains("open")) closeHelp();
       else if ($("#certModal").classList.contains("open")) { $("#certModal").classList.remove("open"); controls.setEnabled(true); }
-      else if (app.current) closeHotspot();
+      else if (app.current) closeSpot();
+      else $("#mapPanel").hidden = true;
       return;
     }
-    if (KA.UI.isOpen()) return;
-    if (e.code === "KeyE" || e.code === "Enter") { const n = hotspots.nearest(); if (n) { e.preventDefault(); openHotspot(n.cfg.id); } }
+    if (KA.UI.isOpen() || app.busy) return;
+    if (e.code === "KeyE" || e.code === "Enter") { if (activateNearest()) e.preventDefault(); }
     else if (e.code === "KeyT") setEra(app.mixTarget < 0.5);
     else if (e.code === "KeyR") controls.reset();
     else if (e.code === "KeyM") { KA.Audio.unlock(); setSound(!KA.Audio.enabled); }
     else if (e.code === "KeyH") openHelp();
+    else if (e.code === "KeyQ") { e.preventDefault(); $("#mapPanel").hidden = !$("#mapPanel").hidden; }
+    else if (e.code === "Backspace") $("#btnBack").click();
   });
   window.addEventListener("pointerdown", () => KA.Audio.unlock(), { once: true });
 
   /* ---------------- Alt + шерту: координат (баптау құралы) ---------------- */
   const ray = new THREE.Raycaster();
   controls.onDragEnd = (e, wasClick) => {
-    if (!wasClick || !e.altKey) return;
+    if (!wasClick || !e.altKey || !app.scene) return;
     const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const targets = app.mode === "photo" ? [photo.mesh] : world.group.children.filter((o) => o.visible);
-    const hit = ray.intersectObjects(targets, false)[0];
+    const model = app.scene.type === "model";
+    const hit = ray.intersectObjects(model ? world.group.children.filter((o) => o.visible) : [photo.mesh], false)[0];
     if (!hit) return;
     const p = hit.point;
     let msg = `pos: [${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}]`;
-    if (app.mode === "photo") { const uv = photo.worldToUv(p); msg = `uv: [${uv[0].toFixed(3)}, ${uv[1].toFixed(3)}] · ` + msg; }
+    if (!model) { const uv = photo.worldToUv(p); msg = `${app.scene.id} · uv: [${uv[0].toFixed(3)}, ${uv[1].toFixed(3)}]`; }
     console.log("[KA] " + msg);
     KA.UI.toast(msg, 5000);
   };
 
   /* ---------------- Бастау: кіріспе видео → симулятор ---------------- */
+  const video = $("#introVideo");
+  let hasVideo = false;
+  video.addEventListener("loadeddata", () => { hasVideo = true; }, { once: true });
+  video.src = CFG.video;
+
   function enterSim() {
     $("#videoLayer").hidden = true;
     video.pause();
     $("#intro").classList.add("gone");
     document.body.classList.add("running");
     app.started = true;
-    controls.setEnabled(true);
-    controls.reset();
-    setTimeout(() => KA.UI.toast("Жарқыраған нүктелерді тауып, 5 цифрлық технологияны зерттеңіз!", 3500), 600);
-    if (status.digital === "cors") setTimeout(() => KA.UI.toast("digital.png браузерде бұғатталды — «📁 Суретті жүктеу» арқылы таңдаңыз", 4500), 4300);
+    if (!app.busy) controls.setEnabled(true);
+    setTimeout(() => KA.UI.toast("Жарқыраған нүктелерді басып технологияларды зерттеңіз, ➜ белгілері арқылы келесі бөлмеге өтіңіз!", 4200), 500);
+    preloadAll();
   }
   function start() {
     if (app.started) return;
@@ -339,11 +430,11 @@ window.KA = window.KA || {};
   }
   $("#btnStart").onclick = start;
   $("#btnSkip").onclick = enterSim;
-  controls.setEnabled(false);
 
   /* ---------------- Негізгі цикл ---------------- */
   applyMix(1);
   KA.UI.setProgress(0, TOTAL);
+  goTo(CFG.firstScene, { instant: true });
   const clock = new THREE.Clock();
   let lastNear = null;
   function frame() {
@@ -352,18 +443,19 @@ window.KA = window.KA || {};
       const step = dt * 0.8 * Math.sign(app.mixTarget - app.mix);
       applyMix(Math.abs(app.mixTarget - app.mix) < Math.abs(step) ? app.mixTarget : app.mix + step);
     }
-    if (!app.started) { controls.state.yaw = Math.sin(t * 0.15) * 0.35; } // кіріспеде камера баяу қарап тұрады
     controls.update(dt);
-    world.update(t, dt);
+    if (world.group.visible) world.update(t, dt);
     photo.update(t);
     hotspots.update();
 
-    const near = app.started && !app.current && !KA.UI.isOpen() ? hotspots.nearest() : null;
+    const near = app.started && !app.current && !app.busy && !KA.UI.isOpen() ? hotspots.nearest() : null;
     if (near !== lastNear) {
       lastNear = near;
       const p = $("#prompt");
       p.hidden = !near;
-      if (near) p.innerHTML = `<kbd>E</kbd> ${near.info.icon} «${near.info.short}» — ашу`;
+      if (near) p.innerHTML = near.kind === "portal"
+        ? `<kbd>E</kbd> ➜ ${near.target.icon} «${near.target.name}» бөлмесіне өту`
+        : `<kbd>E</kbd> ${near.info.icon} «${near.info.short}» — ашу`;
       $("#btnInteract").disabled = !near;
     }
     renderer.render(scene, camera);
