@@ -31,6 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/virtual-classroom", label: "Виртуалды сынып", icon: "school", group: "practice" },
   { href: "/diagnostics", label: "Педагогикалық диагностика", icon: "radar", group: "growth" },
   { href: "/profile", label: "Жеке кабинет", icon: "user", group: "growth" },
+  { href: "/feedback", label: "Кері байланыс", icon: "feedback", group: "growth" },
   { href: "/admin", label: "Оқытушы кабинеті", icon: "admin", group: "manage", roles: ["teacher", "admin"] },
 ];
 

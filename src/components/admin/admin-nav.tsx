@@ -20,7 +20,7 @@ export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
     { href: "/admin/content/classroom", label: "Виртуалды сынып" },
     { href: "/admin/diagnostics", label: "Диагностика" },
     { href: "/admin/reports", label: "Есептер" },
-    ...(isAdmin ? [{ href: "/admin/users", label: "Пайдаланушылар" }, { href: "/admin/settings", label: "Баптаулар" }] : []),
+    ...(isAdmin ? [{ href: "/admin/feedback", label: "Кері байланыс" }, { href: "/admin/users", label: "Пайдаланушылар" }, { href: "/admin/settings", label: "Баптаулар" }] : []),
   ];
   return (
     <nav aria-label="Оқытушы кабинеті" className="no-scrollbar -mx-1 mb-8 overflow-x-auto px-1">
