@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Eye, FileText, Pencil, Plus } from "lucide-react";
+import { Copy, Eye, FileText, Pencil, Plus } from "lucide-react";
+import { SubmitButton } from "@/components/ui/client";
+import { duplicateAssignment } from "@/lib/actions/admin";
 import { PageHeader, EmptyState, Notice } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -53,6 +55,12 @@ export default async function ContentList({ params, searchParams }: { params: Pr
                       <td className="px-5 py-3">
                         <div className="flex justify-end gap-1.5">
                           {def.publicPath && r.status === "published" && <Link href={def.publicPath(String(r.id))} className="rounded-lg p-2 text-ink-muted hover:bg-canvas" aria-label="Қарау"><Eye className="h-4 w-4" /></Link>}
+                          {entity === "assignments" && (r.status === "published" || editable) && (
+                            <form action={duplicateAssignment}>
+                              <input type="hidden" name="id" value={String(r.id)} />
+                              <SubmitButton size="sm" variant="ghost" className="text-[12.5px]" title="Ойынның өз көшірмесін жасап, оны өңдеу"><Copy className="h-3.5 w-3.5" /> Шаблон ретінде алу</SubmitButton>
+                            </form>
+                          )}
                           {editable ? <Link href={`${def.path}/${r.id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-forest hover:bg-forest-50"><Pencil className="h-3.5 w-3.5" /> Өңдеу</Link> : <span className="px-2.5 py-1.5 text-[12px] text-ink-muted">Тек оқу</span>}
                         </div>
                       </td>

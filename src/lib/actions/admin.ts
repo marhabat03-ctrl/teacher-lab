@@ -230,3 +230,31 @@ export async function deleteEntity(key: string, id: string) {
   revalidatePath("/", "layout");
   redirect(`${def.path}?deleted=1`);
 }
+
+/**
+ * «Шаблон ретінде алу»: copies a game assignment with all its questions into a new draft owned by the
+ * current teacher, who can then edit and publish it. The original stays untouched.
+ */
+export async function duplicateAssignment(formData: FormData) {
+  const user = await assertUser("teacher", "admin");
+  const id = String(formData.get("id") ?? "");
+  const source = await db.findOne("assignments", { id });
+  // Any published game can be used as a template; drafts/archived only by those who manage them.
+  if (!source || (source.status !== "published" && !canManage(user, source.author_id))) return;
+  const courseId = source.course_id && (await canManageCourse(user, source.course_id)) ? source.course_id : null;
+  const [copy] = await db.insert("assignments", {
+    course_id: courseId, lecture_id: source.lecture_id, title: `${source.title} (көшірме)`.slice(0, 200),
+    description: source.description, instructions: source.instructions, activity_type: source.activity_type,
+    difficulty: source.difficulty, xp_reward: source.xp_reward, time_limit_seconds: source.time_limit_seconds,
+    pass_threshold: source.pass_threshold, status: "draft", author_id: user.id,
+  } as never);
+  const questions = await db.select("assignment_questions", { where: { assignment_id: id }, order: { column: "position" } });
+  if (questions.length) {
+    await db.insert("assignment_questions", questions.map((q) => ({
+      assignment_id: (copy as { id: string }).id, position: q.position, type: q.type, prompt: q.prompt,
+      payload: q.payload, answer: q.answer, explanation: q.explanation, points: q.points,
+    })) as never);
+  }
+  revalidatePath("/admin/content/assignments");
+  redirect(`/admin/content/assignments/${(copy as { id: string }).id}?copied=1`);
+}

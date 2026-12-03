@@ -19,10 +19,10 @@ import { startSimulation } from "@/lib/actions/simulations";
 import { formatDate } from "@/lib/utils";
 import { formatSize, fileUrl } from "@/lib/storage";
 
-export default async function EditContent({ params, searchParams }: { params: Promise<{ entity: string; id: string }>; searchParams: Promise<{ created?: string }> }) {
+export default async function EditContent({ params, searchParams }: { params: Promise<{ entity: string; id: string }>; searchParams: Promise<{ created?: string; copied?: string }> }) {
   const user = await requireRole("teacher", "admin");
   const { entity, id } = await params;
-  const { created } = await searchParams;
+  const { created, copied } = await searchParams;
   const def = ENTITIES[entity];
   if (!def) notFound();
   const isNew = id === "new";
@@ -42,6 +42,7 @@ export default async function EditContent({ params, searchParams }: { params: Pr
         <h1 className="text-[24px] font-bold">{title}</h1>
         {row && def.publicPath && row.status === "published" && <LinkButton href={def.publicPath(id)} variant="outline" size="sm"><Eye className="h-3.5 w-3.5" /> Студент ретінде қарау</LinkButton>}
       </div>
+      {copied && <Notice tone="success">Шаблоннан өз көшірмеңіз жасалды (жоба күйінде). Атауын, сұрақтарын өзгертіп, дайын болғанда «Жарияланған» күйін таңдап сақтаңыз. Түпнұсқа өзгермейді.</Notice>}
       {created && <Notice tone="success">Жазба құрылды. {entity === "assignments" ? "Енді төменде сұрақтарды қосыңыз." : ""}</Notice>}
 
       <Card><CardBody className="p-6 sm:p-7"><EntityForm entity={entity} id={isNew ? null : id} initial={initial} options={options} status={row ? String(row.status) : "draft"} /></CardBody></Card>
