@@ -8,6 +8,8 @@ import { AsyqIcon } from "@/components/brand/edu-art";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
+import { isMuted, playSound, setMuted } from "@/lib/sound";
+import { Volume2, VolumeX } from "lucide-react";
 
 const QUESTION_SECONDS = 25;
 
@@ -30,6 +32,7 @@ function useStepGame(attemptId: string, questions: ClientQuestion[], onFinish: (
     const r = await checkStep(attemptId, q.id, choice);
     setBusy(false);
     if (!r.ok) return setError(r.error ?? "Қате");
+    playSound(r.correct ? "correct" : "wrong");
     setVerdict({ correct: !!r.correct, feedback: r.correct ? "Дұрыс!" : r.solution ?? "Қате" });
     setHistory((h) => [...h, !!r.correct]);
   }
@@ -40,6 +43,7 @@ function useStepGame(attemptId: string, questions: ClientQuestion[], onFinish: (
       answer(-1);
       return;
     }
+    if (left <= 5) playSound("tick");
     const t = setTimeout(() => setLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,11 +74,11 @@ function OptionsGrid({ q, picked, verdict, busy, onPick }: { q: ClientQuestion; 
             "rounded-xl border-2 px-4 py-3 text-left text-[14px] font-medium transition active:scale-[0.98]",
             picked === i && verdict?.correct && "animate-pop border-forest bg-forest text-white",
             picked === i && verdict && !verdict.correct && "animate-shake border-[#c9867b] bg-[#fbf0ee]",
-            picked !== i && "border-[#e6e0d2] bg-white hover:border-gold",
+            picked !== i && ["border-[#4D96FF]/40 bg-[#EEF5FF] hover:border-[#4D96FF]", "border-[#6BCB77]/40 bg-[#EFFAF1] hover:border-[#6BCB77]", "border-[#FF9F45]/40 bg-[#FFF4E8] hover:border-[#FF9F45]", "border-[#C77DFF]/40 bg-[#F7EEFF] hover:border-[#C77DFF]"][i % 4],
             picked === i && !verdict && "border-gold bg-gold-50",
           )}
         >
-          <span className="mr-2 font-bold text-gold-600">{String.fromCharCode(65 + i)}</span>{o}
+          <span className={cn("mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-extrabold text-white", ["bg-[#4D96FF]", "bg-[#6BCB77]", "bg-[#FF9F45]", "bg-[#C77DFF]"][i % 4])}>{String.fromCharCode(65 + i)}</span>{o}
         </button>
       ))}
     </div>
@@ -89,52 +93,92 @@ function TimerBadge({ left }: { left: number }) {
   );
 }
 
-/* ════════════ «Арқан тартыс» — tug of war ════════════ */
+/* ════════════ Sound toggle ════════════ */
+
+export function SoundToggle() {
+  const [muted, setM] = useState(false);
+  useEffect(() => setM(isMuted()), []);
+  return (
+    <button type="button" onClick={() => { setMuted(!muted); setM(!muted); if (muted) playSound("tap"); }}
+      className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12.5px] font-bold text-ink shadow-sm ring-1 ring-black/5" aria-pressed={!muted}>
+      {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}{muted ? "Дыбыс өшік" : "Дыбыс"}
+    </button>
+  );
+}
+
+/* ════════════ «Арқан тартыс» — cartoon tug of war in the steppe ════════════ */
+
+const SKIN = ["#F4C7A1", "#E8B48A", "#F7D2B3"];
+
+/** Cartoon kid with a tюбетейка (taqiya); faces right (team A) or left (team B). */
+function Kid({ x, shirt, hat, dir, cheer }: { x: number; shirt: string; hat: string; dir: 1 | -1; cheer: boolean }) {
+  const skin = SKIN[Math.abs(x) % 3];
+  return (
+    <g transform={`translate(${x} 0) scale(${dir} 1)`}>
+      <g className={cheer ? "animate-hop" : ""}>
+        <ellipse cx="0" cy="146" rx="18" ry="4" fill="#000" opacity="0.15" />
+        <path d="M-6 112 L-14 142 M6 112 L2 142" stroke="#3A3A5C" strokeWidth="7" strokeLinecap="round" />
+        <path d="M-15 142 h-6 M2 142 h6" stroke="#5B3A29" strokeWidth="6" strokeLinecap="round" />
+        <rect x="-14" y="76" width="26" height="40" rx="11" fill={shirt} stroke="#2B2B40" strokeWidth="2.5" />
+        <path d="M-1 82 L22 96" stroke={SKIN[0]} strokeWidth="7" strokeLinecap="round" />
+        <path d="M-1 92 L22 98" stroke={skin} strokeWidth="7" strokeLinecap="round" />
+        <circle cx="0" cy="58" r="19" fill={skin} stroke="#2B2B40" strokeWidth="2.5" />
+        <path d="M-19 54 Q-18 34 0 34 Q18 34 19 54 Q10 46 0 46 Q-10 46 -19 54 Z" fill={hat} stroke="#2B2B40" strokeWidth="2.5" />
+        <path d="M-12 44 l4 -4 l4 4 l4 -4 l4 4 l4 -4" stroke="#FFE27A" strokeWidth="2" fill="none" />
+        <circle cx="7" cy="58" r="2.6" fill="#2B2B40" />
+        <circle cx="-3" cy="58" r="2.6" fill="#2B2B40" />
+        <circle cx="12" cy="65" r="3.5" fill="#FF8FA3" opacity="0.7" />
+        <path d={cheer ? "M-2 66 Q5 74 11 66" : "M0 68 Q5 70 10 67"} stroke="#2B2B40" strokeWidth="2.4" fill={cheer ? "#fff" : "none"} strokeLinecap="round" />
+      </g>
+    </g>
+  );
+}
 
 export function ArqanGame({ attemptId, questions, onFinish }: { attemptId: string; questions: ClientQuestion[]; onFinish: () => void }) {
   const g = useStepGame(attemptId, questions, onFinish);
   const step = 100 / Math.max(2, Math.ceil(questions.length / 1.5));
   const position = Math.max(-100, Math.min(100, g.history.reduce((p, ok) => p + (ok ? step : -step), 0)));
-  const markerX = 240 - position * 1.6; // left = our team
+  const shift = -position * 1.4; // negative = towards our team (left)
+  const last = g.history[g.history.length - 1];
+  const cheerA = !!g.verdict && last === true;
+  const cheerB = !!g.verdict && last === false;
 
   return (
     <div className="space-y-5">
-      <div className="overflow-hidden rounded-2xl border border-[#e3ddcf] bg-gradient-to-b from-[#EEF3F0] to-[#F5F1E8] p-4">
-        <div className="mb-2 flex items-center justify-between text-[13px] font-bold">
-          <span className="rounded-full bg-forest px-3 py-1 text-white">Сіздің команда</span>
-          <TimerBadge left={g.left} />
-          <span className="rounded-full bg-[#9b3b2f] px-3 py-1 text-white">Қарсылас</span>
+      <div className="overflow-hidden rounded-3xl border-4 border-white shadow-lift">
+        <div className="relative bg-gradient-to-b from-[#7EC8F2] via-[#BFE6FB] to-[#E9F7FF] px-3 pt-3">
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <span className="rounded-full bg-[#2D9CDB] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">🔵 Сіздің команда</span>
+            <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
+            <span className="rounded-full bg-[#EB5757] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">Қарсылас 🔴</span>
+          </div>
+          <svg viewBox="0 0 520 190" className="relative -mt-4 w-full" role="img" aria-label="Арқан тартыс">
+            <circle cx="460" cy="40" r="22" fill="#FFD93D" />
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M460 8 V0" transform={`rotate(${a} 460 40)`} stroke="#FFD93D" strokeWidth="4" strokeLinecap="round" />)}
+            <g fill="#fff" opacity="0.95"><ellipse cx="90" cy="40" rx="30" ry="12" /><ellipse cx="112" cy="32" rx="20" ry="12" /><ellipse cx="300" cy="28" rx="26" ry="10" /></g>
+            <path d="M0 120 Q120 92 260 118 T520 112 V190 H0 Z" fill="#8BD17C" />
+            <path d="M0 140 Q140 124 280 142 T520 138 V190 H0 Z" fill="#6CBF5B" />
+            <g transform="translate(380 74) scale(0.7)">
+              <path d="M8 36 Q32 6 56 36 Z" fill="#FFF7E6" stroke="#8A5A3B" strokeWidth="2.5" /><rect x="8" y="36" width="48" height="20" fill="#fff" stroke="#8A5A3B" strokeWidth="2.5" />
+              <path d="M8 42 H56" stroke="#E2574C" strokeWidth="4" /><path d="M26 56 V46 Q32 42 38 46 V56 Z" fill="#E2574C" />
+            </g>
+            <path d="M260 120 V170" stroke="#fff" strokeWidth="4" strokeDasharray="8 6" />
+            <g style={{ transform: `translateX(${shift}px)`, transition: "transform .8s cubic-bezier(.3,1.6,.5,1)" }}>
+              <path d="M40 96 Q260 104 480 96" stroke="#A0522D" strokeWidth="7" fill="none" strokeLinecap="round" />
+              <path d="M40 96 Q260 104 480 96" stroke="#D99058" strokeWidth="3" fill="none" strokeDasharray="6 6" />
+              <g transform="translate(260 100)"><path d="M0 0 V-34" stroke="#5B3A29" strokeWidth="3" /><path d="M0 -34 L26 -26 L0 -18 Z" fill="#FFD93D" stroke="#5B3A29" strokeWidth="2" /></g>
+              <Kid x={70} shirt="#2D9CDB" hat="#9B51E0" dir={1} cheer={cheerA} />
+              <Kid x={120} shirt="#27AE60" hat="#F2994A" dir={1} cheer={cheerA} />
+              <Kid x={170} shirt="#56CCF2" hat="#EB5757" dir={1} cheer={cheerA} />
+              <Kid x={350} shirt="#EB5757" hat="#2D9CDB" dir={-1} cheer={cheerB} />
+              <Kid x={400} shirt="#F2994A" hat="#27AE60" dir={-1} cheer={cheerB} />
+              <Kid x={450} shirt="#BB6BD9" hat="#F2C94C" dir={-1} cheer={cheerB} />
+            </g>
+          </svg>
         </div>
-        <svg viewBox="0 0 480 150" className="w-full" role="img" aria-label={`Арқан жағдайы: ${Math.round(position)}`}>
-          <rect x="0" y="118" width="480" height="32" fill="#C4D3C8" />
-          <path d="M240 108 V150" stroke="#B99A60" strokeWidth="3" strokeDasharray="6 5" />
-          <path d="M60 116 V150 M420 116 V150" stroke="#244538" strokeWidth="2" opacity="0.4" />
-          {/* our team */}
-          {[0, 1, 2].map((i) => (
-            <g key={`a${i}`} transform={`translate(${markerX - 200 + i * 42 - 20} 0)`} className="transition-transform duration-700">
-              <circle cx="20" cy="62" r="10" fill="#F0E6D2" stroke="#244538" strokeWidth="2" />
-              <path d="M12 58 Q20 48 28 58" fill="#244538" />
-              <path d="M20 72 L26 98 M26 98 L18 118 M26 98 L34 116 M20 80 L36 84" stroke="#244538" strokeWidth="5" strokeLinecap="round" fill="none" />
-            </g>
-          ))}
-          {/* opponents */}
-          {[0, 1, 2].map((i) => (
-            <g key={`b${i}`} transform={`translate(${markerX + 120 + i * 42} 0)`} className="transition-transform duration-700">
-              <circle cx="20" cy="62" r="10" fill="#F0E6D2" stroke="#9b3b2f" strokeWidth="2" />
-              <path d="M12 58 Q20 48 28 58" fill="#9b3b2f" />
-              <path d="M20 72 L14 98 M14 98 L22 118 M14 98 L6 116 M20 80 L4 84" stroke="#9b3b2f" strokeWidth="5" strokeLinecap="round" fill="none" />
-            </g>
-          ))}
-          <path d={`M10 84 L470 84`} stroke="#9D8150" strokeWidth="5" strokeLinecap="round" />
-          <g transform={`translate(${markerX} 0)`} className="transition-transform duration-700">
-            <path d="M0 84 V56" stroke="#244538" strokeWidth="2" />
-            <path d="M0 56 L22 62 L0 68 Z" fill="#B99A60" />
-            <circle cx="0" cy="84" r="5" fill="#B99A60" />
-          </g>
-        </svg>
-        <div className="mt-1 flex justify-center gap-1">
+        <div className="flex justify-center gap-1.5 bg-[#6CBF5B] py-2">
           {questions.map((_, i) => (
-            <span key={i} className={cn("h-2 w-6 rounded-full", i < g.history.length ? (g.history[i] ? "bg-forest" : "bg-[#c9867b]") : i === g.index ? "bg-gold" : "bg-surface")} />
+            <span key={i} className={cn("h-3 w-3 rounded-full border-2 border-white", i < g.history.length ? (g.history[i] ? "bg-[#2D9CDB]" : "bg-[#EB5757]") : i === g.index ? "animate-pulse bg-[#FFD93D]" : "bg-white/40")} />
           ))}
         </div>
       </div>
@@ -143,7 +187,9 @@ export function ArqanGame({ attemptId, questions, onFinish }: { attemptId: strin
   );
 }
 
-/* ════════════ «Асық ату» — knock asyqs out of the line ════════════ */
+/* ════════════ «Асық ату» — colourful asyqs on the line, a red «сақа» ════════════ */
+
+const DYES = ["#F7E9CC", "#FF6B6B", "#4D96FF", "#6BCB77", "#FFD93D", "#C77DFF", "#FF9F45"];
 
 export function AsyqGame({ attemptId, questions, onFinish }: { attemptId: string; questions: ClientQuestion[]; onFinish: () => void }) {
   const g = useStepGame(attemptId, questions, onFinish);
@@ -152,28 +198,31 @@ export function AsyqGame({ attemptId, questions, onFinish }: { attemptId: string
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-[#e3ddcf] bg-gradient-to-b from-[#F8F3EA] to-[#EFE7D6] p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-[13px] font-bold text-forest">Ұтылған асық: {won}/{questions.length}</span>
-          <TimerBadge left={g.left} />
-          <span className="flex gap-0.5" aria-label={`Өмір: ${Math.max(0, lives)}`}>
-            {[0, 1, 2].map((i) => <Heart key={i} className={cn("h-5 w-5", i < lives ? "fill-[#c0574a] text-[#c0574a]" : "text-[#d9cfc0]")} />)}
+      <div className="overflow-hidden rounded-3xl border-4 border-white bg-gradient-to-b from-[#FFE8B6] via-[#F9D98F] to-[#E9BE6C] p-4 shadow-lift">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="rounded-full bg-white/85 px-3 py-1 text-[13px] font-extrabold text-[#8A4B1F] shadow-sm">🏆 Ұтылған асық: {won}/{questions.length}</span>
+          <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
+          <span className="flex gap-0.5 rounded-full bg-white/85 px-2 py-1 shadow-sm" aria-label={`Өмір: ${Math.max(0, lives)}`}>
+            {[0, 1, 2].map((i) => <Heart key={i} className={cn("h-5 w-5", i < lives ? "fill-[#FF4D6D] text-[#FF4D6D]" : "text-[#d9cfc0]")} />)}
           </span>
         </div>
-        <div className="relative flex min-h-[96px] items-end justify-center gap-1 rounded-xl border-2 border-dashed border-gold-200 bg-white/50 px-2 pb-3 pt-6">
-          {questions.map((_, i) => {
-            const knocked = i < g.history.length && g.history[i];
-            const missed = i < g.history.length && !g.history[i];
-            return (
-              <svg key={i} viewBox="0 0 64 64" className={cn("h-11 w-11 sm:h-12 sm:w-12", knocked && "animate-fly-away", missed && "opacity-50")} aria-hidden>
-                <AsyqIcon fill={i === g.index ? "#E2CFA8" : "#F0E6D2"} r={(i * 23) % 40 - 20} />
-              </svg>
-            );
-          })}
-        </div>
-        <div className="mt-2 flex items-center justify-center gap-2 text-[12px] text-ink-muted">
-          <svg viewBox="0 0 64 64" className="h-7 w-7" aria-hidden><AsyqIcon fill="#B99A60" /></svg>
-          Сақа — дұрыс жауап асықты сызықтан ұшырады
+        <div className="relative rounded-2xl bg-[#E8B866]/60 px-2 pb-4 pt-8 ring-2 ring-[#C98B3B]/40">
+          <div className="absolute inset-x-6 top-[58%] h-1.5 rounded-full bg-white/80" aria-hidden />
+          <div className="relative flex flex-wrap items-end justify-center gap-1.5">
+            {questions.map((_, i) => {
+              const knocked = i < g.history.length && g.history[i];
+              const missed = i < g.history.length && !g.history[i];
+              return (
+                <svg key={i} viewBox="0 0 64 64" className={cn("h-14 w-14 drop-shadow sm:h-16 sm:w-16", knocked && "animate-fly-away", missed && "opacity-40 grayscale", i === g.index && !g.verdict && "animate-hop")} aria-hidden>
+                  <AsyqIcon fill={DYES[i % DYES.length]} r={(i * 23) % 30 - 15} />
+                </svg>
+              );
+            })}
+          </div>
+          <div className="mt-5 flex items-center justify-center gap-2">
+            <svg viewBox="0 0 64 64" className={cn("h-16 w-16 drop-shadow-md", g.verdict?.correct && "animate-pop")} aria-hidden><AsyqIcon fill="#E63946" s={1} /></svg>
+            <span className="rounded-full bg-white/85 px-3 py-1 text-[12.5px] font-bold text-[#8A4B1F]">Қызыл сақа — дұрыс жауап асықты сызықтан ұшырады!</span>
+          </div>
         </div>
       </div>
       <QuestionCard g={g} total={questions.length} />
@@ -221,6 +270,7 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
   useEffect(() => {
     if (finished && !reported.current) {
       reported.current = true;
+      playSound("win");
       onDone({ done: true });
     }
   }, [finished, onDone]);
@@ -228,10 +278,12 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
   async function flip(key: string) {
     if (busy || disabled || done.has(key) || open.includes(key) || open.length === 2) return;
     const nextOpen = [...open, key];
+    playSound("flip");
     setOpen(nextOpen);
     if (nextOpen.length < 2) return;
     const [a, b] = nextOpen.map((k) => cards.find((c) => c.key === k)!);
     if (a.side === b.side) {
+      playSound("wrong");
       setMistakes((m) => m + 1);
       setTimeout(() => setOpen([]), 800);
       return;
@@ -247,9 +299,11 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
       return;
     }
     if (res.correct) {
+      playSound("correct");
       setDone((d) => new Set([...d, a.key, b.key]));
       setOpen([]);
     } else {
+      playSound("wrong");
       setMistakes((m) => m + 1);
       setTimeout(() => setOpen([]), 900);
     }
@@ -257,13 +311,16 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between text-[13px]">
-        <span className="font-semibold text-forest">Табылған жұп: {done.size / 2}/{left.length}</span>
-        <span className="text-ink-muted">Қате аудару: {mistakes}</span>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+        <span className="rounded-full bg-[#6BCB77] px-3 py-1 font-extrabold text-white">🃏 Табылған жұп: {done.size / 2}/{left.length}</span>
+        <SoundToggle />
+        <span className="rounded-full bg-[#FFE3E3] px-3 py-1 font-bold text-[#C9184A]">Қате: {mistakes}</span>
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {cards.map((c) => {
           const visible = open.includes(c.key) || done.has(c.key);
+          const backs = ["#4D96FF", "#FF6B6B", "#6BCB77", "#C77DFF", "#FF9F45", "#00B4D8"];
+          const back = backs[cards.indexOf(c) % backs.length];
           return (
             <button
               key={c.key}
@@ -273,8 +330,9 @@ export function MemoryGame({ attemptId, q, onDone, disabled }: { attemptId: stri
               aria-label={visible ? c.text : "Жабық карта"}
               className={cn(
                 "flex min-h-[92px] items-center justify-center rounded-xl border-2 p-3 text-center text-[13px] font-semibold leading-snug transition-all duration-300",
-                visible ? (done.has(c.key) ? "animate-pop border-forest bg-forest-50 text-forest" : c.side === "L" ? "border-gold bg-white" : "border-sage bg-white") : "card-back-ornament border-forest text-transparent hover:brightness-110",
+                visible ? (done.has(c.key) ? "animate-pop border-[#2E9E4F] bg-[#E3F9E7] text-[#1E6B35]" : c.side === "L" ? "animate-pop border-[#FFB703] bg-[#FFF6DA] text-[#7A4E00]" : "animate-pop border-[#4D96FF] bg-[#EAF2FF] text-[#1B4A9C]") : "card-back-ornament border-white text-transparent shadow-md hover:-translate-y-0.5 hover:brightness-110",
               )}
+              style={visible ? undefined : { backgroundColor: back }}
             >
               {visible ? c.text : "?"}
             </button>
@@ -308,6 +366,7 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
     setCurrent((prev) => {
       const used = new Set(prev.filter((_, i) => i !== item));
       const free = right.find((r) => r.text === cat && !used.has(r.id));
+      if (free) playSound("tap");
       return free ? prev.map((v, i) => (i === item ? free.id : v)) : prev;
     });
     setSelected(null);
@@ -321,7 +380,7 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
         {unplaced.length === 0 && <span className="text-[13px] text-forest">Барлық карточка орналастырылды ✓</span>}
         {unplaced.map(({ t, i }) => (
           <button key={i} type="button" disabled={disabled} onClick={() => setSelected(selected === i ? null : i)}
-            className={cn("rounded-lg border-2 px-3 py-2 text-[13px] font-medium transition", selected === i ? "-translate-y-0.5 border-gold bg-gold-50 shadow-md" : "border-[#e6e0d2] bg-white hover:border-gold")}>
+            className={cn("rounded-xl border-2 px-3 py-2 text-[13px] font-semibold shadow-sm transition", selected === i ? "-translate-y-1 rotate-[-2deg] border-[#FFB703] bg-[#FFF6DA] shadow-lg" : "border-[#C77DFF]/40 bg-white hover:border-[#C77DFF]")}>
             {t}
           </button>
         ))}
@@ -329,7 +388,7 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
       <div className="grid gap-3 sm:grid-cols-2">
         {categories.map((cat, ci) => (
           <button key={cat} type="button" onClick={() => place(cat)} disabled={disabled}
-            className={cn("min-h-[120px] rounded-2xl border-2 p-3 text-left transition", selected !== null ? "border-gold bg-gold-50/60 hover:bg-gold-50" : "border-[#e6e0d2] bg-white", ci % 2 ? "" : "")}>
+            className={cn("min-h-[130px] rounded-3xl border-4 p-3 text-left transition", ci % 2 ? "border-[#FF9F45] bg-[#FFF4E8]" : "border-[#4D96FF] bg-[#EEF5FF]", selected !== null && "scale-[1.01] shadow-lg ring-4 ring-[#FFD93D]/60")}>
             <p className="mb-2 flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-forest">🧺 {cat}</p>
             <div className="flex flex-wrap gap-1.5">
               {items.map((t, i) => catOf(current[i]) === cat && (
@@ -339,7 +398,7 @@ export function CategoriesQuestion({ q, value, onChange, disabled }: { q: Client
                     e.stopPropagation();
                     setCurrent((prev) => prev.map((v, j) => (j === i ? "" : v)));
                   }}
-                  className="animate-pop cursor-pointer rounded-md bg-forest px-2 py-1 text-[12px] text-white">
+                  className={cn("animate-pop cursor-pointer rounded-lg px-2 py-1 text-[12px] font-semibold text-white shadow", ci % 2 ? "bg-[#F77F00]" : "bg-[#3A86FF]")}>
                   {t} <X className="inline h-3 w-3" />
                 </span>
               ))}
@@ -368,7 +427,7 @@ export function WordQuestion({ q, value, onChange, disabled }: { q: ClientQuesti
       <p className="rounded-xl bg-canvas px-4 py-3 text-[14px]"><b className="text-forest">Анықтама: </b>{String(q.payload.clue)}</p>
       <div className="flex flex-wrap justify-center gap-1.5">
         {Array.from({ length }).map((_, i) => (
-          <span key={i} className={cn("flex h-11 w-10 items-center justify-center rounded-lg border-b-4 text-[20px] font-extrabold", picked[i] ? "animate-pop border-forest bg-forest-50 text-forest" : "border-[#d9cfc0] bg-white")}>
+          <span key={i} className={cn("flex h-12 w-11 items-center justify-center rounded-xl border-b-4 text-[21px] font-extrabold", picked[i] ? ["animate-pop border-[#3A86FF] bg-[#EAF2FF] text-[#1B4A9C]", "animate-pop border-[#2E9E4F] bg-[#E3F9E7] text-[#1E6B35]", "animate-pop border-[#F77F00] bg-[#FFF4E8] text-[#8A4B00]"][i % 3] : "border-[#d9cfc0] bg-white")}>
             {picked[i] ? letters.find((l) => l.id === picked[i])?.ch : ""}
           </span>
         ))}
@@ -377,9 +436,9 @@ export function WordQuestion({ q, value, onChange, disabled }: { q: ClientQuesti
         {letters.map((l) => {
           const used = picked.includes(l.id);
           return (
-            <button key={l.id} type="button" disabled={disabled || used || picked.length >= length} onClick={() => setPicked((p) => [...p, l.id])}
-              className={cn("relative h-12 w-12 rounded-full text-[18px] font-extrabold transition active:scale-95", used ? "opacity-25" : "bg-gold-50 text-forest shadow-sm ring-2 ring-gold-200 hover:-translate-y-0.5")}>
-              <svg viewBox="0 0 64 64" className="absolute inset-0 h-full w-full opacity-40" aria-hidden><AsyqIcon /></svg>
+            <button key={l.id} type="button" disabled={disabled || used || picked.length >= length} onClick={() => { playSound("tap"); setPicked((p) => [...p, l.id]); }}
+              className={cn("relative h-14 w-16 text-[19px] font-extrabold text-[#3B2414] transition active:scale-95", used ? "opacity-25" : "hover:-translate-y-1")}>
+              <svg viewBox="0 0 64 64" className="absolute inset-0 h-full w-full drop-shadow" aria-hidden><AsyqIcon fill={DYES[letters.indexOf(l) % DYES.length]} /></svg>
               <span className="relative">{l.ch}</span>
             </button>
           );

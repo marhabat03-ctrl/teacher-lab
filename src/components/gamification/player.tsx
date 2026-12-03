@@ -11,6 +11,7 @@ import { Notice, Progress } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { isAnswered, QuestionRenderer } from "./questions";
 import { ArqanGame, AsyqGame, GameResultBanner, StarRating } from "./games";
+import { playSound } from "@/lib/sound";
 import { Confetti } from "@/components/brand/edu-art";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
       const r = await submitAttempt(attemptId, responses);
       if (!r.ok) { submitted.current = false; return setError(r.error ?? "Қате."); }
       setResult(r);
+      playSound(r.passed ? "win" : "lose");
       setPhase("done");
       window.scrollTo({ top: 0, behavior: "smooth" });
     });

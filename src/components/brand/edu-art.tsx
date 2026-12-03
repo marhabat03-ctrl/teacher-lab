@@ -125,13 +125,21 @@ export function RulerIcon({ x = 0, y = 0, s = 1, r = 0 }: { x?: number; y?: numb
   );
 }
 
-/** Asyq (knucklebone) — the classic Kazakh children's game piece. */
-export function AsyqIcon({ x = 0, y = 0, s = 1, fill = C.wheat, r = 0 }: { x?: number; y?: number; s?: number; fill?: string; r?: number }) {
+/**
+ * Asyq (sheep knucklebone) — drawn after the real bone: two rounded knobs, a waist,
+ * the central «алшы» hollow and side ridges. Kids often dye them; the big red one is the «сақа».
+ */
+export function AsyqIcon({ x = 0, y = 0, s = 1, fill = "#F7E9CC", r = 0 }: { x?: number; y?: number; s?: number; fill?: string; r?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s}) rotate(${r} 32 32)`}>
-      <path d="M14 22 Q20 10 32 14 Q44 10 50 22 Q56 32 50 42 Q44 54 32 50 Q20 54 14 42 Q8 32 14 22 Z" fill={fill} stroke={C.forest} strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M24 26 Q32 34 40 26 M24 38 Q32 30 40 38" fill="none" stroke={C.gold} strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="32" cy="32" r="2.4" fill={C.forest} />
+      <ellipse cx="32" cy="52" rx="22" ry="4" fill="#000" opacity="0.12" />
+      <path d="M7 30 C5 16 17 9 25 15 C28 20 36 20 39 15 C47 9 59 16 57 30 C56 36 58 40 56 45 C52 54 42 52 39 45 C36 41 28 41 25 45 C22 52 12 54 8 45 C6 40 8 36 7 30 Z"
+        fill={fill} stroke="#6B4A2B" strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M23 27 C27 34 37 34 41 27 C39 38 25 38 23 27 Z" fill="#000" opacity="0.22" />
+      <path d="M32 21 V24 M32 38 V41" stroke="#6B4A2B" strokeWidth="1.6" strokeLinecap="round" opacity="0.55" />
+      <path d="M14 24 C16 20 20 19 22 21 M50 24 C48 20 44 19 42 21" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.8" fill="none" />
+      <path d="M15 38 C17 42 21 43 24 41 M49 38 C47 42 43 43 40 41" stroke="#6B4A2B" strokeWidth="1.6" strokeLinecap="round" opacity="0.5" fill="none" />
+      <ellipse cx="20" cy="22" rx="4" ry="2.2" fill="#fff" opacity="0.65" />
     </g>
   );
 }
