@@ -27,7 +27,7 @@ export default async function FeedbackPage() {
           <Card><CardBody className="p-5">
             <Lock className="mb-2 h-5 w-5 text-gold-600" />
             <p className="text-[13.5px] font-semibold">Құпиялылық</p>
-            <p className="text-quiet mt-1">Анонимді жіберсеңіз, атыңыз көрсетілмейді. Жеке деректерді (құпиясөз, телефон) жазбаңыз.</p>
+            <p className="text-quiet mt-1">Хабарламаңызда атыңыз көрсетіледі, оны тек әкімшілік көреді. Жеке деректерді (құпиясөз, телефон) жазбаңыз.</p>
           </CardBody></Card>
         </div>
       </div>

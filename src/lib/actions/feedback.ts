@@ -14,22 +14,21 @@ export interface FeedbackState { error?: string; ok?: string }
 const sendSchema = z.object({
   category: z.enum(FEEDBACK_CATEGORIES, { message: "Хабарлама түрін таңдаңыз." }),
   message: z.string().trim().min(10, "Хабарлама тым қысқа (кемінде 10 таңба).").max(2000, "Хабарлама 2000 таңбадан аспауы керек."),
-  anonymous: z.boolean(),
 });
 
 export async function sendFeedback(_p: FeedbackState, formData: FormData): Promise<FeedbackState> {
   const user = await assertUser();
-  const parsed = sendSchema.safeParse({ category: formData.get("category"), message: formData.get("message"), anonymous: formData.get("anonymous") === "on" });
+  const parsed = sendSchema.safeParse({ category: formData.get("category"), message: formData.get("message") });
   if (!parsed.success) return { error: firstError(parsed.error) };
   if (!rateLimit(`feedback:${user.id}`, 5, 60 * 60_000)) return { error: "Бір сағатта 5 хабарламадан артық жіберуге болмайды. Кейінірек жазыңыз." };
   const admins = (await db.select("user_roles", { where: { role: "admin" } })).map((r) => r.user_id).filter((id) => id !== user.id);
   if (!admins.length) return { error: "Қазір хабарламаны қабылдайтын әкімші жоқ. Кейінірек қайталаңыз." };
-  const { category, message, anonymous } = parsed.data;
-  const who = anonymous ? "Аноним" : `${user.fullName} (${ROLE_LABELS[user.role]})`;
+  const { category, message } = parsed.data;
+  const who = `${user.fullName} (${ROLE_LABELS[user.role]})`;
   await db.insert("notifications", admins.map((id) => ({
-    user_id: id, title: `${category} · ${who}`, body: message, link: feedbackLink(anonymous ? null : user.id), read_at: null,
+    user_id: id, title: `${category} · ${who}`, body: message, link: feedbackLink(user.id), read_at: null,
   })));
-  return { ok: anonymous ? "Хабарламаңыз жіберілді. Рахмет! (Аноним хабарламаға жауап келмейді.)" : "Хабарламаңыз жіберілді. Рахмет! Жауап келсе, хабарламалар қоңырауында көрінеді." };
+  return { ok: "Хабарламаңыз жіберілді. Рахмет! Жауап келсе, хабарламалар қоңырауында көрінеді." };
 }
 
 export async function replyFeedback(_p: FeedbackState, formData: FormData): Promise<FeedbackState> {

@@ -29,10 +29,6 @@ export function FeedbackForm() {
       <Field label="Хабарламаңыз" htmlFor="message" hint="Кемінде 10, ең көбі 2000 таңба.">
         <Textarea id="message" name="message" rows={7} minLength={10} maxLength={2000} required placeholder="Ұсынысыңызды, пікіріңізді немесе байқаған қатені жазыңыз..." />
       </Field>
-      <label className="flex items-start gap-2.5 text-[13.5px] text-ink-muted">
-        <input type="checkbox" name="anonymous" className="mt-0.5 h-4 w-4 accent-forest" />
-        <span>Анонимді жіберу — атым көрсетілмесін<span className="block text-[12px] text-ink-soft">Бұл жағдайда әкімшілік сізге жауап бере алмайды.</span></span>
-      </label>
       <SubmitButton pendingText="Жіберілуде..."><Send className="h-4 w-4" /> Жіберу</SubmitButton>
     </form>
   );
