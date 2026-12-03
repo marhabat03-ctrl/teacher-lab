@@ -24,10 +24,14 @@ export const A_IDS = {
   memory: sid("asg:game-memory"),
   sort: sid("asg:game-sort"),
   word: sid("asg:game-word"),
+  altybakan: sid("asg:game-altybakan"),
+  aksuiek: sid("asg:game-aksuiek"),
 };
 
 /** Interactive game assignments (added in content version 2). */
 export const GAME_ASSIGNMENT_IDS = ["arqan", "asyq", "memory", "sort", "word"] as const;
+/** Animated national games «Алтыбақан» and «Ақсүйек» (added in content version 3). */
+export const SCENE_GAME_ASSIGNMENT_IDS = ["altybakan", "aksuiek"] as const;
 
 const common = { status: "published" as const, pass_threshold: 0.6, time_limit_seconds: null };
 
@@ -321,6 +325,38 @@ export const assignments: A[] = [
       { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Сабақ соңында оқушының өз жұмысын саналы талдауы." }, answer: { blanks: [["РЕФЛЕКСИЯ"]] }, explanation: "Рефлексия.", points: 1 },
       { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Адамгершілік қасиеттерді мақсатты қалыптастыру үдерісі." }, answer: { blanks: [["ТӘРБИЕ"]] }, explanation: "Тәрбие.", points: 1 },
       { type: "fill_blank", prompt: "Сөзді құрастырыңыз", payload: { mode: "word", text: "Қазақ балаларының ептілік пен санауды дамытатын көне ойын құралы." }, answer: { blanks: [["АСЫҚ"]] }, explanation: "Асық ату — ұлттық ойын.", points: 1 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.altybakan, course_id: C.psychology, lecture_id: L.childAge, author_id: TEACHER_ID,
+    title: "Алтыбақан: оқыту мен тәрбие", activity_type: "quiz", difficulty: "easy", xp_reward: 70,
+    description: "Анимациялы ұлттық ойын: әр дұрыс жауап алтыбақанды биікке көтереді.",
+    instructions: "Әр сұраққа 25 секунд беріледі. Дұрыс жауап берген сайын алтыбақан биіктей түседі, қате жауап оны баяулатады. Алтыбақанды ең биікке жеткізіңіз!",
+    questions: [
+      { type: "single_choice", prompt: "Оқушының оқуға деген ішкі қызығушылығын арттыру — бұл ...", payload: { game: "altybakan", options: ["Жаттау", "Ішкі мотивация", "Сыртқы бақылау", "Жазалау"] }, answer: { correct: 1 }, explanation: "Ішкі мотивация — оқудың өзіне деген қызығушылық.", points: 1 },
+      { type: "single_choice", prompt: "Л.С. Выготскийдің «жақын даму аймағы» нені білдіреді?", payload: { game: "altybakan", options: ["Баланың физикалық өсуі", "Сыныптағы орын", "Үй тапсырмасының көлемі", "Бала ересектің көмегімен орындай алатын деңгей"] }, answer: { correct: 3 }, explanation: "Жақын даму аймағы — көмекпен қол жеткізілетін деңгей.", points: 1 },
+      { type: "single_choice", prompt: "Сабақта топтық жұмысты ұйымдастырудың басты мақсаты:", payload: { game: "altybakan", options: ["Ынтымақтастық пен бірлесіп оқу", "Мұғалімнің демалуы", "Бағаны көбейту", "Уақытты созу"] }, answer: { correct: 0 }, explanation: "Топтық жұмыс ынтымақтастыққа үйретеді.", points: 1 },
+      { type: "single_choice", prompt: "Ұлттық ойындарды сабақта қолданудың тәрбиелік мәні:", payload: { game: "altybakan", options: ["Сабақ уақытын толтыру", "Оқушыларды жарыстыру ғана", "Ұлттық құндылықтарды сіңіру", "Тек көңіл көтеру"] }, answer: { correct: 2 }, explanation: "Ұлттық ойын — ұлттық құндылықтарды тәрбиелеу құралы.", points: 1 },
+      { type: "single_choice", prompt: "«Алтыбақан» ойыны ауыл жастарының қандай қасиетін дамытқан?", payload: { game: "altybakan", options: ["Жалғыз ойнауды", "Бәсекелестікті ғана", "Қарым-қатынас пен өнерге баулу", "Тек күш-қуатты"] }, answer: { correct: 2 }, explanation: "Алтыбақан — ән, өлең, жастардың тілдесу алаңы.", points: 1 },
+      { type: "single_choice", prompt: "Оқушының жауабына берілетін нақты әрі жылы кері байланыс:", payload: { game: "altybakan", options: ["Сындарлы кері байланыс", "Сөгіс", "Үнсіздік", "Тек баға қою"] }, answer: { correct: 0 }, explanation: "Сындарлы кері байланыс оқушыны дамытады.", points: 1 },
+      { type: "single_choice", prompt: "Сабақ басында оқушыларды жұмысқа жұмылдыру кезеңі:", payload: { game: "altybakan", options: ["Рефлексия", "Үй тапсырмасы", "Қорытынды", "Ұйымдастыру кезеңі"] }, answer: { correct: 3 }, explanation: "Сабақ ұйымдастыру кезеңінен басталады.", points: 1 },
+      { type: "single_choice", prompt: "Бастауыш сынып оқушысының назары көбіне қандай болады?", payload: { game: "altybakan", options: ["Мүлде болмайды", "Тұрақсыз, еріксіз зейін басым", "Әрқашан тұрақты", "Тек ерікті"] }, answer: { correct: 1 }, explanation: "Кіші мектеп жасында еріксіз зейін басым.", points: 1 },
+    ],
+  },
+  {
+    ...common, id: A_IDS.aksuiek, course_id: C.upbringing, lecture_id: L.upbringingMethods, author_id: TEACHER2_ID,
+    title: "Ақсүйек: түнгі іздеу", activity_type: "quiz", difficulty: "medium", xp_reward: 70,
+    description: "Анимациялы ұлттық ойын: дұрыс жауаптар шамның жарығын жасырын ақсүйекке жақындатады.",
+    instructions: "Әр сұраққа 25 секунд беріледі. Дұрыс жауап шамды ақсүйекке жақындатады, қате жауап жолдан адастырады. Сұрақтардың көбіне дұрыс жауап беріп, ақсүйекті табыңыз!",
+    questions: [
+      { type: "single_choice", prompt: "Сабақтың мақсатын оқушыға түсінікті тілде жеткізу — бұл ...", payload: { game: "aksuiek", options: ["Сергіту сәті", "Оқу мақсатын айқындау", "Үй тапсырмасы", "Бағалау"] }, answer: { correct: 1 }, explanation: "Оқу мақсаты оқушыға түсінікті болуы керек.", points: 1 },
+      { type: "single_choice", prompt: "Ы. Алтынсарин балаларға арнап жазған кітабы:", payload: { game: "aksuiek", options: ["«Абай жолы»", "«Қан мен тер»", "«Көшпенділер»", "«Қазақ хрестоматиясы»"] }, answer: { correct: 3 }, explanation: "«Қазақ хрестоматиясы» — Ыбырайдың оқу кітабы.", points: 1 },
+      { type: "single_choice", prompt: "Оқушының жеке ерекшелігін ескеріп оқыту принципі:", payload: { game: "aksuiek", options: ["Жеке тұлғалық тәсіл", "Бірыңғай талап", "Жаппай оқыту", "Тек тест"] }, answer: { correct: 0 }, explanation: "Жеке тұлғалық тәсіл.", points: 1 },
+      { type: "single_choice", prompt: "«Ақсүйек» ойыны балаларда қандай қасиетті дамытады?", payload: { game: "aksuiek", options: ["Жалқаулықты", "Үнсіз отыруды", "Зейін, ептілік, командалық рух", "Тек жүгіруді"] }, answer: { correct: 2 }, explanation: "Ақсүйек — түнгі іздеу ойыны: зейін мен ұйымшылдық.", points: 1 },
+      { type: "single_choice", prompt: "Ата-анамен тиімді байланыс орнатудың алғышарты:", payload: { game: "aksuiek", options: ["Шағым айту", "Кездеспеу", "Сенім мен құрмет", "Тек ескерту"] }, answer: { correct: 2 }, explanation: "Сенім мен құрмет — серіктестіктің негізі.", points: 1 },
+      { type: "single_choice", prompt: "Инклюзивті білім берудің негізгі идеясы:", payload: { game: "aksuiek", options: ["Әр баланың сапалы білім алуға тең құқығы", "Балаларды бөліп оқыту", "Тек дарындыларды оқыту", "Бағдарламаны қысқарту"] }, answer: { correct: 0 }, explanation: "Инклюзия — барлығына тең мүмкіндік.", points: 1 },
+      { type: "single_choice", prompt: "Оқушы өз жұмысын критерий бойынша бағалауы:", payload: { game: "aksuiek", options: ["Сыртқы бағалау", "Жиынтық бағалау", "Емтихан", "Өзін-өзі бағалау"] }, answer: { correct: 3 }, explanation: "Өзін-өзі бағалау.", points: 1 },
+      { type: "single_choice", prompt: "Тәрбие әдісі ретінде «жеке үлгі» нені білдіреді?", payload: { game: "aksuiek", options: ["Ескерту", "Ересектің өнегелі мінез-құлқы", "Жазалау", "Бұйрық беру"] }, answer: { correct: 1 }, explanation: "Ұстаздың жеке үлгісі — ең әсерлі тәрбие әдісі.", points: 1 },
     ],
   },
 ];

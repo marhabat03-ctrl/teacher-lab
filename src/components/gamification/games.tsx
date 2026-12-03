@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Heart, Loader2, Timer, Trophy, X } from "lucide-react";
+import { Loader2, Timer, Trophy, X } from "lucide-react";
 import { checkPair, checkStep, type StepProgress } from "@/lib/actions/assignments";
 import type { ClientOption, ClientQuestion } from "@/lib/scoring/grade";
-import { AsyqIcon } from "@/components/brand/edu-art";
+import { ASYQ_DYES, AsyqArt } from "./art";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ const QUESTION_SECONDS = 25;
 
 /* ════════════ Shared: one-question-at-a-time engine with instant server check ════════════ */
 
-function useStepGame(attemptId: string, questions: ClientQuestion[], progress: StepProgress, onFinish: () => void) {
+export function useStepGame(attemptId: string, questions: ClientQuestion[], progress: StepProgress, onFinish: () => void) {
   // Resume a reloaded attempt: answers already locked on the server are replayed, play continues at the first open question.
   const resumeAt = (() => { const i = questions.findIndex((x) => !(x.id in progress)); return i === -1 ? questions.length : i; })();
   const [index, setIndex] = useState(Math.min(resumeAt, Math.max(0, questions.length - 1)));
@@ -104,7 +104,7 @@ function OptionsGrid({ q, picked, verdict, busy, onPick }: { q: ClientQuestion; 
   );
 }
 
-function TimerBadge({ left }: { left: number }) {
+export function TimerBadge({ left }: { left: number }) {
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[14px] font-bold", left <= 5 ? "bg-danger-50 text-danger" : "bg-canvas text-forest")}>
       <Timer className="h-4 w-4" />{left}с
@@ -153,7 +153,7 @@ function Kid({ x, shirt, hat, dir, cheer }: { x: number; shirt: string; hat: str
   );
 }
 
-type StepGameProps = { attemptId: string; questions: ClientQuestion[]; progress?: StepProgress; onFinish: () => void };
+export type StepGameProps = { attemptId: string; questions: ClientQuestion[]; progress?: StepProgress; onFinish: () => void };
 
 export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: StepGameProps) {
   const [shout, setShout] = useState(1);
@@ -223,53 +223,7 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
   );
 }
 
-/* ════════════ «Асық ату» — colourful asyqs on the line, a red «сақа» ════════════ */
-
-const DYES = ["#F7E9CC", "#C98B6B", "#8FB3AE", "#A6BCAA", "#E2D0A9", "#B69A63", "#D9B99B"];
-
-export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: StepGameProps) {
-  const g = useStepGame(attemptId, questions, progress, onFinish);
-  const won = g.history.filter(Boolean).length;
-  const lives = 3 - g.history.filter((x) => !x).length;
-  useEffect(() => {
-    if (g.verdict?.correct) playSound("asyq");
-  }, [g.verdict]);
-
-  return (
-    <div className="space-y-5">
-      <div className="overflow-hidden rounded-3xl border border-gold/30 bg-gradient-to-b from-gold-50 via-gold-100 to-gold-200 p-4 shadow-lift">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full bg-white/85 px-3 py-1 text-[13px] font-extrabold text-gold-700 shadow-sm">🏆 Ұтылған асық: {won}/{questions.length}</span>
-          <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
-          <span className="flex gap-0.5 rounded-full bg-white/85 px-2 py-1 shadow-sm" aria-label={`Өмір: ${Math.max(0, lives)}`}>
-            {[0, 1, 2].map((i) => <Heart key={i} className={cn("h-5 w-5", i < lives ? "fill-danger-400 text-danger-400" : "text-line-strong")} />)}
-          </span>
-        </div>
-        <div className="relative rounded-2xl bg-gold-300/40 px-2 pb-4 pt-8 ring-1 ring-gold/40">
-          <div className="absolute inset-x-6 top-[58%] h-1.5 rounded-full bg-white/80" aria-hidden />
-          <div className="relative flex flex-wrap items-end justify-center gap-1.5">
-            {questions.map((_, i) => {
-              const knocked = i < g.history.length && g.history[i];
-              const missed = i < g.history.length && !g.history[i];
-              return (
-                <svg key={i} viewBox="0 0 64 64" className={cn("h-14 w-14 drop-shadow sm:h-16 sm:w-16", knocked && "animate-fly-away", missed && "opacity-40 grayscale", i === g.index && !g.verdict && "animate-hop")} aria-hidden>
-                  <AsyqIcon fill={DYES[i % DYES.length]} r={(i * 23) % 30 - 15} />
-                </svg>
-              );
-            })}
-          </div>
-          <div className="mt-5 flex items-center justify-center gap-2">
-            <svg viewBox="0 0 64 64" className={cn("h-16 w-16 drop-shadow-md", g.verdict?.correct && "animate-pop")} aria-hidden><AsyqIcon fill="#A65F45" s={1} /></svg>
-            <span className="rounded-full bg-white/85 px-3 py-1 text-[12.5px] font-bold text-gold-700">Қызыл сақа — дұрыс жауап асықты сызықтан ұшырады!</span>
-          </div>
-        </div>
-      </div>
-      <QuestionCard g={g} total={questions.length} />
-    </div>
-  );
-}
-
-function QuestionCard({ g, total }: { g: ReturnType<typeof useStepGame>; total: number }) {
+export function QuestionCard({ g, total }: { g: ReturnType<typeof useStepGame>; total: number }) {
   if (!g.q) return null;
   return (
     <div className="rounded-2xl border border-line bg-white p-6 shadow-card">
@@ -484,7 +438,7 @@ export function WordQuestion({ q, value, onChange, disabled }: { q: ClientQuesti
           return (
             <button key={l.id} type="button" disabled={disabled || used || picked.length >= length} onClick={() => { playSound("asyq"); setPicked((p) => [...p, l.id]); }}
               className={cn("relative h-14 w-16 text-[19px] font-extrabold text-[#3B2414] transition active:scale-95", used ? "opacity-25" : "hover:-translate-y-1")}>
-              <svg viewBox="0 0 64 64" className="absolute inset-0 h-full w-full drop-shadow" aria-hidden><AsyqIcon fill={DYES[letters.indexOf(l) % DYES.length]} /></svg>
+              <AsyqArt color={ASYQ_DYES[letters.indexOf(l) % ASYQ_DYES.length]} shadow={false} className="absolute inset-0 h-full w-full drop-shadow" />
               <span className="relative">{l.ch}</span>
             </button>
           );
@@ -513,12 +467,19 @@ export function StarRating({ score, passed }: { score: number; passed: boolean }
   );
 }
 
-export function GameResultBanner({ kind, wins, total }: { kind: "arqan" | "asyq"; wins: number; total: number }) {
+export type GameKind = "arqan" | "asyq" | "altybakan" | "aksuiek";
+
+export function GameResultBanner({ kind, wins, total }: { kind: GameKind; wins: number; total: number }) {
   const ok = wins > total / 2;
+  const text =
+    kind === "arqan" ? (ok ? "Сіздің команда арқанды тартып алды! Жеңіс!" : "Бұл жолы қарсылас күшті болды. Қайта байқап көріңіз!")
+    : kind === "altybakan" ? (ok ? `Алтыбақан биікке самғады! ${wins}/${total} дұрыс жауап.` : `Алтыбақан әлі биіктей алмады: ${wins}/${total}. Қайта байқап көріңіз!`)
+    : kind === "aksuiek" ? (ok ? `Ақсүйек табылды! ${wins}/${total} дұрыс жауап.` : `Ақсүйек бұл жолы табылмады: ${wins}/${total}. Қайта іздеп көріңіз!`)
+    : `Сіз ${wins} асық ұтып алдыңыз (${total} асықтан).`;
   return (
     <div className={cn("flex items-center gap-3 rounded-xl px-4 py-3 text-[14px] font-semibold", ok ? "bg-forest-50 text-forest" : "bg-gold-50 text-gold-700")}>
       <Trophy className="h-5 w-5" />
-      {kind === "arqan" ? (ok ? "Сіздің команда арқанды тартып алды! Жеңіс!" : "Бұл жолы қарсылас күшті болды. Қайта байқап көріңіз!") : `Сіз ${wins} асық ұтып алдыңыз (${total} асықтан).`}
+      {text}
     </div>
   );
 }

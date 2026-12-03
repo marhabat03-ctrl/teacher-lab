@@ -10,7 +10,8 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Notice, Progress } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { isAnswered, QuestionRenderer } from "./questions";
-import { ArqanGame, AsyqGame, GameResultBanner, StarRating } from "./games";
+import { ArqanGame, GameResultBanner, StarRating, type GameKind } from "./games";
+import { AksuiekGame, AltybakanGame, AsyqGame } from "./scenes";
 import { playSound } from "@/lib/sound";
 import { Confetti } from "@/components/brand/edu-art";
 import { CornerOrnament } from "@/components/brand/ornament";
@@ -77,7 +78,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
   const answered = questions.filter((q) => isAnswered(q, responses[q.id])).length;
   // Step-by-step games: every question is a choice question tagged with the same game.
   const gameKind = questions.length > 0 && questions.every((q) => (q.type === "single_choice" || q.type === "scenario_choice") && q.payload.game === questions[0].payload.game)
-    ? (questions[0].payload.game as "arqan" | "asyq" | undefined)
+    ? ((["arqan", "asyq", "altybakan", "aksuiek"] as const).find((k) => k === questions[0].payload.game) as GameKind | undefined)
     : undefined;
   const remaining = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
 
@@ -155,7 +156,7 @@ export function AssignmentPlayer({ info }: { info: Info }) {
   }
 
   if (gameKind && attemptId) {
-    const Game = gameKind === "arqan" ? ArqanGame : AsyqGame;
+    const Game = { arqan: ArqanGame, asyq: AsyqGame, altybakan: AltybakanGame, aksuiek: AksuiekGame }[gameKind];
     return (
       <div className="space-y-4">
         <Game key={attemptId} attemptId={attemptId} questions={questions} progress={progress} onFinish={submit} />

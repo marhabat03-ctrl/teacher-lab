@@ -13,8 +13,8 @@ import type { QuestionType } from "@/types/db";
 type EQ = { type: QuestionType; prompt: string; explanation: string; points: string; a: string; b: string; c: string; d: string; e: string; g?: string };
 
 const GAME_OPTIONS: Partial<Record<QuestionType, [string, string][]>> = {
-  single_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс (барлық сұраққа бірдей қойыңыз)"], ["asyq", "🦴 Асық ату (барлық сұраққа бірдей қойыңыз)"]],
-  scenario_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс"], ["asyq", "🦴 Асық ату"]],
+  single_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс (барлық сұраққа бірдей қойыңыз)"], ["asyq", "🦴 Асық ату (барлық сұраққа бірдей қойыңыз)"], ["altybakan", "🌙 Алтыбақан (барлық сұраққа бірдей қойыңыз)"], ["aksuiek", "✨ Ақсүйек (барлық сұраққа бірдей қойыңыз)"]],
+  scenario_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс"], ["asyq", "🦴 Асық ату"], ["altybakan", "🌙 Алтыбақан"], ["aksuiek", "✨ Ақсүйек"]],
   matching: [["", "Кәдімгі сәйкестендіру"], ["memory", "🃏 Жұп тап (есте сақтау ойыны)"], ["categories", "🧺 Топтарға сұрыпта (оң жақ — себет атауы)"]],
   fill_blank: [["", "Бос орынды толтыру"], ["word", "🔤 Сөз құрастыр (мәтін — анықтама, жауап — бір сөз)"]],
 };
