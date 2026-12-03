@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <CurrentSection />
             <div className="flex flex-wrap items-center gap-2">
               {mode.data === "demo" && <span className="rounded-full border border-line bg-card/80 px-2.5 py-[3px] text-[11.5px] font-semibold text-ink-muted" title="Supabase қосылмаған: деректер жергілікті демо-қоймада сақталады.">Деректер: демо-қойма</span>}
-              <ModeBadge mode={mode.ai === "claude" ? "ai" : "demo"} />
+              <ModeBadge mode={mode.ai} />
             </div>
           </div>
           <ThemeToggle />

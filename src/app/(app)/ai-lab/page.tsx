@@ -35,7 +35,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
   const botKind = (botId: string) => bots.find((b) => b.id === botId)?.kind;
   const filtered = scenarios.filter((s) => (!kind || botKind(s.bot_id) === kind) && (!difficulty || s.difficulty === difficulty));
   const qs = (k?: string, d?: string) => `/ai-lab?${new URLSearchParams({ ...(k ? { kind: k } : {}), ...(d ? { difficulty: d } : {}) }).toString()}`;
-  const mode = appMode().ai === "claude" ? "ai" : "demo";
+  const mode = appMode().ai;
 
   return (
     <div>

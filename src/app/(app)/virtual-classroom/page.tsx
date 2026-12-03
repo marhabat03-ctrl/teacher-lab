@@ -28,7 +28,7 @@ export default async function ClassroomPage() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <Card className="overflow-hidden">
             <div className="lab-grid-light h-2 bg-sage-50" aria-hidden />
-            <CardHeader><div><CardTitle className="text-[17px]">Сабақты дайындау</CardTitle><CardDescription>Үш қадам: тақырып → мақсаттар → әдістер</CardDescription></div><ModeBadge mode={appMode().ai === "claude" ? "ai" : "demo"} /></CardHeader>
+            <CardHeader><div><CardTitle className="text-[17px]">Сабақты дайындау</CardTitle><CardDescription>Үш қадам: тақырып → мақсаттар → әдістер</CardDescription></div><ModeBadge mode={appMode().ai} /></CardHeader>
             <CardBody><ClassroomSetup scenarios={scenarios.map((s) => ({ id: s.id, title: s.title, topic: s.topic, description: s.description, suggested_objectives: s.suggested_objectives, pupils: s.pupils }))} methods={TEACHING_METHODS} /></CardBody>
           </Card>
           <Card className="h-fit lg:sticky lg:top-6">

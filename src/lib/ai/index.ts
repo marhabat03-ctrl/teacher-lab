@@ -4,7 +4,7 @@ import type {
   CaseStudy, ClassroomScenario, ClassroomTurn, DiagnosticItem, EvaluationCriterion, KeyTerm, SimulationBot,
   SimulationMessage, SimulationScenario,
 } from "@/types/db";
-import { AIUnavailableError, structuredCall, textCall } from "./claude";
+import { AIUnavailableError, structuredCall, textCall } from "./provider";
 import * as P from "./prompts";
 import {
   caseAnalysisSchema, classroomFeedbackSchema, classroomReactionSchema, openScoresSchema, simEvaluationSchema, simReplySchema,
@@ -14,7 +14,7 @@ import { demoEvaluateSimulation } from "./demo/evaluate";
 import { demoAnalyzeCase, demoAssistantReply, demoClassroomFeedback, demoClassroomReaction, demoScoreOpen } from "./demo/others";
 
 /**
- * AI service facade. With ANTHROPIC_API_KEY set, calls Claude server-side; otherwise
+ * AI service facade. With an AI key set (Claude, Gemini, Groq or OpenRouter), calls it server-side; otherwise
  * (or if the API call fails) uses the clearly-labelled rule-based demo engine.
  * Every result carries `mode` so the UI can label it honestly.
  */
