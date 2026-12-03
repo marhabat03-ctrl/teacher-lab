@@ -76,6 +76,7 @@ window.KA = window.KA || {};
   function loadEmbedded() {
     // file:// арқылы ашқанда браузер суретті WebGL-ге бермейді — сондықтан
     // суреттердің base64 нұсқасы бар js/images-embedded.js файлын қосамыз.
+    if (KA.embedded) return Promise.resolve(true); // бір файлдық нұсқада суреттер ішінде
     if (!embeddedPromise) embeddedPromise = new Promise((res) => {
       const s = document.createElement("script");
       s.src = "js/images-embedded.js";
