@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, History } from "lucide-react";
 import { AssignmentPlayer } from "@/components/gamification/player";
-import { SongCard } from "@/components/gamification/song-card";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/auth/guards";
@@ -61,7 +60,6 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
               )}
             </CardBody>
           </Card>
-          <SongCard />
         </aside>
       </div>
     </div>

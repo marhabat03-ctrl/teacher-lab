@@ -8,7 +8,7 @@ import { AsyqIcon } from "@/components/brand/edu-art";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
-import { cheer, isMuted, playSound, setMuted, startMusic, stopMusic } from "@/lib/sound";
+import { cheer, isMuted, playSound, setMuted } from "@/lib/sound";
 import { Volume2, VolumeX } from "lucide-react";
 
 const QUESTION_SECONDS = 25;
@@ -114,11 +114,11 @@ function TimerBadge({ left }: { left: number }) {
 
 /* ════════════ Sound toggle ════════════ */
 
-export function SoundToggle({ music }: { music?: "arqan" | "asyq" }) {
+export function SoundToggle() {
   const [muted, setM] = useState(false);
   useEffect(() => setM(isMuted()), []);
   return (
-    <button type="button" onClick={() => { setMuted(!muted); setM(!muted); if (muted) { playSound("tap"); if (music) startMusic(music); } }}
+    <button type="button" onClick={() => { setMuted(!muted); setM(!muted); if (muted) playSound("tap"); }}
       className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12.5px] font-bold text-ink shadow-sm ring-1 ring-black/5" aria-pressed={!muted}>
       {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}{muted ? "Дыбыс өшік" : "Дыбыс"}
     </button>
@@ -164,9 +164,7 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
   const cheerA = !!g.verdict && last === true;
   const cheerB = !!g.verdict && last === false;
   useEffect(() => {
-    startMusic("arqan");
     cheer();
-    return () => stopMusic();
   }, []);
   useEffect(() => {
     if (g.verdict?.correct) setTimeout(() => cheer(), 350);
@@ -178,7 +176,7 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
         <div className="relative bg-gradient-to-b from-[#7EC8F2] via-[#BFE6FB] to-[#E9F7FF] px-3 pt-3">
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="rounded-full bg-[#2D9CDB] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">🔵 Сіздің команда</span>
-            <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle music="arqan" /></div>
+            <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
             <span className="rounded-full bg-[#EB5757] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">Қарсылас 🔴</span>
           </div>
           <svg viewBox="0 0 520 190" className="relative -mt-4 w-full" role="img" aria-label="Арқан тартыс">
@@ -225,10 +223,6 @@ export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: Step
   const won = g.history.filter(Boolean).length;
   const lives = 3 - g.history.filter((x) => !x).length;
   useEffect(() => {
-    startMusic("asyq");
-    return () => stopMusic();
-  }, []);
-  useEffect(() => {
     if (g.verdict?.correct) playSound("asyq");
   }, [g.verdict]);
 
@@ -237,7 +231,7 @@ export function AsyqGame({ attemptId, questions, progress = {}, onFinish }: Step
       <div className="overflow-hidden rounded-3xl border-4 border-white bg-gradient-to-b from-[#FFE8B6] via-[#F9D98F] to-[#E9BE6C] p-4 shadow-lift">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="rounded-full bg-white/85 px-3 py-1 text-[13px] font-extrabold text-[#8A4B1F] shadow-sm">🏆 Ұтылған асық: {won}/{questions.length}</span>
-          <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle music="asyq" /></div>
+          <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
           <span className="flex gap-0.5 rounded-full bg-white/85 px-2 py-1 shadow-sm" aria-label={`Өмір: ${Math.max(0, lives)}`}>
             {[0, 1, 2].map((i) => <Heart key={i} className={cn("h-5 w-5", i < lives ? "fill-[#FF4D6D] text-[#FF4D6D]" : "text-[#d9cfc0]")} />)}
           </span>
