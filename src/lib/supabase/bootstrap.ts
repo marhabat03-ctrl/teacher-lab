@@ -15,12 +15,17 @@ export const SEED_ORDER = [
   "simulation_sessions", "simulation_messages", "simulation_evaluations", "case_submissions", "diagnostic_results", "notifications",
 ] as const;
 
-const g = globalThis as unknown as { __tlBootstrap?: Promise<void> };
+const g = globalThis as unknown as { __tlBootstrap?: Promise<void>; __tlBootstrapError?: string };
+
+export function lastBootstrapError(): string | null {
+  return g.__tlBootstrapError ?? null;
+}
 
 async function run() {
   const supabase = getServiceClient();
   const { count, error } = await supabase.from("courses").select("*", { count: "exact", head: true });
   if (error) {
+    g.__tlBootstrapError = `courses: ${error.message}`;
     console.error("[bootstrap] Supabase is not ready (was the migration applied?):", error.message);
     return;
   }
@@ -44,7 +49,8 @@ async function run() {
 
 export function ensureSeeded(): Promise<void> {
   if (!isSupabaseConfigured() || process.env.SEED_DEMO_DATA === "false") return Promise.resolve();
-  g.__tlBootstrap ??= run().catch((err) => {
+  g.__tlBootstrap ??= run().then(() => { g.__tlBootstrapError = undefined; }).catch((err) => {
+    g.__tlBootstrapError = err instanceof Error ? err.message : String(err);
     console.error("[bootstrap] failed:", err);
     g.__tlBootstrap = undefined; // retry on the next request
   });

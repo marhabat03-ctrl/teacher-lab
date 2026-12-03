@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { env, isAIConfigured, isSupabaseConfigured } from "@/lib/env";
 import { getServiceClient } from "@/lib/supabase/server";
+import { ensureSeeded, lastBootstrapError } from "@/lib/supabase/bootstrap";
+import { getCurrentUser } from "@/lib/auth/session";
+
+export const maxDuration = 60;
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +35,21 @@ export async function GET() {
       checks.database = error ? `ҚАТЕ: ${error.message}` : `қосылды, courses: ${count ?? 0}`;
       const users = await sb.auth.admin.listUsers({ page: 1, perPage: 1 });
       checks.auth_admin = users.error ? `ҚАТЕ: ${users.error.message}` : "жұмыс істейді";
+      // Run (or wait for) the first-launch demo data load and report its outcome.
+      await ensureSeeded();
+      const after = await sb.from("courses").select("*", { count: "exact", head: true });
+      checks.demo_data = lastBootstrapError() ? `ҚАТЕ: ${lastBootstrapError()}` : `courses: ${after.count ?? 0}`;
+      try {
+        await getCurrentUser();
+        checks.session = "жұмыс істейді";
+      } catch (err) {
+        checks.session = `ҚАТЕ: ${err instanceof Error ? err.message : String(err)}`;
+      }
     } catch (err) {
       checks.database = `ҚАТЕ: ${err instanceof Error ? err.message : String(err)}`;
     }
   }
-  return NextResponse.json(checks, { headers: { "Cache-Control": "no-store" } });
+  return new NextResponse(JSON.stringify(checks, null, 2), {
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
 }
