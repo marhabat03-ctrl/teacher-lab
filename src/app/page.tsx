@@ -15,6 +15,8 @@ const FEATURES = [
   { icon: Gem, title: "Ұлттық мұра және педагогика", text: "Ұлттық ойындар, мақал-мәтелдер, ауыз әдебиеті — сабақ мақсатына қызмет ететін мұра." },
 ];
 
+export const dynamic = "force-dynamic";
+
 export default async function Landing() {
   const user = await getCurrentUser();
   return (

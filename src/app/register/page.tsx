@@ -6,6 +6,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { ensureSeeded } from "@/lib/supabase/bootstrap";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export const maxDuration = 60;
 
 export const metadata: Metadata = { title: "Тіркелу" };

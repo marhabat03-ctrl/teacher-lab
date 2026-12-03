@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@/lib/db";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getAuthClient } from "@/lib/supabase/server";
@@ -36,7 +37,14 @@ async function currentUserId(): Promise<string | null> {
 
 /** Returns the signed-in user, or null. Cached per request. */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
-  const id = await currentUserId();
+  let id: string | null = null;
+  try {
+    id = await currentUserId();
+  } catch (err) {
+    unstable_rethrow(err); // let Next.js handle its own control-flow errors
+    console.error("[auth] could not read the session (check Supabase env vars):", err);
+    return null;
+  }
   if (!id) return null;
   const profile = await db.findOne("profiles", { id });
   if (!profile) return null;
