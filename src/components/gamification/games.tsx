@@ -156,6 +156,7 @@ function Kid({ x, shirt, hat, dir, cheer }: { x: number; shirt: string; hat: str
 type StepGameProps = { attemptId: string; questions: ClientQuestion[]; progress?: StepProgress; onFinish: () => void };
 
 export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: StepGameProps) {
+  const [shout, setShout] = useState(1);
   const g = useStepGame(attemptId, questions, progress, onFinish);
   const step = 100 / Math.max(2, Math.ceil(questions.length / 1.5));
   const position = Math.max(-100, Math.min(100, g.history.reduce((p, ok) => p + (ok ? step : -step), 0)));
@@ -167,7 +168,10 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
     cheer();
   }, []);
   useEffect(() => {
-    if (g.verdict?.correct) setTimeout(() => cheer(), 350);
+    if (g.verdict?.correct) {
+      setTimeout(() => cheer(), 350);
+      setShout((n) => n + 1);
+    }
   }, [g.verdict]);
 
   return (
@@ -179,6 +183,11 @@ export function ArqanGame({ attemptId, questions, progress = {}, onFinish }: Ste
             <div className="flex items-center gap-2"><TimerBadge left={g.left} /><SoundToggle /></div>
             <span className="rounded-full bg-[#EB5757] px-3 py-1 text-[12.5px] font-extrabold text-white shadow">Қарсылас 🔴</span>
           </div>
+          {shout > 0 && (
+            <div key={shout} className="pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center" aria-live="polite">
+              <span className="animate-shout rounded-2xl bg-[#FFD93D] px-5 py-1.5 text-[26px] font-black tracking-wide text-[#C1121F] shadow-lg ring-4 ring-white sm:text-[34px]">АЛҒА! АЛҒА!</span>
+            </div>
+          )}
           <svg viewBox="0 0 520 190" className="relative -mt-4 w-full" role="img" aria-label="Арқан тартыс">
             <circle cx="460" cy="40" r="22" fill="#FFD93D" />
             {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M460 8 V0" transform={`rotate(${a} 460 40)`} stroke="#FFD93D" strokeWidth="4" strokeLinecap="round" />)}

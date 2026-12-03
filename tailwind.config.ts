@@ -22,6 +22,7 @@ const config: Config = {
       },
       keyframes: {
         "fade-up": { "0%": { opacity: "0", transform: "translateY(6px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },
+        shout: { "0%": { transform: "scale(0.3) rotate(-8deg)", opacity: "0" }, "20%": { transform: "scale(1.15) rotate(3deg)", opacity: "1" }, "35%": { transform: "scale(1) rotate(-2deg)" }, "80%": { transform: "scale(1)", opacity: "1" }, "100%": { transform: "scale(0.9) translateY(-10px)", opacity: "0" } },
         hop: { "0%,100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-7px)" } },
         confetti: { "0%": { transform: "translateY(0) rotate(0deg)", opacity: "1" }, "100%": { transform: "translateY(105vh) rotate(720deg)", opacity: "0.2" } },
         pop: { "0%": { transform: "scale(0.6)", opacity: "0" }, "60%": { transform: "scale(1.12)", opacity: "1" }, "100%": { transform: "scale(1)" } },
@@ -29,7 +30,7 @@ const config: Config = {
         flyAway: { "0%": { transform: "translate(0,0) rotate(0)", opacity: "1" }, "100%": { transform: "translate(60px,-90px) rotate(260deg)", opacity: "0" } },
         pulseDot: { "0%,80%,100%": { opacity: "0.25" }, "40%": { opacity: "1" } },
       },
-      animation: { hop: "hop .45s ease-in-out infinite", confetti: "confetti 2.6s ease-in forwards", pop: "pop .45s ease-out both", shake: "shake .35s ease-in-out", "fly-away": "flyAway .7s ease-in forwards", "fade-up": "fade-up .35s ease-out both", "pulse-dot": "pulseDot 1.2s infinite ease-in-out" },
+      animation: { shout: "shout 1.8s ease-out forwards", hop: "hop .45s ease-in-out infinite", confetti: "confetti 2.6s ease-in forwards", pop: "pop .45s ease-out both", shake: "shake .35s ease-in-out", "fly-away": "flyAway .7s ease-in forwards", "fade-up": "fade-up .35s ease-out both", "pulse-dot": "pulseDot 1.2s infinite ease-in-out" },
     },
   },
   plugins: [],
