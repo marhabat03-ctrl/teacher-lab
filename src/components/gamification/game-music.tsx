@@ -5,8 +5,9 @@ import { Music, X } from "lucide-react";
 
 /**
  * Background music for games, played from YouTube itself (the official embedded player, kept
- * visible as YouTube requires). Nothing is copied to this site. It is mounted only after the
- * student taps «Бастау», so browsers allow it to start; on iPhone a tap on ▶ may still be needed.
+ * visible as YouTube requires). Nothing is copied to this site. Rendered by the games-section
+ * layout, so it keeps playing across the list and the games. Browsers may block autoplay with
+ * sound until the visitor interacts with the page; on iPhone a tap on ▶ may be needed.
  * The video can be changed with NEXT_PUBLIC_GAME_MUSIC_YOUTUBE_ID.
  */
 const VIDEO_ID = process.env.NEXT_PUBLIC_GAME_MUSIC_YOUTUBE_ID || "azYCSJdY3GM";
