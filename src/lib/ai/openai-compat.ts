@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { env, type AIProviderId } from "@/lib/env";
 import { AIUnavailableError } from "./claude";
+import { rankGeminiModels } from "./gemini-models";
 
 /**
  * Free / low-cost providers through their OpenAI-compatible chat endpoint:
@@ -26,8 +27,35 @@ function describeStatus(name: string, status: number): string {
   return `${name} API қатесі (${status}).`;
 }
 
+/* ── Gemini model discovery ──
+ * Google retires model names over time (a retired name answers 404). When that happens,
+ * ask the API which models this key can use and switch to the best current Flash model.
+ */
+const g = globalThis as unknown as { __tlGeminiModel?: string };
+
+async function discoverGeminiModel(failed: string): Promise<string | null> {
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+      headers: { "x-goog-api-key": env.geminiApiKey },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
+    const usable = (json.models ?? []).filter((m) => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes("generateContent")).map((m) => m.name);
+    const pick = rankGeminiModels(usable).find((n) => n !== failed) ?? null;
+    if (pick) console.warn(`[gemini] model "${failed}" is unavailable; switching to "${pick}"`);
+    return pick;
+  } catch {
+    return null;
+  }
+}
+
+export function currentGeminiModel(): string {
+  return g.__tlGeminiModel ?? env.geminiModel;
+}
+
 async function chat(provider: Compat, body: Record<string, unknown>): Promise<string> {
-  const c = CONFIG[provider];
+  const c = provider === "gemini" ? { ...CONFIG.gemini, model: currentGeminiModel } : CONFIG[provider];
   const send = async (b: Record<string, unknown>) => {
     try {
       return await fetch(`${c.baseUrl}/chat/completions`, {
@@ -46,6 +74,13 @@ async function chat(provider: Compat, body: Record<string, unknown>): Promise<st
     const { response_format: _drop, ...rest } = body;
     void _drop;
     res = await send(rest);
+  }
+  if (res.status === 404 && provider === "gemini") {
+    const next = await discoverGeminiModel(c.model());
+    if (next) {
+      g.__tlGeminiModel = next;
+      res = await send(body);
+    }
   }
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
