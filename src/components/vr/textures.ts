@@ -102,12 +102,37 @@ const mix = (a: [number, number, number], b: [number, number, number], t: number
 type Painter = (u: number, v: number, out: Float32Array) => void;
 
 function paint(size: number, painter: Painter) {
+  const buf = paintBuffers(size);
+  paintRows(size, painter, buf, 0, size);
+  return buf;
+}
+
+function paintBuffers(size: number) {
   const n = size * size;
-  const alb = new Uint8ClampedArray(n * 4);
-  const rough = new Uint8ClampedArray(n * 4);
-  const height = new Float32Array(n);
+  return { alb: new Uint8ClampedArray(n * 4), rough: new Uint8ClampedArray(n * 4), height: new Float32Array(n) };
+}
+
+/** Same as paint(), but yields to the browser every ~10 ms so the page never freezes. */
+async function paintAsync(size: number, painter: Painter) {
+  const buf = paintBuffers(size);
+  let y = 0;
+  while (y < size) {
+    const t0 = performance.now();
+    while (y < size && performance.now() - t0 < 10) {
+      paintRows(size, painter, buf, y, y + 8);
+      y += 8;
+    }
+    await yieldToBrowser();
+  }
+  return buf;
+}
+
+export const yieldToBrowser = () => new Promise<void>((r) => setTimeout(r, 0));
+
+function paintRows(size: number, painter: Painter, buf: ReturnType<typeof paintBuffers>, y0: number, y1: number) {
+  const { alb, rough, height } = buf;
   const o = new Float32Array(5);
-  for (let y = 0; y < size; y++) {
+  for (let y = y0; y < Math.min(y1, size); y++) {
     for (let x = 0; x < size; x++) {
       o.fill(0);
       painter(x / size, y / size, o);
@@ -124,7 +149,6 @@ function paint(size: number, painter: Painter) {
       rough[i * 4 + 3] = 255;
     }
   }
-  return { alb, rough, height };
 }
 
 function normalFromHeight(h: Float32Array, size: number, strength: number) {
@@ -441,16 +465,26 @@ export class TextureLibrary {
   /** Builds the given sets, yielding to the browser between them (loading screen stays alive). */
   async preload(names: TexName[], onEach?: (i: number, n: number) => void) {
     for (let i = 0; i < names.length; i++) {
-      this.get(names[i]);
+      const name = names[i];
+      if (!this.sets.has(name)) {
+        const spec = SPECS[name];
+        const size = Math.min(this.size, spec.size ?? this.size);
+        const buf = await paintAsync(size, spec.painter);
+        this.sets.set(name, this.finish(name, size, buf));
+      }
       onEach?.(i + 1, names.length);
-      await new Promise((r) => setTimeout(r, 0));
+      await yieldToBrowser();
     }
   }
 
   private build(name: TexName): TexSet {
     const spec = SPECS[name];
     const size = Math.min(this.size, spec.size ?? this.size);
-    const { alb, rough, height } = paint(size, spec.painter);
+    return this.finish(name, size, paint(size, spec.painter));
+  }
+
+  private finish(name: TexName, size: number, { alb, rough, height }: ReturnType<typeof paintBuffers>): TexSet {
+    const spec = SPECS[name];
     const normal = normalFromHeight(height, size, spec.normal * (size / 512));
     const set: TexSet = {
       map: toTexture(alb, size, true, this.anisotropy),

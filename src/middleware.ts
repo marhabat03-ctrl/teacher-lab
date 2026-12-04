@@ -32,8 +32,11 @@ export async function middleware(req: NextRequest) {
           },
         },
       });
-      const { data } = await supabase.auth.getUser();
-      signedIn = !!data.user;
+      // getSession() reads the cookie locally and only calls Supabase when the token has to be
+      // refreshed; getUser() would add a network round-trip to every page view and prefetch.
+      // This check only decides the redirect — pages verify the user with getUser() themselves.
+      const { data } = await supabase.auth.getSession();
+      signedIn = !!data.session;
     } catch (err) {
       console.error("[middleware] Supabase session check failed:", err);
       signedIn = false;

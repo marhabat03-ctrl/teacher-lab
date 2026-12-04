@@ -9,7 +9,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { SchoolAudio } from "./audio";
 import { loadAssets } from "./assets";
 import { roundRect, wrapText } from "./kit";
-import { TextureLibrary, type TexName } from "./textures";
+import { TextureLibrary, yieldToBrowser, type TexName } from "./textures";
 import { SchoolWorld, type Door, type Interactable } from "./world";
 import { VR_STEPS, VR_STUDENT_NAME } from "@/lib/vr/scenario";
 import type { DialogView, EngineCallbacks, EngineHandle, QualityTier, ZoneId } from "./types";
@@ -158,11 +158,13 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   cb.onProgress(0.62, "Мектеп ғимараты салынуда");
   world.buildYard();
   audio.ambient("wind", 0.12);
-  await new Promise((r) => setTimeout(r, 0));
+  await yieldToBrowser();
   cb.onProgress(0.75, "Дәліз бен сынып салынуда");
   world.ensureCorridor();
+  await yieldToBrowser();
+  cb.onProgress(0.8, "Сынып салынуда");
   world.ensureClassroom();
-  world.groups.classroom.visible = false;
+  await yieldToBrowser();
 
   // post-processing: ground-truth ambient occlusion (high tier, flat screen only)
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
@@ -188,8 +190,21 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   composer.addPass(gtao);
   composer.addPass(new OutputPass());
 
+  // Compile every shader now, behind the loading screen: otherwise the first frame (and the first
+  // look into the classroom) freezes the page while the GPU driver compiles them.
   cb.onProgress(0.86, "Шейдерлер дайындалуда");
+  for (const g of Object.values(world.groups)) g.visible = true;
   await renderer.compileAsync(scene, camera).catch(() => undefined);
+  await yieldToBrowser();
+  const warm = (env: THREE.Texture) => {
+    scene.environment = env;
+    if (TIERS[tier].ao) composer.render(0.016);
+    else renderer.render(scene, camera);
+  };
+  warm(roomEnv);
+  await yieldToBrowser();
+  warm(skyEnv);
+  world.groups.classroom.visible = false;
 
   // ── pointer, hover and labels ──────────────────────────────────────────
   const raycaster = new THREE.Raycaster();
@@ -489,6 +504,16 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   });
   const tmpMat = new THREE.Matrix4();
 
+  /** VR walking: collisions are checked at the head position (the rig origin can be anywhere in the play area). */
+  function xrMove(dx: number, dz: number) {
+    const h = new THREE.Vector3();
+    camera.getWorldPosition(h);
+    if (world.canStand(h.x + dx, h.z + dz)) {
+      rig.position.x += dx;
+      rig.position.z += dz;
+    } else if (world.canStand(h.x + dx, h.z)) rig.position.x += dx;
+    else if (world.canStand(h.x, h.z + dz)) rig.position.z += dz;
+  }
   function teleport(p: THREE.Vector3) {
     const head = new THREE.Vector3();
     camera.getWorldPosition(head);
@@ -517,6 +542,7 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     cb.onXrChange(true);
+    window.setTimeout(() => inXR && showFloatLabel("Орныңыздан тұрып жүрмеңіз: сол джойстик — жүру, оң джойстик — бұрылу, еденге нұсқап триггер — телепорт.", 9), 1200);
     if (dialogOpen) {
       cb.onDialog(null);
       drawPanel(true);
@@ -833,6 +859,9 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   let frames = 0;
   let statT = 0;
   let statStart = performance.now();
+  let slowSeconds = 0;
+  /** Set once the user picks a quality level by hand: no automatic changes after that. */
+  let qualityPinned = false;
   const fwd = new THREE.Vector3();
   const right = new THREE.Vector3();
   const head = new THREE.Vector3();
@@ -950,7 +979,20 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
         const gp = st.source.gamepad;
         if (gp && gp.axes.length >= 4) {
           const ax = gp.axes[2];
-          if (Math.abs(ax) > 0.75 && st.turnReady) {
+          const ay = gp.axes[3];
+          const hand = st.source.handedness;
+          if (hand === "left") {
+            // left thumbstick: walk (smooth locomotion, so the player never has to leave the Guardian area)
+            if (Math.hypot(ax, ay) > 0.15) {
+              camera.getWorldDirection(fwd);
+              fwd.y = 0;
+              fwd.normalize();
+              right.set(-fwd.z, 0, fwd.x);
+              const sp = SPEED * 0.85 * dt;
+              xrMove((fwd.x * -ay + right.x * ax) * sp, (fwd.z * -ay + right.z * ax) * sp);
+            }
+          } else if (Math.abs(ax) > 0.75 && st.turnReady) {
+            // right thumbstick: comfortable 30° snap turn
             snapTurn(Math.sign(ax));
             st.turnReady = false;
           } else if (Math.abs(ax) < 0.3) st.turnReady = true;
@@ -1034,7 +1076,18 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     statT = (nowMs - statStart) / 1000;
     if (statT >= 1) {
       statStart = nowMs;
-      cb.onStats({ fps: Math.round(frames / statT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tier });
+      const fpsNow = Math.round(frames / statT);
+      cb.onStats({ fps: fpsNow, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tier });
+      // automatic quality: a device that cannot keep up gets lighter rendering instead of stuttering
+      if (!inXR && !document.hidden && !qualityPinned && time > 6) {
+        slowSeconds = fpsNow < 24 ? slowSeconds + 1 : 0;
+        if (slowSeconds >= 3 && tier !== "low") {
+          slowSeconds = 0;
+          const lower: QualityTier = tier === "high" ? "medium" : "low";
+          setQuality(lower);
+          info(`Құрылғы баяулады — графика сапасы автоматты түрде «${lower === "low" ? "Төмен" : "Орташа"}» деңгейіне ауыстырылды.`);
+        }
+      }
       frames = 0;
       statT = 0;
     }
@@ -1117,7 +1170,10 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     },
     interact: () => interactCenter(),
     setMuted: (m) => audio.setMuted(m),
-    setQuality,
+    setQuality(t) {
+      qualityPinned = true;
+      setQuality(t);
+    },
     getQuality: () => tier,
   };
 }
