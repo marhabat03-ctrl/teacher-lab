@@ -503,6 +503,7 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     return state;
   });
   const tmpMat = new THREE.Matrix4();
+  let movedOnce = false;
 
   /** VR walking: collisions are checked at the head position (the rig origin can be anywhere in the play area). */
   function xrMove(dx: number, dz: number) {
@@ -542,7 +543,7 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     cb.onXrChange(true);
-    window.setTimeout(() => inXR && showFloatLabel("Орныңыздан тұрып жүрмеңіз: сол джойстик — жүру, оң джойстик — бұрылу, еденге нұсқап триггер — телепорт.", 9), 1200);
+    window.setTimeout(() => inXR && showFloatLabel("Шекара ішінде жаяу жүре аласыз. Алыс жүру: джойстикті алға итеріңіз немесе бүйір (grip) батырманы басып тұрыңыз. Оң джойстик — бұрылу.", 10), 1200);
     if (dialogOpen) {
       cb.onDialog(null);
       drawPanel(true);
@@ -977,25 +978,45 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
         }
         if (h.kind === "panel") newHovered = h.button;
         const gp = st.source.gamepad;
-        if (gp && gp.axes.length >= 4) {
-          const ax = gp.axes[2];
-          const ay = gp.axes[3];
-          const hand = st.source.handedness;
-          if (hand === "left") {
-            // left thumbstick: walk (smooth locomotion, so the player never has to leave the Guardian area)
-            if (Math.hypot(ax, ay) > 0.15) {
-              camera.getWorldDirection(fwd);
-              fwd.y = 0;
-              fwd.normalize();
-              right.set(-fwd.z, 0, fwd.x);
-              const sp = SPEED * 0.85 * dt;
-              xrMove((fwd.x * -ay + right.x * ax) * sp, (fwd.z * -ay + right.z * ax) * sp);
-            }
-          } else if (Math.abs(ax) > 0.75 && st.turnReady) {
-            // right thumbstick: comfortable 30° snap turn
-            snapTurn(Math.sign(ax));
-            st.turnReady = false;
-          } else if (Math.abs(ax) < 0.3) st.turnReady = true;
+        if (gp) {
+          // thumbstick: Quest reports it in axes 2/3 (xr-standard); some browsers use 0/1
+          const a = gp.axes;
+          let ax = a.length >= 4 ? a[2] : 0;
+          let ay = a.length >= 4 ? a[3] : 0;
+          if (Math.hypot(ax, ay) < 0.1 && a.length >= 2) {
+            ax = a[0];
+            ay = a[1];
+          }
+          const isRight = st.source.handedness === "right";
+          camera.getWorldDirection(fwd);
+          fwd.y = 0;
+          fwd.normalize();
+          right.set(-fwd.z, 0, fwd.x);
+          const sp = SPEED * 0.85 * dt;
+          let mf = 0;
+          let ms = 0;
+          // any stick pushed forward/back walks; the left stick also steps sideways
+          if (Math.abs(ay) > 0.2) mf += -ay;
+          if (!isRight && Math.abs(ax) > 0.2) ms += ax;
+          // right stick left/right: comfortable 30° snap turn
+          if (isRight) {
+            if (Math.abs(ax) > 0.75 && Math.abs(ax) > Math.abs(ay) && st.turnReady) {
+              snapTurn(Math.sign(ax));
+              st.turnReady = false;
+            } else if (Math.abs(ax) < 0.3) st.turnReady = true;
+          }
+          if (mf || ms) xrMove((fwd.x * mf + right.x * ms) * sp, (fwd.z * mf + right.z * ms) * sp);
+          // grip (side button) held: walk where the controller points
+          if (gp.buttons[1]?.pressed) {
+            const d = raycaster.ray.direction;
+            const len = Math.hypot(d.x, d.z);
+            if (len > 0.2) xrMove((d.x / len) * sp, (d.z / len) * sp);
+          }
+          if ((mf || ms || gp.buttons[1]?.pressed) && !movedOnce) {
+            movedOnce = true;
+            label.visible = false;
+            labelTimer = 0;
+          }
         }
       }
       if (!hoverItem && labelTimer <= 0) label.visible = false;
