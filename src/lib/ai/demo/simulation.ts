@@ -2,6 +2,7 @@ import type { BotKind, SimulationMessage, SimulationScenario } from "@/types/db"
 import type { SimReply } from "../schemas";
 import { analyze, type Signals } from "./signals";
 import { normalize } from "@/lib/scoring/grade";
+import { proposedTime, scenarioLines, type LineCategory } from "./scenario-lines";
 
 /**
  * DEMO-mode conversational engine. It is rule-based (not an LLM): it reads signals
@@ -298,8 +299,10 @@ export function demoSimulationReply(kind: BotKind, scenario: SimulationScenario,
     const done = st.planGiven && st.timeGiven && st.satisfaction >= 3;
     return { reply: pickFresh(done ? THANKS_BYE[k].ok : THANKS_BYE[k].open), resolved: done, mood: done ? "satisfied" : baseMood };
   }
+  // This scenario's own lines first (a bullying complaint must not talk about grades).
+  const lines = (c: Category) => scenarioLines(scenario, c as LineCategory) ?? T[k][c];
   if (move === "agree") {
-    const options = !st.planGiven ? T[k].ask_plan : !st.timeGiven ? T[k].ask_when : T[k].soften;
+    const options = !st.planGiven ? lines("ask_plan") : !st.timeGiven ? lines("ask_when") : lines("soften");
     return { reply: pickFresh(options), resolved: false, mood: baseMood };
   }
 
@@ -316,7 +319,13 @@ export function demoSimulationReply(kind: BotKind, scenario: SimulationScenario,
   else cat = st.satisfaction < 2 ? "pressure" : "soften";
 
   // Avoid repeating the bot's own previous message; greet back on a first message that opens with a greeting.
-  let reply = pickFresh(T[k][cat]);
+  let reply = pickFresh(lines(cat));
+  // Repeat back the time the teacher just proposed, so the agreement sounds concrete.
+  const time = proposedTime(userMsgs[userMsgs.length - 1] ?? "");
+  if (time && (cat === "resolve" || cat === "soften" || cat === "answer_question")) {
+    const t = time.charAt(0).toUpperCase() + time.slice(1);
+    reply = (k === "student" ? `(басын изеп) ${t}... жарайды. ` : `${t} — маған ыңғайлы. `) + reply;
+  }
   if (turn === 1 && last.greeting && cat !== "hurt" && !/^\(?\s*сәлем/i.test(reply)) reply = GREET_PREFIX[k] + reply;
 
   const mood: SimReply["mood"] = resolved ? "satisfied" : cat === "hurt" ? "upset" : baseMood;

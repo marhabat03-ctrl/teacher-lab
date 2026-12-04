@@ -1,6 +1,7 @@
 import type { CaseStudy, ClassroomPupil, ClassroomScenario, ClassroomTurn, DiagnosticItem, KeyTerm } from "@/types/db";
 import { normalize } from "@/lib/scoring/grade";
 import { wordCount } from "@/lib/utils";
+import { arithmeticAnswer, lessonPack } from "./classroom-lines";
 import type { CaseAnalysisOutput, ClassroomFeedbackOutput, ClassroomReactionOutput, OpenScoresOutput } from "../schemas";
 
 /* ───────────────────────── Shared helpers ───────────────────────── */
@@ -344,7 +345,9 @@ function conversational(s: ClassroomScenario, engagement: Record<string, number>
       const p = named!;
       const kind = f.question ? "question" : "task";
       const d = profileDelta(p.profile, f) + 6 + (f.praise ? 4 : 0); // being addressed personally draws a pupil in
-      const reactions = [{ pupil_id: p.id, content: pick(NAMED_LINES[p.profile][kind], turn), engagement: eng(p, d) }];
+      const sum = arithmeticAnswer(instruction, p.profile);
+      const answer = f.question ? [...lessonPack(s.subject, topic).answer[p.profile], ...NAMED_LINES[p.profile].question] : NAMED_LINES[p.profile][kind];
+      const reactions = [{ pupil_id: p.id, content: sum ?? pick(answer, turn), engagement: eng(p, d) }];
       const other = all.find((x) => x.id !== p.id && x.profile === "active");
       if (other && f.question) reactions.push({ pupil_id: other.id, content: "(қолын көтеріп) Апай, мен де білемін!", engagement: eng(other, 0) });
       return {
@@ -367,9 +370,20 @@ export function demoClassroomReaction(s: ClassroomScenario, engagement: Record<s
   });
   // Pupils with the strongest reaction speak; always at least 3.
   const speakers = [...changes].sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || ((a.p.id + turn).length % 2) - 0.5).slice(0, Math.min(4, s.pupils.length));
+  // Lines follow the lesson topic; a question gets answers, a worked example gets (sometimes wrong) results.
+  const pack = lessonPack(s.subject, topic);
+  const used = new Set<string>();
   const reactions = speakers.map(({ p, d, value }, i) => {
-    const lines = d >= 0 ? PUPIL_LINES[p.profile].up : PUPIL_LINES[p.profile].down;
-    return { pupil_id: p.id, content: lines[(turn + i) % lines.length], engagement: value };
+    const topical = f.question ? pack.answer[p.profile] : d >= 0 ? pack.up[p.profile] : pack.down[p.profile];
+    const general = d >= 0 ? PUPIL_LINES[p.profile].up : PUPIL_LINES[p.profile].down;
+    // mostly topic lines; every third reaction to a task is a general classroom line for variety
+    const first = (turn + i) % 3 === 2 && !f.question ? general : topical;
+    const pool = [...first.slice((turn + i) % first.length), ...first.slice(0, (turn + i) % first.length), ...(first === general ? topical : general)];
+    const sum = arithmeticAnswer(instruction, p.profile);
+    let content = sum && !used.has(sum) ? sum : pool[0];
+    for (let j = 1; used.has(content) && j < pool.length; j++) content = pool[j];
+    used.add(content);
+    return { pupil_id: p.id, content, engagement: value };
   });
   const avgDelta = changes.reduce((a, b) => a + b.d, 0) / Math.max(1, changes.length);
   const narrator = f.harsh

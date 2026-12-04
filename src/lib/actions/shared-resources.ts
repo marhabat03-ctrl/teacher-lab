@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { assertUser, canManage } from "@/lib/auth/guards";
-import { deleteFile, saveFile, UploadError } from "@/lib/storage";
+import { claimUpload, deleteFile, readUploadRefs, UploadError } from "@/lib/storage";
 import { RESOURCE_CATEGORIES } from "@/lib/constants";
 
 export interface ShareState { error?: string }
@@ -31,13 +31,13 @@ export async function shareResource(_p: ShareState, formData: FormData): Promise
     tags: formData.get("tags") ?? "",
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Деректер қате." };
-  const file = formData.get("file");
-  const hasFile = file instanceof File && file.size > 0;
+  const [file] = readUploadRefs(formData, 1);
+  const hasFile = !!file;
   if (!hasFile && parsed.data.content.trim().length < 20) return { error: "Файл жүктеңіз немесе материал мәтінін жазыңыз." };
-  let saved: Awaited<ReturnType<typeof saveFile>> | null = null;
-  if (hasFile) {
+  let saved: Awaited<ReturnType<typeof claimUpload>> | null = null;
+  if (file) {
     try {
-      saved = await saveFile("resources", file);
+      saved = await claimUpload("resources", user.id, file);
     } catch (err) {
       return { error: err instanceof UploadError ? err.message : "Файлды жүктеу сәтсіз аяқталды." };
     }

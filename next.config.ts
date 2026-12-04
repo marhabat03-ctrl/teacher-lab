@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     serverActions: { bodySizeLimit: "20mb" },
+    // demo mode receives direct uploads through /api/uploads (Supabase mode uploads straight to storage)
+    middlewareClientMaxBodySize: "55mb",
   },
   async headers() {
     return [

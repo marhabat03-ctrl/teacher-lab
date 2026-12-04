@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { assertUser, canManage, canManageCourse, managedGroupIds, managedStudentIds } from "@/lib/auth/guards";
-import { deleteFile, saveFile, UploadError } from "@/lib/storage";
+import { claimUpload, deleteFile, readUploadRefs, UploadError } from "@/lib/storage";
 import { firstError } from "@/lib/validations";
 import { DEFAULT_LEVELS } from "@/lib/scoring/levels";
 import type { AssignmentQuestion, Role } from "@/types/db";
@@ -18,7 +18,9 @@ export async function uploadLectureAttachment(lectureId: string, _p: ActionState
   const lecture = await db.findOne("lectures", { id: lectureId });
   if (!lecture || !canManage(user, lecture.author_id) || !(await canManageCourse(user, lecture.course_id))) return { error: "Рұқсат жоқ." };
   try {
-    const f = await saveFile("lectures", formData.get("file") as File);
+    const [ref] = readUploadRefs(formData, 1);
+    if (!ref) return { error: "Файл таңдалмаған." };
+    const f = await claimUpload("lectures", user.id, ref);
     await db.insert("lecture_attachments", { lecture_id: lectureId, file_name: f.name, file_path: f.path, mime_type: f.type, size_bytes: f.size });
   } catch (err) {
     return { error: err instanceof UploadError ? err.message : "Файлды жүктеу сәтсіз аяқталды." };
@@ -44,7 +46,9 @@ export async function uploadResourceFile(resourceId: string, _p: ActionState, fo
   const res = await db.findOne("methodology_resources", { id: resourceId });
   if (!res || !canManage(user, res.author_id)) return { error: "Рұқсат жоқ." };
   try {
-    const f = await saveFile("resources", formData.get("file") as File);
+    const [ref] = readUploadRefs(formData, 1);
+    if (!ref) return { error: "Файл таңдалмаған." };
+    const f = await claimUpload("resources", user.id, ref);
     await deleteFile(res.file_path);
     await db.update("methodology_resources", { id: resourceId }, { file_path: f.path, file_name: f.name, file_size: f.size });
   } catch (err) {

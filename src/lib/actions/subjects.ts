@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { assertUser, canManageCourse } from "@/lib/auth/guards";
-import { deleteFile, saveFile, UploadError } from "@/lib/storage";
+import { claimUpload, deleteFile, readUploadRefs, UploadError } from "@/lib/storage";
 import { generateQuestions } from "@/lib/ai";
 import { slugify } from "@/lib/utils";
 import { isAIConfigured } from "@/lib/env";
@@ -51,16 +51,16 @@ export async function createTopic(courseId: string, _p: SubjectFormState, formDa
   if (!course || !(await canManageCourse(user, courseId))) return { error: "Бұл пәнге тақырып қосуға рұқсатыңыз жоқ." };
   const parsed = topicSchema.safeParse({ title: formData.get("title") ?? "", summary: formData.get("summary") ?? "", content: String(formData.get("content") ?? "") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Деректер қате." };
-  const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  const files = readUploadRefs(formData, 10);
   const content = parsed.data.content.trim();
   if (!content && files.length === 0) return { error: "Тақырып мәтінін жазыңыз немесе кемінде бір материал жүктеңіз." };
 
-  // store the files first, so a rejected file does not leave an empty topic behind
-  const saved: Awaited<ReturnType<typeof saveFile>>[] = [];
+  // the browser has already uploaded the files; verify them before creating the topic
+  const saved: Awaited<ReturnType<typeof claimUpload>>[] = [];
   try {
-    for (const f of files.slice(0, 10)) saved.push(await saveFile("lectures", f));
+    for (const f of files) saved.push(await claimUpload("lectures", user.id, f));
   } catch (err) {
-    await Promise.all(saved.map((s) => deleteFile(s.path)));
+    await Promise.all(files.map((f) => deleteFile(f.key.startsWith("lectures/") ? f.key : null).catch(() => undefined)));
     return { error: err instanceof UploadError ? err.message : "Файлды жүктеу сәтсіз аяқталды." };
   }
 

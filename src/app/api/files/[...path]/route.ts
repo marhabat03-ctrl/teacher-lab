@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { readFile } from "@/lib/storage";
+import { ALLOWED_TYPES, readFile, signedDownloadUrl } from "@/lib/storage";
 
 /** Authenticated file download. Files are only served if referenced by published content (or to staff). */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -17,9 +17,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     if (!lecture && !resource) return NextResponse.json({ error: "Файл табылмады." }, { status: 404 });
   }
 
+  const name = req.nextUrl.searchParams.get("name") ?? key.split("/").pop() ?? "file";
+  // With Supabase, send the browser to a short-lived link: large files then skip the server's size limit.
+  const ext = key.split(".").pop() ?? "";
+  const mime = Object.entries(ALLOWED_TYPES).find(([, e]) => e === ext)?.[0] ?? "";
+  const signed = await signedDownloadUrl(key, name, mime === "application/pdf" || mime.startsWith("image/") || mime.startsWith("video/")).catch(() => null);
+  if (signed) return NextResponse.redirect(signed, { status: 302, headers: { "Cache-Control": "private, no-store" } });
+
   const file = await readFile(key).catch(() => null);
   if (!file) return NextResponse.json({ error: "Файл табылмады." }, { status: 404 });
-  const name = req.nextUrl.searchParams.get("name") ?? key.split("/").pop() ?? "file";
   const inline = file.type === "application/pdf" || file.type.startsWith("image/") || file.type.startsWith("video/");
   return new NextResponse(new Uint8Array(file.data), {
     headers: {

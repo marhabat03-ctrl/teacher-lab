@@ -1,28 +1,29 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { FileUp, Sparkles, X } from "lucide-react";
 import { SubmitButton } from "@/components/ui/client";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { Notice } from "@/components/ui/misc";
 import { createTopic, type SubjectFormState } from "@/lib/actions/subjects";
+import { formatBytes, MAX_UPLOAD as MAX_FILE, MAX_UPLOAD_MB, UPLOAD_ACCEPT as ACCEPT, useDirectUpload } from "@/components/uploads/direct-upload";
+import { UploadStatus } from "@/components/uploads/upload-status";
 
-const ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.mp4";
-const MAX_FILE = 15 * 1024 * 1024;
-const formatBytes = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} КБ` : `${(b / 1024 / 1024).toFixed(1)} МБ`);
 
 export function TopicForm({ courseId, aiReady }: { courseId: string; aiReady: boolean }) {
-  const [state, action] = useActionState<SubjectFormState, FormData>(createTopic.bind(null, courseId), {});
+  const [state, action, saving] = useActionState<SubjectFormState, FormData>(createTopic.bind(null, courseId), {});
+  const upload = useDirectUpload("lectures");
   const [files, setFiles] = useState<File[]>([]);
   const [text, setText] = useState("");
   const tooBig = files.find((f) => f.size > MAX_FILE);
 
   return (
     <form
-      action={(fd) => {
-        fd.delete("files");
-        for (const f of files) fd.append("files", f);
-        return action(fd);
+      action={async (fd) => {
+        const uploads = await upload.run(files);
+        if (uploads === null) return;
+        fd.set("uploads", uploads);
+        startTransition(() => action(fd));
       }}
       className="space-y-5 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-7"
     >
@@ -34,7 +35,7 @@ export function TopicForm({ courseId, aiReady }: { courseId: string; aiReady: bo
         <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-ivory-50 px-4 py-7 text-center transition hover:border-gold-300">
           <FileUp className="h-7 w-7 text-brand" />
           <span className="text-[14px] font-semibold text-ink">Файлдарды таңдаңыз</span>
-          <span className="text-[12px] text-ink-muted">PDF, Word, PowerPoint, сурет немесе бейне · әрқайсысы 15 МБ-қа дейін · 10 файлға дейін</span>
+          <span className="text-[12px] text-ink-muted">PDF, Word, PowerPoint, сурет немесе бейне · әрқайсысы {MAX_UPLOAD_MB} МБ-қа дейін · 10 файлға дейін</span>
           <input
             type="file"
             multiple
@@ -74,10 +75,11 @@ export function TopicForm({ courseId, aiReady }: { courseId: string; aiReady: bo
         </span>
       </label>
 
-      {tooBig && <Notice tone="error">«{tooBig.name}» 15 МБ-тан үлкен. Оны кішірейтіңіз немесе алып тастаңыз.</Notice>}
-      {state.error && <Notice tone="error">{state.error}</Notice>}
+      {tooBig && <Notice tone="error">«{tooBig.name}» {MAX_UPLOAD_MB} МБ-тан үлкен. Оны кішірейтіңіз немесе алып тастаңыз.</Notice>}
+      {(upload.error || state.error) && <Notice tone="error">{upload.error ?? state.error}</Notice>}
+      <UploadStatus progress={upload.progress} saving={saving} />
       <div className="flex justify-end">
-        <SubmitButton disabled={!!tooBig} pendingText="Жүктелуде...">Тақырыпты қосу</SubmitButton>
+        <SubmitButton disabled={!!tooBig || saving} pendingText="Жүктелуде...">Тақырыпты қосу</SubmitButton>
       </div>
     </form>
   );

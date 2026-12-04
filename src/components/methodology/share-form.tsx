@@ -1,24 +1,26 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { FileUp, X } from "lucide-react";
 import { SubmitButton } from "@/components/ui/client";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Notice } from "@/components/ui/misc";
 import { shareResource, type ShareState } from "@/lib/actions/shared-resources";
+import { formatBytes as size, MAX_UPLOAD as MAX_FILE, MAX_UPLOAD_MB, UPLOAD_ACCEPT, useDirectUpload } from "@/components/uploads/direct-upload";
+import { UploadStatus } from "@/components/uploads/upload-status";
 
-const MAX_FILE = 15 * 1024 * 1024;
-const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} КБ` : `${(b / 1024 / 1024).toFixed(1)} МБ`);
 
 export function ShareResourceForm({ categories }: { categories: string[] }) {
-  const [state, action] = useActionState<ShareState, FormData>(shareResource, {});
+  const [state, action, saving] = useActionState<ShareState, FormData>(shareResource, {});
+  const upload = useDirectUpload("resources");
   const [file, setFile] = useState<File | null>(null);
   return (
     <form
-      action={(fd) => {
-        fd.delete("file");
-        if (file) fd.append("file", file);
-        return action(fd);
+      action={async (fd) => {
+        const uploads = await upload.run(file ? [file] : []);
+        if (uploads === null) return;
+        fd.set("uploads", uploads);
+        startTransition(() => action(fd));
       }}
       className="space-y-5 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-7"
     >
@@ -45,8 +47,8 @@ export function ShareResourceForm({ categories }: { categories: string[] }) {
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-ivory-50 px-4 py-6 text-center transition hover:border-gold-300">
             <FileUp className="h-7 w-7 text-brand" />
             <span className="text-[14px] font-semibold text-ink">Файлды таңдаңыз</span>
-            <span className="text-[12px] text-ink-muted">PDF, Word, PowerPoint, сурет немесе бейне · 15 МБ-қа дейін</span>
-            <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.mp4" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <span className="text-[12px] text-ink-muted">PDF, Word, PowerPoint, сурет немесе бейне · {MAX_UPLOAD_MB} МБ-қа дейін</span>
+            <input type="file" accept={UPLOAD_ACCEPT} className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
         )}
       </div>
@@ -56,9 +58,10 @@ export function ShareResourceForm({ categories }: { categories: string[] }) {
       </Field>
       <Field label="Тегтер" htmlFor="res-tags" hint="Үтірмен бөліп жазыңыз, мысалы: математика, топтық жұмыс"><Input id="res-tags" name="tags" maxLength={300} /></Field>
 
-      {file && file.size > MAX_FILE && <Notice tone="error">Файл 15 МБ-тан үлкен.</Notice>}
-      {state.error && <Notice tone="error">{state.error}</Notice>}
-      <div className="flex justify-end"><SubmitButton disabled={!!file && file.size > MAX_FILE} pendingText="Жүктелуде...">Материалды бөлісу</SubmitButton></div>
+      {file && file.size > MAX_FILE && <Notice tone="error">Файл {MAX_UPLOAD_MB} МБ-тан үлкен.</Notice>}
+      {(upload.error || state.error) && <Notice tone="error">{upload.error ?? state.error}</Notice>}
+      <UploadStatus progress={upload.progress} saving={saving} />
+      <div className="flex justify-end"><SubmitButton disabled={(!!file && file.size > MAX_FILE) || saving} pendingText="Жүктелуде...">Материалды бөлісу</SubmitButton></div>
     </form>
   );
 }
