@@ -26,7 +26,7 @@ export default async function SettingsPage() {
       <PageHeader title="Жүйе баптаулары" description="Мәзір құрылымы, геймификация жүйесі (деңгейлер мен миссиялар) және интеграциялардың күйі." />
       <Card><CardBody className="grid gap-4 sm:grid-cols-2">
         <div><p className="text-[13px] font-semibold">Деректер қоймасы</p><p className="text-[13px] text-ink-muted">{mode.data === "supabase" ? "Supabase PostgreSQL (RLS қосулы)" : "Демо-қойма (.data/demo-db.json). Production үшін Supabase қосыңыз."}</p></div>
-        <div><p className="text-[13px] font-semibold">AI интеграциясы</p><div className="mt-1 flex items-center gap-2"><ModeBadge mode={mode.ai} /><span className="text-[13px] text-ink-muted">{mode.ai === "ai" ? aiProviderLabel() : "AI кілті орнатылмаған (GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY немесе ANTHROPIC_API_KEY)"}</span></div></div>
+        <div><p className="text-[13px] font-semibold">AI интеграциясы</p><div className="mt-1 flex items-center gap-2"><ModeBadge mode={mode.ai} showDemo /><span className="text-[13px] text-ink-muted">{mode.ai === "ai" ? aiProviderLabel() : "AI кілті орнатылмаған (GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY немесе ANTHROPIC_API_KEY)"}</span></div></div>
       </CardBody></Card>
       <Card><CardBody className="p-6">
         <h2 className="h-section mb-1">Мәзір құрылымы</h2>

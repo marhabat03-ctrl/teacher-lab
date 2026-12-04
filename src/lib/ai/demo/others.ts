@@ -97,14 +97,14 @@ const TOPICS: { keys: string[]; answer: string }[] = [
 
 export function demoAssistantReply(question: string, glossary: KeyTerm[]): string {
   const t = normalize(question);
-  const label = "_Демо-режим: жауап дайын әдістемелік материалдар негізінде берілді (AI қосылмаған)._";
+  const label = "_Жауап платформадағы әдістемелік материалдар негізінде дайындалды._";
   const terms = glossary.filter((g) => t.includes(normalize(g.term)) || normalize(g.term).split(" ").some((w) => w.length > 5 && t.includes(w)));
   if (terms.length) {
     return `${terms.slice(0, 3).map((g) => `**${g.term}** — ${g.definition}`).join("\n\n")}\n\n${label}`;
   }
   const topic = TOPICS.find((x) => x.keys.some((k) => t.includes(k)));
   if (topic) return `${topic.answer}\n\n${label}`;
-  return `Сұрағыңызды нақтылап көріңіз. Демо-режимде мен мына тақырыптар бойынша көмектесе аламын:
+  return `Сұрағыңызды нақтылап көріңіз. Мен мына тақырыптар бойынша көмектесе аламын:
 - педагогикалық терминдер (мысалы: «дидактика», «саралау», «рефлексия»);
 - қысқа мерзімді сабақ жоспары;
 - оқыту әдістері мен стратегиялар;
@@ -146,7 +146,7 @@ export function demoAnalyzeCase(c: CaseStudy, answer: string): CaseAnalysisOutpu
   if (has(t, ["себебі", "өйткені", "сондықтан"])) strengths.push("Шешімдер себеп-салдарлық байланыспен дәлелденген."); else improvements.push("Неліктен дәл осы шешімді таңдағаныңызды дәлелдеңіз (себебі..., өйткені...).");
   return {
     scores,
-    summary: `Демо-талдау: жауап рубрика критерийлерімен ${Math.round(pct * 100)}% сәйкес келеді. Бағалау кілт сөздердің сәйкестігі, жауаптың көлемі мен құрылымы бойынша автоматты түрде жүргізілді. Ұсынылған шешіммен салыстырып, өз жауабыңызды талдаңыз.`,
+    summary: `Талдау: жауап рубрика критерийлерімен ${Math.round(pct * 100)}% сәйкес келеді. Бағалау кілт сөздердің сәйкестігі, жауаптың көлемі мен құрылымы бойынша автоматты түрде жүргізілді. Ұсынылған шешіммен салыстырып, өз жауабыңызды талдаңыз.`,
     strengths: strengths.length ? strengths : ["Жауап жіберілді — енді ұсынылған шешіммен салыстырып көріңіз."],
     improvements,
   };
@@ -404,7 +404,7 @@ export function demoClassroomFeedback(
   const score = Math.round(Math.max(0, Math.min(100, avgEng * 0.7 + Math.min(turns, 6) * 3 + (any("question") ? 5 : 0) - (any("harsh") ? 10 : 0))));
   return {
     score,
-    summary: `Демо-талдау: сабақ ${turns} нұсқаулықтан тұрды. Сыныптың орташа белсенділігі — ${Math.round(avgEng)}%. Бағалау оқушылардың реакциясы мен нұсқаулықтардың ерекшеліктері (қадамдар, көрнекілік, саралау, кері байланыс) бойынша ережеге негізделген.`,
+    summary: `Талдау: сабақ ${turns} нұсқаулықтан тұрды. Сыныптың орташа белсенділігі — ${Math.round(avgEng)}%. Бағалау оқушылардың реакциясы мен нұсқаулықтардың ерекшеліктері (қадамдар, көрнекілік, саралау, кері байланыс) бойынша ережеге негізделген.`,
     strengths: strengths.length ? strengths : ["Сабақты соңына дейін өткіздіңіз."],
     improvements,
     objective_alignment: objectives.length

@@ -37,7 +37,7 @@ export const POST = handle(async (req: NextRequest) => {
   const { data, mode, notice } = await generateQuestions(source, body.count);
   if (!data.questions.length) {
     return jsonError(mode === "demo"
-      ? "Демо-режимде сұрақтар «Негізгі терминдер» бойынша құрастырылады: кемінде 3 термин мен анықтамасын қосыңыз. Лекция мәтінінен толық сұрақ құрастыру үшін AI кілтін қосыңыз."
+      ? "AI кілті қосылмағандықтан сұрақтар «Негізгі терминдер» бойынша құрастырылады: кемінде 3 термин мен анықтамасын қосыңыз. Лекция мәтінінен толық сұрақ құрастыру үшін AI кілтін қосыңыз."
       : "AI сұрақ құрастыра алмады. Қайталап көріңіз.");
   }
   return NextResponse.json({ questions: data.questions, mode, notice });

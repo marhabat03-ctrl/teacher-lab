@@ -145,7 +145,9 @@ export function StatCard({ label, value, hint, icon: Icon, accent = "forest" }: 
   );
 }
 
-export function ModeBadge({ mode }: { mode: "ai" | "demo" }) {
+/** Shown to users only in AI mode; the "demo" badge is for the admin settings page. */
+export function ModeBadge({ mode, showDemo = false }: { mode: "ai" | "demo"; showDemo?: boolean }) {
+  if (mode === "demo" && !showDemo) return null;
   return mode === "ai" ? (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-forest-50 px-2.5 py-[3px] text-[11.5px] font-semibold text-brand ring-1 ring-inset ring-forest/10"><span className="h-1.5 w-1.5 rounded-full bg-forest" />Claude AI</span>
   ) : (

@@ -29,7 +29,7 @@ async function run<T>(ai: () => Promise<T>, demo: () => T): Promise<WithMode<T>>
     return { data: await ai(), mode: "ai" };
   } catch (err) {
     const msg = err instanceof AIUnavailableError ? err.message : "AI қызметі қолжетімсіз.";
-    return { data: demo(), mode: "demo", notice: `${msg} Уақытша демо-режим қолданылды.` };
+    return { data: demo(), mode: "demo", notice: `${msg} Жауап уақытша қарапайым режимде дайындалды.` };
   }
 }
 

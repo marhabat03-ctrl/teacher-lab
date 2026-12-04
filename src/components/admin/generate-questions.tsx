@@ -30,7 +30,7 @@ export function GenerateQuestionsButton({ body, onResult, className }: {
       const data = await res.json();
       if (!res.ok) { setMsg({ tone: "error", text: data.error ?? "Қате пайда болды." }); return; }
       onResult(data.questions);
-      setMsg({ tone: "info", text: `${data.questions.length} сұрақ қосылды${data.mode === "demo" ? " (демо-режим: негізгі терминдер бойынша)" : ""}. Тексеріп, қажет болса түзетіңіз, содан кейін сақтаңыз.${data.notice ? ` ${data.notice}` : ""}` });
+      setMsg({ tone: "info", text: `${data.questions.length} сұрақ қосылды${data.mode === "demo" ? " (мәтіндегі негізгі терминдер бойынша)" : ""}. Тексеріп, қажет болса түзетіңіз, содан кейін сақтаңыз.${data.notice ? ` ${data.notice}` : ""}` });
     } catch {
       setMsg({ tone: "error", text: "Серверге қосылу мүмкін болмады." });
     } finally {

@@ -86,7 +86,7 @@ export function EvaluationView({ evaluation, criteria }: { evaluation: Simulatio
           <dl className="grid gap-3 sm:grid-cols-2">
             {criteria.map((c) => <div key={c.key}><dt className="text-[13px] font-semibold">{c.label}</dt><dd className="text-[12.5px] text-ink-muted">{c.description}</dd></div>)}
           </dl>
-          <Notice tone="info" className="mt-5">{DISCLAIMER_AI_SCORES}{evaluation.mode === "demo" ? " Демо-режимде бағалау хабарламалардағы белгілерге (эмпатия, фактілер, жоспар, мерзім, кінәлау) негізделген ашық ережелер арқылы есептеледі." : ""}</Notice>
+          <Notice tone="info" className="mt-5">{DISCLAIMER_AI_SCORES}{evaluation.mode === "demo" ? " Бағалау хабарламалардағы белгілерге (эмпатия, фактілер, жоспар, мерзім, кінәлау) негізделген ашық ережелер арқылы есептеледі." : ""}</Notice>
         </CardBody>
       </Card>
     </div>

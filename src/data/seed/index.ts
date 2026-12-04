@@ -127,7 +127,7 @@ export function buildSeed(): Rows & { demo_credentials: { id: string; email: str
         rows.case_submissions.push({
           id: sid(`csub:${uid}:${c.id}`), case_id: c.id, user_id: uid, created_at: at, score, teacher_feedback: null,
           answer: "Алдымен мәселенің себебін анықтау үшін оқушымен және ата-анамен жеке сөйлесемін. Содан кейін нақты қадамдардан тұратын жоспар ұсынамын: сыныпта тұрақты ережелер енгізу, позитивті ынталандыру, қажет болса мектеп психологымен кеңесу. Нәтижесін екі аптадан кейін бірге талдаймыз.",
-          analysis: { scores: caseDefaults.rubric.map((r) => ({ criterion: r.criterion, score: Math.round((r.max_score * score) / 100), max_score: r.max_score, comment: "Критерий ішінара ашылған." })), summary: "Демо-талдау: жауап негізгі критерийлерді қамтиды, бірақ теориялық негіздемені күшейту қажет.", strengths: ["Шешім қадамдарға бөлінген."], improvements: ["Педагогикалық ұғымдармен дәлелдеңіз."], mode: "demo" },
+          analysis: { scores: caseDefaults.rubric.map((r) => ({ criterion: r.criterion, score: Math.round((r.max_score * score) / 100), max_score: r.max_score, comment: "Критерий ішінара ашылған." })), summary: "Талдау: жауап негізгі критерийлерді қамтиды, бірақ теориялық негіздемені күшейту қажет.", strengths: ["Шешім қадамдарға бөлінген."], improvements: ["Педагогикалық ұғымдармен дәлелдеңіз."], mode: "demo" },
         });
         rows.student_xp.push({ id: sid(`xp:c:${uid}:${c.id}`), user_id: uid, amount: Math.round(score * 0.6), source_type: "case", source_id: c.id, reason: `Жағдаят: ${c.title}`, created_at: at });
       }
