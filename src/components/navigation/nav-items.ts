@@ -22,7 +22,7 @@ export const NAV_GROUP_LABELS: Record<NavGroup, string> = {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Басты бет", icon: "home", group: "main", short: "Басты" },
-  { href: "/lectures", label: "Лекциялар", icon: "book", group: "learn", short: "Лекция" },
+  { href: "/lectures", label: "Пәндер", icon: "book", group: "learn", short: "Пәндер" },
   { href: "/methodology", label: "Әдістемелік қоржын", icon: "library", group: "learn" },
   { href: "/heritage", label: "Ұлттық мұра", icon: "heritage", group: "learn" },
   { href: "/gamification", label: "Ойын тапсырмалары", icon: "puzzle", group: "practice", short: "Ойын" },

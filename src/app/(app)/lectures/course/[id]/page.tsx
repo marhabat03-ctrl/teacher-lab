@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock, FileText } from "lucide-react";
-import { PageHeader, EmptyState, Progress } from "@/components/ui/misc";
+import { ArrowLeft, CheckCircle2, Clock, FileText, Plus } from "lucide-react";
+import { LinkButton } from "@/components/ui/button";
+import { PageHeader, EmptyState, Notice, Progress } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
-import { requireUser } from "@/lib/auth/guards";
+import { requireUser, canManageCourse } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { courseVisibility } from "@/lib/course-access";
 
-export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
   const user = await requireUser();
   const { id } = await params;
+  const { created } = await searchParams;
   const course = await db.findOne("courses", { id, status: "published" });
   if (!course || !(await courseVisibility(user))(course)) notFound();
   const [lectures, progress] = await Promise.all([
@@ -17,12 +19,15 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
     db.select("lecture_progress", { where: { user_id: user.id } }),
   ]);
   const done = new Set(progress.map((p) => p.lecture_id));
+  const canAdd = await canManageCourse(user, id);
+  const addTopic = <LinkButton href={`/lectures/course/${id}/new`}><Plus className="h-4 w-4" /> Тақырып қосу</LinkButton>;
   return (
     <div>
       <Link href="/lectures" className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> Барлық пәндер</Link>
-      <PageHeader eyebrow="Пән" variant="academic" art="lectures" title={course.title} description={course.description} />
+      <PageHeader eyebrow="Пән" variant="academic" art="lectures" title={course.title} description={course.description} actions={canAdd ? addTopic : undefined} />
+      {created && <Notice tone="success" className="mb-5">Пән қосылды. Енді «Тақырып қосу» батырмасымен тақырыптар мен материалдарды жүктеңіз.</Notice>}
       {lectures.length === 0 ? (
-        <EmptyState icon={FileText} title="Бұл пәнде лекция әлі жоқ" description="Оқытушы лекцияны жариялағанда ол осында пайда болады." />
+        <EmptyState icon={FileText} title="Бұл пәнде тақырып әлі жоқ" description={canAdd ? "Алғашқы тақырыпты қосып, материалдарды жүктеңіз." : "Оқытушы тақырыпты жариялағанда ол осында пайда болады."} action={canAdd ? addTopic : undefined} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
           <ol className="overflow-hidden rounded-2xl border border-line bg-card shadow-card">
@@ -49,7 +54,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           <aside className="h-fit rounded-2xl border border-line bg-card p-5 shadow-card lg:sticky lg:top-6">
             <p className="eyebrow-plain">Пән бойынша прогресс</p>
             <p className="num mt-3 text-[34px] font-bold leading-none text-brand">{lectures.filter((l) => done.has(l.id)).length}<span className="text-[18px] text-ink-soft">/{lectures.length}</span></p>
-            <p className="mt-1 text-[12.5px] text-ink-muted">лекция аяқталды</p>
+            <p className="mt-1 text-[12.5px] text-ink-muted">тақырып аяқталды</p>
             <Progress value={(lectures.filter((l) => done.has(l.id)).length / lectures.length) * 100} tone="gold" className="mt-4 h-1.5" />
             <p className="mt-4 text-[12.5px] text-ink-muted"><Clock className="mr-1 inline h-3.5 w-3.5" />Жалпы ұзақтығы: <b className="text-ink">{lectures.reduce((s, l) => s + l.duration_minutes, 0)} мин</b></p>
           </aside>

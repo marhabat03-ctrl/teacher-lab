@@ -9,6 +9,7 @@ import { Markdown } from "@/components/ui/markdown";
 import { LinkButton } from "@/components/ui/button";
 import { SelfCheck } from "@/components/lectures/self-check";
 import { OrnamentDivider } from "@/components/brand/ornament";
+import { Notice } from "@/components/ui/misc";
 import { requireUser, canManage } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { ACTIVITY_LABELS } from "@/lib/constants";
@@ -22,9 +23,10 @@ function embedUrl(url: string): string | null {
   return null;
 }
 
-export default async function LecturePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LecturePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; quiz?: string; why?: string }> }) {
   const user = await requireUser();
   const { id } = await params;
+  const { created, quiz, why } = await searchParams;
   const lecture = await db.findOne("lectures", { id });
   if (!lecture || (lecture.status !== "published" && !canManage(user, lecture.author_id))) notFound();
 
@@ -43,8 +45,22 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
 
   return (
     <div>
+      {created && (
+        <Notice tone="success" className="mb-5">
+          Тақырып қосылды және студенттерге көрінеді.{" "}
+          {Number(quiz) > 0
+            ? `Мәтін бойынша ${quiz} өзін-өзі тексеру сұрағы автоматты құрастырылды — «Өңдеу» батырмасы арқылы тексеріп, түзете аласыз.`
+            : why === "noai"
+              ? "Тест құрастырылмады: сайтқа AI кілті қосылмаған. Сұрақтарды «Өңдеу» бетінде қолмен қосуға болады."
+              : why === "short"
+                ? "Тест құрастырылмады: тақырып мәтіні жоқ немесе 200 таңбадан қысқа. Сұрақтарды «Өңдеу» бетінде қоса аласыз."
+                : why === "failed"
+                  ? "AI тест құрастыра алмады. «Өңдеу» бетіндегі «AI-мен сұрақ құрастыру» батырмасымен қайталап көріңіз."
+                  : "Сұрақтарды кейін «Өңдеу» бетінде қоса аласыз."}
+        </Notice>
+      )}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link href={course ? `/lectures/course/${course.id}` : "/lectures"} className="inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> {course?.title ?? "Лекциялар"}</Link>
+        <Link href={course ? `/lectures/course/${course.id}` : "/lectures"} className="inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> {course?.title ?? "Пәндер"}</Link>
         {canManage(user, lecture.author_id) && <LinkButton href={`/admin/content/lectures/${lecture.id}`} variant="outline" size="sm"><Pencil className="h-3.5 w-3.5" /> Өңдеу</LinkButton>}
       </div>
 
@@ -88,14 +104,16 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
             </CardBody>
           </Card>
 
-          {lecture.self_check.length > 0 && (
-            <Card>
-              <CardHeader><div><CardTitle>Өзін-өзі тексеру</CardTitle><p className="mt-1 text-[13px] text-ink-muted">Лекция барлық сұраққа дұрыс жауап бергенде ғана аяқталды деп есептеледі.</p></div></CardHeader>
-              <CardBody>
-                <SelfCheck lectureId={lecture.id} questions={lecture.self_check.map((q) => ({ question: q.question, options: q.options }))} completed={!!progress} xp={lecture.xp_reward} />
-              </CardBody>
-            </Card>
-          )}
+          <Card>
+            {lecture.self_check.length > 0 ? (
+              <CardHeader><div><CardTitle>Өзін-өзі тексеру</CardTitle><p className="mt-1 text-[13px] text-ink-muted">Тақырып барлық сұраққа дұрыс жауап бергенде ғана аяқталды деп есептеледі.</p></div></CardHeader>
+            ) : (
+              <CardHeader><div><CardTitle>Тақырыпты аяқтау</CardTitle><p className="mt-1 text-[13px] text-ink-muted">Материалдармен танысып болған соң, тақырыпты аяқталды деп белгілеңіз.</p></div></CardHeader>
+            )}
+            <CardBody>
+              <SelfCheck lectureId={lecture.id} questions={lecture.self_check.map((q) => ({ question: q.question, options: q.options }))} completed={!!progress} xp={lecture.xp_reward} />
+            </CardBody>
+          </Card>
         </article>
 
         <aside className="space-y-5 lg:sticky lg:top-6 lg:h-fit">

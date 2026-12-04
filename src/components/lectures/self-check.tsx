@@ -45,7 +45,7 @@ export function SelfCheck({ lectureId, questions, completed, xp }: { lectureId: 
       {result && <Notice tone={result.ok ? "success" : "error"}>{result.message}{result.xp ? ` +${result.xp} XP` : ""}{result.achievements?.length ? ` Жаңа жетістік: ${result.achievements.join(", ")}.` : ""}</Notice>}
       {!done && (
         <Button disabled={pending || answers.some((a) => a < 0)} onClick={() => start(async () => setResult(await completeLecture(lectureId, answers)))}>
-          {pending && <Loader2 className="h-4 w-4 animate-spin" />} Тексеру және лекцияны аяқтау {xp > 0 && <span className="opacity-80">(+{xp} XP)</span>}
+          {pending && <Loader2 className="h-4 w-4 animate-spin" />} {questions.length ? "Тексеру және тақырыпты аяқтау" : "Тақырыпты аяқтау"} {xp > 0 && <span className="opacity-80">(+{xp} XP)</span>}
         </Button>
       )}
     </div>
