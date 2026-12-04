@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "characters": {
+    "girl": { "url": null, "height": null, "clips": {} },
+    "boy": { "url": null, "height": null, "clips": {} }
+  },
+  "animations": [],
+  "props": {
+    "studentDesk": null,
+    "studentChair": null,
+    "teacherDesk": null,
+    "teacherChair": null,
+    "bookshelf": null,
+    "computer": null,
+    "plant": null,
+    "locker": null
+  }
+}

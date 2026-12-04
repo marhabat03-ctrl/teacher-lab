@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { Glasses, HelpCircle, Hand, LogOut, Monitor, MousePointerClick, Volume2, VolumeX, X } from "lucide-react";
+import { Gauge, Glasses, HelpCircle, Hand, LogOut, Monitor, MousePointerClick, Volume2, VolumeX, X } from "lucide-react";
 import { saveVrResult } from "@/lib/actions/vr";
 import { cn } from "@/lib/utils";
-import { ZONE_LABELS, type DialogView, type EngineHandle, type EngineStats, type ZoneId } from "./types";
+import { QUALITY_LABELS, ZONE_LABELS, type DialogView, type EngineHandle, type EngineStats, type QualityTier, type ZoneId } from "./types";
 
 type Phase = "idle" | "loading" | "running" | "error";
 type XrSupport = "checking" | "yes" | "no";
@@ -180,6 +180,18 @@ export function VrSchool() {
                     </button>
                   )}
                   <HudButton label={muted ? "Дыбысты қосу" : "Дыбысты өшіру"} onClick={() => { setMuted(!muted); engine.current?.setMuted(!muted); }}>{muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}</HudButton>
+                  <HudButton
+                    label={`Графика сапасы: ${stats ? QUALITY_LABELS[stats.tier] : "…"} (ауыстыру)`}
+                    onClick={() => {
+                      const order: QualityTier[] = ["high", "medium", "low"];
+                      const cur = engine.current?.getQuality() ?? "medium";
+                      const next = order[(order.indexOf(cur) + 1) % order.length];
+                      engine.current?.setQuality(next);
+                      setHint(`Графика сапасы: ${QUALITY_LABELS[next]}${next === "high" ? " (көлеңке + AO)" : next === "medium" ? " (көлеңке)" : " (жылдам)"}`);
+                    }}
+                  >
+                    <Gauge className="h-4 w-4" />
+                  </HudButton>
                   <HudButton label="Басқару нұсқаулығы" onClick={() => setHelp(!help)}><HelpCircle className="h-4 w-4" /></HudButton>
                   <HudButton label="Мектептен шығу" onClick={exit}><LogOut className="h-4 w-4" /></HudButton>
                 </div>
@@ -205,7 +217,7 @@ export function VrSchool() {
                 </>
               )}
 
-              {stats && <p className="pointer-events-none absolute bottom-2 right-3 hidden text-[11px] text-white/60 sm:block">{stats.fps} FPS · {stats.calls} draw calls</p>}
+              {stats && <p className="pointer-events-none absolute bottom-2 right-3 hidden text-[11px] text-white/60 sm:block">{stats.fps} FPS · {stats.calls} draw calls · {QUALITY_LABELS[stats.tier]}</p>}
 
               {help && <HelpPanel onClose={() => setHelp(false)} touch={touch} />}
 

@@ -24,7 +24,11 @@ export interface DialogView {
   result: { saving: boolean; total?: number; xp?: number; sessionId?: string; error?: string } | null;
 }
 
-export interface EngineStats { fps: number; calls: number; tris: number }
+export type QualityTier = "high" | "medium" | "low";
+
+export const QUALITY_LABELS: Record<QualityTier, string> = { high: "Жоғары", medium: "Орташа", low: "Төмен" };
+
+export interface EngineStats { fps: number; calls: number; tris: number; tier: QualityTier }
 
 export interface EngineCallbacks {
   onProgress(value: number, label: string): void;
@@ -50,4 +54,7 @@ export interface EngineHandle {
   /** Act on the object in the centre of the view (keyboard E / mobile button). */
   interact(): void;
   setMuted(muted: boolean): void;
+  /** Rendering quality: high = shadows 2048 + ambient occlusion, medium = shadows 1024, low = no shadows. */
+  setQuality(tier: QualityTier): void;
+  getQuality(): QualityTier;
 }

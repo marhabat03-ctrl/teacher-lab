@@ -1,12 +1,18 @@
 import * as THREE from "three";
 import { XRControllerModelFactory } from "three/examples/jsm/webxr/XRControllerModelFactory.js";
 import { XRHandModelFactory } from "three/examples/jsm/webxr/XRHandModelFactory.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { SchoolAudio } from "./audio";
-import { loadStudentGlb } from "./characters";
+import { loadAssets } from "./assets";
 import { roundRect, wrapText } from "./kit";
-import { SchoolWorld, type Interactable } from "./world";
+import { TextureLibrary, type TexName } from "./textures";
+import { SchoolWorld, type Door, type Interactable } from "./world";
 import { VR_STEPS, VR_STUDENT_NAME } from "@/lib/vr/scenario";
-import type { DialogView, EngineCallbacks, EngineHandle, ZoneId } from "./types";
+import type { DialogView, EngineCallbacks, EngineHandle, QualityTier, ZoneId } from "./types";
 
 /**
  * VR school engine: renderer + WebXR session, three input modes
@@ -17,9 +23,32 @@ import type { DialogView, EngineCallbacks, EngineHandle, ZoneId } from "./types"
  * and the first pedagogical situation (dialogue with Әлия).
  */
 
-const EYE = 1.6;
-const SPEED = 2.0;
+const EYE = 1.62;
+const SPEED = 1.9;
 const TELEPORT_MAX = 12;
+/** Direction towards the sun (morning, from the south-west). */
+const SUN_DIR = new THREE.Vector3(-28, 30, 22).normalize();
+
+interface TierSpec { pixelRatio: number; shadows: number; ao: boolean; texture: number }
+const TIERS: Record<QualityTier, TierSpec> = {
+  high: { pixelRatio: 1.5, shadows: 2048, ao: true, texture: 1024 },
+  medium: { pixelRatio: 1.25, shadows: 1024, ao: false, texture: 512 },
+  low: { pixelRatio: 1, shadows: 0, ao: false, texture: 512 },
+};
+/** Lighting per zone: exposure, environment strength, sun, sky fill and the two interior fill lights. */
+const LIGHTING: Record<ZoneId, { exposure: number; env: number; sun: number; hemi: number; fill: number }> = {
+  yard: { exposure: 1.0, env: 1.0, sun: 3.2, hemi: 0.55, fill: 0 },
+  corridor: { exposure: 1.0, env: 0.6, sun: 3.2, hemi: 0.25, fill: 6 },
+  classroom: { exposure: 0.95, env: 0.5, sun: 3.2, hemi: 0.25, fill: 4 },
+};
+const TEXTURES: TexName[] = ["grass", "paving", "concrete", "facade", "plaster", "fabric", "porcelain", "ceiling", "panel", "veneer", "parquet", "laminate", "brushed", "knit", "hair", "leather"];
+
+const defaultTier = (): QualityTier => {
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  if (coarse) return mem >= 6 ? "medium" : "low";
+  return mem >= 4 ? "high" : "medium";
+};
 
 interface PanelButton { rect: [number, number, number, number]; action: () => void; mesh?: THREE.Mesh }
 
@@ -30,11 +59,17 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     new Promise((r) => setTimeout(r, 2000)),
   ]).catch(() => undefined);
 
-  cb.onProgress(0.2, "3D қозғалтқыш іске қосылуда");
+  cb.onProgress(0.12, "3D қозғалтқыш іске қосылуда");
+  let tier: QualityTier = defaultTier();
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, TIERS[tier].pixelRatio));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.info.autoReset = false; // the AO composer renders several passes per frame
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType("local-floor");
   renderer.xr.setFoveation(1);
@@ -44,20 +79,36 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#CFE3F2");
-  const camera = new THREE.PerspectiveCamera(70, container.clientWidth / Math.max(1, container.clientHeight), 0.05, 400);
+  scene.background = new THREE.Color("#BFD9EE");
+  const camera = new THREE.PerspectiveCamera(68, container.clientWidth / Math.max(1, container.clientHeight), 0.05, 600);
   camera.position.set(0, EYE, 0);
   const rig = new THREE.Group();
   rig.position.set(0, 0, 15);
   rig.add(camera);
   scene.add(rig);
 
-  // morning light
-  scene.add(new THREE.HemisphereLight("#DDEBFA", "#9A8A6C", 1.25));
-  scene.add(new THREE.AmbientLight("#FFF4E2", 0.45));
-  const sun = new THREE.DirectionalLight("#FFE7C2", 1.8);
-  sun.position.set(-30, 40, 35);
-  scene.add(sun);
+  // ── light: one shadow-casting sun, sky fill, image-based lighting, two interior fills ──
+  const hemi = new THREE.HemisphereLight("#DCE9F7", "#8C7F69", LIGHTING.yard.hemi);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight("#FFEBD0", LIGHTING.yard.sun);
+  sun.castShadow = TIERS[tier].shadows > 0;
+  sun.shadow.mapSize.set(TIERS[tier].shadows || 512, TIERS[tier].shadows || 512);
+  const SH = 12;
+  Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 90 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 3;
+  scene.add(sun, sun.target);
+  const fills = [0, 1].map(() => {
+    const l = new THREE.PointLight("#FFF3E2", 0, 9, 2);
+    scene.add(l);
+    return l;
+  });
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const skyEnv = pmrem.fromScene(skyEnvScene(), 0.02).texture;
+  pmrem.dispose();
+  scene.environment = skyEnv;
 
   const audio = new SchoolAudio(camera);
   let infoTimer = 0;
@@ -67,8 +118,12 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     if (inXR) showFloatLabel(text, 6);
   };
 
-  cb.onProgress(0.35, "Кейіпкер модельдері");
-  const glb = await loadStudentGlb();
+  cb.onProgress(0.18, "Материалдар (PBR текстуралар)");
+  const tex = new TextureLibrary(TIERS[tier].texture, renderer.capabilities.getMaxAnisotropy() >= 8 ? 8 : 4);
+  await tex.preload(TEXTURES, (i, n) => cb.onProgress(0.18 + (0.37 * i) / n, "Материалдар (PBR текстуралар)"));
+
+  cb.onProgress(0.56, "3D модельдер (GLB)");
+  const assets = await loadAssets((l) => cb.onProgress(0.58, l));
 
   // ── scenario state ──
   let scenarioRaised = false;
@@ -93,16 +148,47 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
         info(on ? "Интерактивті тақта қосылды. «▶» батырмасымен слайдтарды ауыстырыңыз." : "Тақта өшірілді.");
       },
       onTalk: () => openDialog(),
+      onDoorOpened: (door) => walkThrough(door),
     },
-    glb,
+    assets,
+    tex,
   );
   scene.add(world.root);
 
-  cb.onProgress(0.55, "Мектеп ауласы салынуда");
+  cb.onProgress(0.62, "Мектеп ғимараты салынуда");
   world.buildYard();
   audio.ambient("wind", 0.12);
+  await new Promise((r) => setTimeout(r, 0));
+  cb.onProgress(0.75, "Дәліз бен сынып салынуда");
+  world.ensureCorridor();
+  world.ensureClassroom();
+  world.groups.classroom.visible = false;
 
-  cb.onProgress(0.8, "Шейдерлер дайындалуда");
+  // post-processing: ground-truth ambient occlusion (high tier, flat screen only)
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  const gtao = new GTAOPass(scene, camera, 1, 1);
+  gtao.blendIntensity = 0.85;
+  gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 12 });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+  // only opaque, visible meshes write to the AO G-buffer (no decals, glass, hitboxes or sprites)
+  const aoHidden: THREE.Object3D[] = [];
+  const gtaoAny = gtao as unknown as { overrideVisibility(): void; restoreVisibility(): void };
+  gtaoAny.overrideVisibility = () => {
+    scene.traverseVisible((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if ((o as THREE.Line).isLine || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite || (m && !Array.isArray(m) && (m.transparent || !m.visible || !m.depthWrite))) aoHidden.push(o);
+    });
+    for (const o of aoHidden) o.visible = false;
+  };
+  gtaoAny.restoreVisibility = () => {
+    for (const o of aoHidden) o.visible = true;
+    aoHidden.length = 0;
+  };
+  composer.addPass(gtao);
+  composer.addPass(new OutputPass());
+
+  cb.onProgress(0.86, "Шейдерлер дайындалуда");
   await renderer.compileAsync(scene, camera).catch(() => undefined);
 
   // ── pointer, hover and labels ──────────────────────────────────────────
@@ -331,6 +417,7 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
       if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift"].includes(k)) {
         keys.add(k);
         autoWalk = null;
+        doorWalk = null;
         e.preventDefault();
       }
       if ((k === "e" || k === "enter") && !dialogOpen) interactCenter();
@@ -426,6 +513,9 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     camera.position.set(0, 0, 0);
     camera.rotation.set(0, 0, 0);
     reticle.visible = false;
+    doorWalk = null;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     cb.onXrChange(true);
     if (dialogOpen) {
       cb.onDialog(null);
@@ -437,6 +527,7 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     inXR = false;
     camera.position.set(0, EYE, 0);
     pitch = 0;
+    renderer.shadowMap.autoUpdate = true;
     label.visible = false;
     reticle.visible = false;
     panel.visible = false;
@@ -687,10 +778,28 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   const applyZone = (z: ZoneId) => {
     world.groups.yard.visible = z !== "classroom" && (z === "yard" || world.mainDoor.open);
     world.groups.corridor.visible = world.built.corridor;
-    world.groups.classroom.visible = world.built.classroom && (z !== "yard");
+    world.groups.classroom.visible = world.built.classroom && (z === "classroom" || !!world.classDoor?.open);
   };
-  // build the corridor shortly after start (lazy loading of the next zone)
-  const lazyTimer = window.setTimeout(() => world.ensureCorridor(), 2500);
+  // ── walking through a door the player just opened (flat screen only) ─────
+  let doorWalk: { door: Door; stage: 0 | 1 | 2; yawTo: number } | null = null;
+  function walkThrough(door: Door) {
+    if (inXR || !door.passage) return;
+    const [a, b] = door.passage;
+    const p = rig.position;
+    // only from the outside, and only when standing close to the door
+    if (Math.hypot(p.x - a.x, p.z - a.z) > Math.hypot(p.x - b.x, p.z - b.z) || Math.hypot(p.x - a.x, p.z - a.z) > 4.5) return;
+    const dir = new THREE.Vector3().subVectors(b, a);
+    autoWalk = null;
+    doorWalk = { door, stage: 0, yawTo: Math.atan2(-dir.x, -dir.z) };
+  }
+  /** Turn the view smoothly towards a yaw angle. */
+  const turnTo = (target: number, dt: number, rate = 3) => {
+    let d = target - yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    yaw += d * Math.min(1, dt * rate);
+    pitch += (0 - pitch) * Math.min(1, dt * rate);
+    return Math.abs(d) < 0.03;
+  };
 
   // ── resize & loop ──────────────────────────────────────────────────────
   function resize() {
@@ -698,8 +807,24 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     const w = container.clientWidth;
     const h = Math.max(1, container.clientHeight);
     renderer.setSize(w, h);
+    const pr = renderer.getPixelRatio();
+    composer.setPixelRatio(pr);
+    composer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+  }
+  function setQuality(t: QualityTier) {
+    tier = t;
+    const spec = TIERS[t];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, spec.pixelRatio));
+    sun.castShadow = spec.shadows > 0;
+    if (spec.shadows && sun.shadow.mapSize.x !== spec.shadows) {
+      sun.shadow.mapSize.set(spec.shadows, spec.shadows);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    renderer.shadowMap.needsUpdate = true;
+    resize();
   }
   const ro = new ResizeObserver(resize);
   ro.observe(container);
@@ -707,12 +832,20 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   const clock = new THREE.Clock();
   let frames = 0;
   let statT = 0;
+  let statStart = performance.now();
   const fwd = new THREE.Vector3();
   const right = new THREE.Vector3();
   const head = new THREE.Vector3();
+  const want = new THREE.Vector3();
+  const vel = new THREE.Vector3();
+  let bobPhase = 0;
+  let xrFrame = 0;
+  const lit = { ...LIGHTING.yard };
+  const snap = new THREE.Vector3();
 
   renderer.setAnimationLoop(() => {
     const dt = Math.min(0.05, clock.getDelta());
+    renderer.info.reset();
     const time = clock.elapsedTime;
 
     if (!inXR) {
@@ -726,22 +859,62 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
       if (keys.has("d") || keys.has("arrowright")) mx += 1;
       if (keys.has("a") || keys.has("arrowleft")) mx -= 1;
       const len = Math.hypot(mx, mz);
+      want.set(0, 0, 0);
       if (len > 0.05) {
         autoWalk = null;
-        const sp = (keys.has("shift") ? 1.6 : 1) * SPEED * dt * Math.min(1, len) / len;
+        doorWalk = null;
+        const sp = ((keys.has("shift") ? 1.6 : 1) * SPEED * Math.min(1, len)) / len;
         fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
         right.set(Math.cos(yaw), 0, -Math.sin(yaw));
-        tryMove((fwd.x * mz + right.x * mx) * sp, (fwd.z * mz + right.z * mx) * sp);
+        want.set((fwd.x * mz + right.x * mx) * sp, 0, (fwd.z * mz + right.z * mx) * sp);
+      } else if (doorWalk) {
+        const dw = doorWalk;
+        const [a, b] = dw.door.passage!;
+        const goal = dw.stage === 0 ? a : b;
+        const dx = goal.x - rig.position.x;
+        const dz = goal.z - rig.position.z;
+        const d = Math.hypot(dx, dz);
+        turnTo(dw.yawTo, dt, dw.stage === 2 ? 2.5 : 3.5);
+        if (dw.stage === 2) {
+          if (turnTo(dw.yawTo, 0)) doorWalk = null;
+        } else if (d < 0.12) {
+          if (dw.stage === 0) dw.stage = 1;
+          else {
+            dw.stage = 2;
+            // inside: face the room (the classroom's board side is west, the corridor runs north)
+            dw.yawTo = dw.door === world.mainDoor ? 0 : Math.PI / 2 - 0.35;
+          }
+        } else if (dw.stage === 1 && !dw.door.passable) {
+          // wait for the door to swing open
+        } else {
+          const s = Math.min(SPEED * 0.85, d * 3);
+          want.set((dx / d) * s, 0, (dz / d) * s);
+        }
       } else if (autoWalk) {
         const dx = autoWalk.x - rig.position.x;
         const dz = autoWalk.z - rig.position.z;
         const d = Math.hypot(dx, dz);
         if (d < 0.08) autoWalk = null;
         else {
-          const s = Math.min(d, SPEED * dt);
-          if (!tryMove((dx / d) * s, (dz / d) * s)) autoWalk = null;
+          const s = Math.min(SPEED, d * 3);
+          want.set((dx / d) * s, 0, (dz / d) * s);
         }
       }
+      // smooth acceleration / deceleration
+      vel.lerp(want, 1 - Math.exp(-dt * (want.lengthSq() > vel.lengthSq() ? 7 : 10)));
+      if (vel.lengthSq() > 1e-5) {
+        if (!tryMove(vel.x * dt, vel.z * dt)) {
+          vel.multiplyScalar(0.3);
+          if (autoWalk) autoWalk = null;
+          if (doorWalk && doorWalk.stage !== 2) doorWalk = null;
+        }
+      }
+      // gentle head bob proportional to walking speed
+      const speed = Math.hypot(vel.x, vel.z);
+      bobPhase += speed * dt * 5.2;
+      const bobAmp = Math.min(1, speed / SPEED) * 0.022;
+      camera.position.y = EYE + Math.sin(bobPhase) * bobAmp;
+      camera.position.x = Math.cos(bobPhase * 0.5) * bobAmp * 0.6;
     } else {
       // VR: controller rays, hover, teleport reticle, snap turn
       reticle.visible = false;
@@ -826,13 +999,42 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
       }
     }
 
+    // lighting follows the zone (smoothly), the sun's shadow box follows the player
+    const L = LIGHTING[z];
+    const kL = 1 - Math.exp(-dt * 3);
+    for (const key of ["exposure", "env", "sun", "hemi", "fill"] as const) lit[key] += (L[key] - lit[key]) * kL;
+    renderer.toneMappingExposure = lit.exposure;
+    scene.environment = z === "yard" ? skyEnv : roomEnv;
+    scene.environmentIntensity = lit.env;
+    sun.intensity = lit.sun;
+    hemi.intensity = lit.hemi;
+    world.lightSpots[z].forEach((p, i) => {
+      fills[i].position.copy(p);
+      fills[i].intensity = lit.fill;
+    });
+    // snap the shadow box to shadow-map texels to avoid shimmering
+    const texel = (SH * 2) / sun.shadow.mapSize.x;
+    snap.set(Math.round(head.x / texel) * texel, 0, Math.round(head.z / texel) * texel);
+    sun.target.position.copy(snap);
+    sun.position.copy(snap).addScaledVector(SUN_DIR, 45);
+    if (inXR && ++xrFrame % 4 === 0) renderer.shadowMap.needsUpdate = true;
+
+    // Әлия looks at the teacher when they come close
+    if (world.alia && z === "classroom") {
+      const near = head.distanceTo(world.alia.root.position) < 3.2;
+      world.alia.lookAt(near ? head : null);
+    }
+
     world.update(dt, time, camera);
-    renderer.render(scene, camera);
+    if (!inXR && TIERS[tier].ao) composer.render(dt);
+    else renderer.render(scene, camera);
 
     frames++;
-    statT += dt;
+    const nowMs = performance.now();
+    statT = (nowMs - statStart) / 1000;
     if (statT >= 1) {
-      cb.onStats({ fps: Math.round(frames / statT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+      statStart = nowMs;
+      cb.onStats({ fps: Math.round(frames / statT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tier });
       frames = 0;
       statT = 0;
     }
@@ -877,7 +1079,6 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
       void renderer.xr.getSession()?.end();
     },
     dispose() {
-      window.clearTimeout(lazyTimer);
       renderer.setAnimationLoop(null);
       void renderer.xr.getSession()?.end().catch(() => undefined);
       ro.disconnect();
@@ -898,6 +1099,11 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
       panelTex.dispose();
       hitMat.dispose();
       lineGeo.dispose();
+      composer.dispose();
+      gtao.dispose();
+      roomEnv.dispose();
+      skyEnv.dispose();
+      tex.dispose();
       renderer.dispose();
       el.remove();
     },
@@ -911,5 +1117,30 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
     },
     interact: () => interactCenter(),
     setMuted: (m) => audio.setMuted(m),
+    setQuality,
+    getQuality: () => tier,
   };
+}
+
+/** Small scene used to pre-filter the outdoor image-based lighting (sky, sun, ground). */
+function skyEnvScene() {
+  const s = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(10, 32, 16);
+  const col: number[] = [];
+  const top = new THREE.Color("#7FB0DE");
+  const hor = new THREE.Color("#E8EEF0");
+  const ground = new THREE.Color("#6F7A55");
+  const v = new THREE.Vector3();
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const c = v.y >= 0 ? hor.clone().lerp(top, Math.pow(v.y, 0.6)) : hor.clone().lerp(ground, Math.min(1, -v.y * 4));
+    col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  s.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 12.5, 10.5) }));
+  sunDisc.position.copy(SUN_DIR).multiplyScalar(9);
+  s.add(sunDisc);
+  return s;
 }

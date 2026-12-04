@@ -1,16 +1,49 @@
 import * as THREE from "three";
-import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Kit, drawOrnamentStrip, instanced, roundRect } from "./kit";
+import { Kit, bakeStatic, drawOrnamentStrip, instanced, roundRect, type BakeCategory } from "./kit";
 import { STUDENT_LOOKS, Student } from "./characters";
+import { fitProp, type PropSlot, type SchoolAssets } from "./assets";
+import type { TextureLibrary } from "./textures";
+import {
+  PAL,
+  appScreen,
+  backpack,
+  bench,
+  bookshelf,
+  doorFrame,
+  doorLeaf,
+  framedPoster,
+  lampPost,
+  ledPanel,
+  lockers,
+  materials,
+  monitor,
+  notebookTexture,
+  officeChair,
+  plant,
+  radiator,
+  rollerBlind,
+  shrub,
+  smartBoard,
+  studentChair,
+  studentDesk,
+  teacherDesk,
+  tree,
+  wallClock,
+  windowUnit,
+  type Mats,
+} from "./props";
 import type { SchoolAudio } from "./audio";
 import type { ZoneId } from "./types";
 
 /**
- * The procedural school (metres, y up). Layout:
- *   yard        z ∈ [0, 22]   — in front of the facade (z = 0), player starts at z ≈ 15
- *   corridor    x ∈ [-2.2, 2.2], z ∈ [-30, 0]
- *   classroom   x ∈ [-11.6, -2.2], z ∈ [-11, -0.3] — door in the corridor wall at z = -3
- * Zones are built lazily: the yard first, the corridor and classroom on approach.
+ * The school (metres, y up), built with real proportions and PBR materials:
+ *   yard        z ∈ [0, 22]  in front of the facade (z = 0); the player starts at z ≈ 15
+ *   building    x ∈ [-11.72, 11.72], z ∈ [-30.24, 0], three storeys (only the ground floor is walkable)
+ *   corridor    x ∈ [-2.2, 2.2], z ∈ [-30, -0.3]
+ *   classroom   x ∈ [-11.6, -2.32], z ∈ [-11, -0.3]; door in the corridor wall at z = -3;
+ *               its windows are in the building's west wall (x = -11.6), facing the garden.
+ * The outdoor scene and the shell are built first; the corridor and classroom are built
+ * lazily, then their static meshes are baked per material to keep draw calls low.
  */
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
@@ -24,8 +57,6 @@ export interface Interactable {
   range: number;
   enabled?: () => boolean;
   onSelect: () => void;
-  /** Meshes tinted while hovered (defaults to targets). */
-  glow?: THREE.Mesh[];
 }
 
 export interface WorldEnv {
@@ -33,6 +64,8 @@ export interface WorldEnv {
   info: (text: string) => void;
   onBoardChange: (on: boolean) => void;
   onTalk: () => void;
+  /** A door the player opened: the engine may walk the player through it. */
+  onDoorOpened: (door: Door) => void;
 }
 
 export class Door {
@@ -44,6 +77,8 @@ export class Door {
     readonly label: string,
     readonly locked: boolean,
     readonly anchor: THREE.Vector3,
+    /** Points on either side of the doorway (outside → inside) for walking through it. */
+    readonly passage: [THREE.Vector3, THREE.Vector3] | null = null,
   ) {}
   toggle() {
     if (this.locked) return false;
@@ -53,7 +88,7 @@ export class Door {
   update(dt: number) {
     const target = this.open ? 1 : 0;
     if (this.t === target) return;
-    this.t += Math.sign(target - this.t) * dt * 1.6;
+    this.t += Math.sign(target - this.t) * dt * 1.4;
     this.t = Math.min(1, Math.max(0, this.t));
     const e = this.t * this.t * (3 - 2 * this.t);
     for (const l of this.leaves) l.pivot.rotation.y = l.angle * e;
@@ -72,39 +107,25 @@ interface Walker {
   pause: number;
 }
 
-const C = {
-  emerald: "#183B31",
-  emeraldSoft: "#2C5A4B",
-  ivory: "#F2EDE2",
-  ivoryWarm: "#EDE4D3",
-  gold: "#B6975B",
-  graphite: "#292B29",
-  wine: "#542C36",
-  facade: "#E9E2D3",
-  facadeDark: "#CFC5B1",
-  glass: "#3E5D63",
-  wood: "#B98D5E",
-  woodDark: "#7A573A",
-  floor: "#D8D0C1",
-  grass: "#7DA05A",
-  path: "#BDB6AA",
-};
-
 const SLIDES = [
-  { title: "Математика · 2-сынып", body: "Сабақтың тақырыбы: Көбейту", sub: "Бүгін біз көбейтудің мағынасын заттар арқылы түсінеміз." },
+  { title: "Математика · 2-сынып", body: "Көбейту", sub: "Бүгін біз көбейтудің мағынасын заттар арқылы түсінеміз." },
   { title: "3 × 4 = ?", body: "apples", sub: "4 алмадан тұратын 3 топ. Барлығы неше алма?" },
   { title: "Ауыстырымдылық қасиеті", body: "a × b = b × a", sub: "3 × 4 = 4 × 3 = 12. Көбейткіштердің орнын ауыстырғанда көбейтінді өзгермейді." },
   { title: "Рефлексия", body: "Бүгін не үйрендім?", sub: "Бір сөйлеммен жазыңыз және көршіңізбен бөлісіңіз." },
 ];
 
+const CHAIR_COLORS = ["#2F5D50", "#6E2F3B", "#C9B48F", "#3D5368"];
+const BAG_COLORS = ["#7A2E3A", "#2D4157", "#1F4A3F", "#B88A4A", "#4B3F63"];
+
 export class SchoolWorld {
-  readonly kit = new Kit();
+  readonly kit: Kit;
+  readonly M: Mats;
   readonly root = new THREE.Group();
-  readonly groups = { yard: new THREE.Group(), exterior: new THREE.Group(), corridor: new THREE.Group(), classroom: new THREE.Group() };
+  readonly groups = { outdoor: new THREE.Group(), exterior: new THREE.Group(), yard: new THREE.Group(), corridor: new THREE.Group(), classroom: new THREE.Group() };
   readonly areas: Record<ZoneId, Rect> = {
     yard: { x0: -14, x1: 14, z0: 0.35, z1: 22 },
     corridor: { x0: -1.95, x1: 1.95, z0: -29.6, z1: -0.55 },
-    classroom: { x0: -11.25, x1: -2.5, z0: -10.6, z1: -0.65 },
+    classroom: { x0: -11.2, x1: -2.6, z0: -10.6, z1: -0.75 },
   };
   readonly blockers: Rect[] = [];
   readonly doors: Door[] = [];
@@ -122,13 +143,24 @@ export class SchoolWorld {
   talkButton: THREE.Mesh | null = null;
   boardOn = false;
   slide = 0;
+  /** Point-light anchors per zone (the engine moves its fill lights there). */
+  readonly lightSpots: Record<ZoneId, THREE.Vector3[]> = {
+    yard: [new THREE.Vector3(0, 2.9, 1.5), new THREE.Vector3(0, 2.9, -4)],
+    corridor: [new THREE.Vector3(0, 2.9, -6), new THREE.Vector3(0, 2.9, -18)],
+    classroom: [new THREE.Vector3(-8.6, 2.9, -6.5), new THREE.Vector3(-4.6, 2.9, -4.2)],
+  };
   private boardTex: THREE.CanvasTexture | null = null;
   private birds: { obj: THREE.Group; wings: THREE.Mesh[]; r: number; h: number; speed: number; phase: number; cx: number; cz: number }[] = [];
-  private clouds: THREE.Mesh[] = [];
-  private globe: THREE.Mesh | null = null;
+  private clouds: THREE.Sprite[] = [];
+  private globe: THREE.Object3D | null = null;
   private globeSpin = 0;
+  private clocks: (() => void)[] = [];
+  private keep = new Set<THREE.Object3D>();
+  private cats = new Map<THREE.Object3D, BakeCategory>();
 
-  constructor(readonly env: WorldEnv, private glb: GLTF | null) {
+  constructor(readonly env: WorldEnv, private assets: SchoolAssets, tex: TextureLibrary) {
+    this.kit = new Kit(tex);
+    this.M = materials(this.kit);
     for (const g of Object.values(this.groups)) this.root.add(g);
   }
 
@@ -146,190 +178,348 @@ export class SchoolWorld {
     return "corridor";
   }
 
-  // ── Yard + exterior ────────────────────────────────────────────────────
+  // ── helpers ──────────────────────────────────────────────────────────
+  private item(it: Interactable) {
+    this.interactables.push(it);
+    for (const t of it.targets) this.keep.add(t);
+  }
+  private floor<T extends THREE.Object3D>(o: T): T {
+    this.cats.set(o, "floor");
+    return o;
+  }
+  private solid<T extends THREE.Object3D>(o: T): T {
+    this.cats.set(o, "solid");
+    return o;
+  }
+  /** Invisible box around an object, used as its ray target so the object itself can be baked. */
+  private hitbox(parent: THREE.Object3D, obj: THREE.Object3D, pad = 0.02): THREE.Mesh {
+    parent.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj);
+    const inv = new THREE.Matrix4().copy(parent.matrixWorld).invert();
+    box.applyMatrix4(inv);
+    const size = box.getSize(new THREE.Vector3()).addScalar(pad * 2);
+    const m = new THREE.Mesh(this.kit.track(new THREE.BoxGeometry(size.x, size.y, size.z)), this.hitMat());
+    box.getCenter(m.position);
+    parent.add(m);
+    return m;
+  }
+  private _hit: THREE.MeshBasicMaterial | null = null;
+  private hitMat() {
+    return (this._hit ??= this.kit.track(new THREE.MeshBasicMaterial({ visible: false })));
+  }
+  private place<T extends THREE.Object3D>(parent: THREE.Object3D, o: T, x: number, y: number, z: number, ry = 0): T {
+    o.position.set(x, y, z);
+    o.rotation.y = ry;
+    o.updateMatrix();
+    parent.add(o);
+    return o;
+  }
+  /** A GLB from the manifest (fitted to `size`) or the procedural fallback. */
+  private prop(slot: PropSlot, size: THREE.Vector3, fallback: () => THREE.Object3D): THREE.Object3D {
+    const t = this.assets.props[slot];
+    return t ? fitProp(t, size) : fallback();
+  }
+  private bake(group: THREE.Group) {
+    const out = bakeStatic(group, this.keep, this.cats, this.kit);
+    this.floors.push(...out.floor);
+    this.solids.push(...out.solid);
+  }
+
+  // ── Outdoor scene, building shell and yard ───────────────────────────
   buildYard() {
     const k = this.kit;
+    const M = this.M;
+    const out = this.groups.outdoor;
     const yard = this.groups.yard;
-    const ext = this.groups.exterior;
 
-    // sky dome with a soft morning gradient
-    const skyGeo = k.track(new THREE.SphereGeometry(220, 24, 12));
+    // sky dome: soft morning gradient with a warm glow towards the sun
+    const skyGeo = k.track(new THREE.SphereGeometry(260, 32, 16));
     const colors: number[] = [];
-    const top = new THREE.Color("#7FB2E0");
-    const mid = new THREE.Color("#CFE3F2");
-    const low = new THREE.Color("#F6E7CF");
+    const top = new THREE.Color("#6FA3D6");
+    const mid = new THREE.Color("#BFD9EE");
+    const low = new THREE.Color("#F3E6D2");
+    const sunDir = new THREE.Vector3(-28, 30, 22).normalize();
     const pos = skyGeo.attributes.position;
+    const v = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
-      const h = pos.getY(i) / 220;
-      const c = h > 0.25 ? mid.clone().lerp(top, Math.min(1, (h - 0.25) / 0.6)) : low.clone().lerp(mid, Math.max(0, (h + 0.05) / 0.3));
+      v.fromBufferAttribute(pos, i).normalize();
+      const h = v.y;
+      const c = h > 0.2 ? mid.clone().lerp(top, Math.min(1, (h - 0.2) / 0.7)) : low.clone().lerp(mid, Math.max(0, (h + 0.05) / 0.25));
+      const glow = Math.pow(Math.max(0, v.dot(sunDir)), 8);
+      c.lerp(new THREE.Color("#FFF4DD"), glow * 0.7);
       colors.push(c.r, c.g, c.b);
     }
     skyGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    const sky = new THREE.Mesh(skyGeo, k.track(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false })));
+    const sky = new THREE.Mesh(skyGeo, k.track(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false })));
     sky.renderOrder = -1;
+    this.keep.add(sky);
     this.root.add(sky);
-
-    // ground
-    const ground = new THREE.Mesh(k.track(new THREE.PlaneGeometry(160, 160)), k.mat(C.grass));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(0, -0.01, 20);
-    yard.add(ground);
-    this.floors.push(ground);
-    const plaza = k.slab(-9, -0.01, 0, 9, 0.01, 6, k.mat(C.path));
-    const walk = k.slab(-1.8, -0.01, 6, 1.8, 0.012, 30, k.mat(C.path));
-    yard.add(plaza, walk);
-    this.floors.push(plaza, walk);
-    // ornament border stones around the plaza (gold / wine accents)
-    const stones = instanced(k, new THREE.BoxGeometry(0.35, 0.04, 0.35), k.mat(C.gold), Array.from({ length: 13 }, (_, i) => ({ x: -9 + i * 1.5, y: 0.02, z: 6.1, ry: Math.PI / 4 })).filter((s) => Math.abs(s.x) > 2));
-    yard.add(stones);
-
-    // ── facade (front wall with door opening) ──
-    const fm = k.mat(C.facade);
-    const H = 10.4;
-    ext.add(
-      k.slab(-18, 0, -0.3, -1.3, H, 0, fm),
-      k.slab(1.3, 0, -0.3, 18, H, 0, fm),
-      k.slab(-1.3, 2.7, -0.3, 1.3, H, 0, fm),
-      // sides, back and roof (seen from outside only)
-      k.slab(-18.3, 0, -34, -18, H, 0, fm),
-      k.slab(18, 0, -34, 18.3, H, 0, fm),
-      k.slab(-18.3, H, -34, 18.3, H + 0.4, 0.3, k.mat(C.graphite)),
-      k.slab(-18.3, 0, -34.3, 18.3, H, -34, fm),
-      k.slab(-18.3, 0, 0, 18.3, 0.6, 0.12, k.mat(C.facadeDark)),
-    );
-    this.solids.push(...ext.children);
-    // window grid
-    const win: { x: number; y: number; z: number }[] = [];
-    for (const y of [1.8, 5.2, 8.6]) for (let x = -16.2; x <= 16.3; x += 2.7) if (!(y < 3 && Math.abs(x) < 3.5)) win.push({ x, y, z: 0.02 });
-    ext.add(instanced(k, new THREE.PlaneGeometry(2.0, 1.7), k.mat("#F7F4EE"), win));
-    ext.add(instanced(k, new THREE.PlaneGeometry(1.8, 1.5), k.mat(C.glass, { emissive: "#1d2c30" }), win.map((w) => ({ ...w, z: 0.03 }))));
-    // ornament frieze between floors
-    const friezeTex = k.canvasTexture(2048, 64, (ctx, w, h) => drawOrnamentStrip(ctx, w, h, C.gold, C.emerald));
-    friezeTex.wrapS = THREE.RepeatWrapping;
-    friezeTex.repeat.set(3, 1);
-    for (const y of [3.5, 6.9]) {
-      const f = new THREE.Mesh(k.track(new THREE.PlaneGeometry(36, 0.42)), k.track(new THREE.MeshBasicMaterial({ map: friezeTex })));
-      f.position.set(0, y, 0.025);
-      ext.add(f);
+    const cloudTex = k.canvasTexture(256, 128, (ctx, w, h) => {
+      for (let i = 0; i < 14; i++) {
+        const x = w * (0.15 + Math.random() * 0.7);
+        const y = h * (0.4 + Math.random() * 0.3);
+        const r = h * (0.18 + Math.random() * 0.2);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, "rgba(255,255,255,0.55)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    for (let i = 0; i < 9; i++) {
+      const s = new THREE.Sprite(k.track(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.9 })));
+      s.scale.set(70 + (i % 3) * 25, 22 + (i % 2) * 8, 1);
+      s.position.set(-150 + i * 38, 60 + (i % 3) * 12, -90 - (i % 2) * 60 + (i % 4) * 30);
+      this.root.add(s);
+      this.clouds.push(s);
     }
-    // entrance canopy, pillars and sign
-    ext.add(k.slab(-3.4, 3.0, 0, 3.4, 3.22, 2.8, k.mat(C.emerald)));
-    ext.add(k.slab(-3.4, 2.96, 2.7, 3.4, 3.0, 2.8, k.mat(C.gold)));
-    for (const x of [-3, 3]) ext.add(k.box(0.28, 3.0, 0.28, k.mat(C.ivory), x, 1.5, 2.5));
-    const sign = k.sign("TEACHER · LAB МЕКТЕБІ", 6.4, 0.78, { bg: C.emerald, fg: "#E1CEA4", border: C.gold });
-    sign.position.set(0, 3.75, 0.04);
-    ext.add(sign);
-    const mat = k.slab(-1.4, 0, 0.05, 1.4, 0.02, 1.4, k.mat(C.graphite));
-    yard.add(mat);
-    this.floors.push(mat);
 
-    // main double door (opens inwards)
+    // ground: lawn, paved plaza and walk, kerbs
+    const grass = this.floor(new THREE.Mesh(k.track(metreGround(220, 220)), k.pbr({ tex: "grass" })));
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(0, -0.01, 10);
+    grass.receiveShadow = true;
+    grass.updateMatrix();
+    out.add(grass);
+    const paving = k.pbr({ tex: "paving" });
+    out.add(this.floor(k.slab(-11.72, -0.01, 0, 11.72, 0.012, 7, paving)), this.floor(k.slab(-2, -0.01, 7, 2, 0.012, 30, paving)));
+    out.add(k.slab(-11.72, -0.06, -30.6, 11.72, -0.03, 0, paving));
+    const kerb = k.pbr({ tex: "concrete", color: "#D8D3CA" });
+    out.add(k.slab(-2.12, 0, 7, -2, 0.08, 30, kerb), k.slab(2, 0, 7, 2.12, 0.08, 30, kerb), k.slab(-11.72, 0, 7, -2, 0.08, 7.12, kerb), k.slab(2, 0, 7, 11.72, 0.08, 7.12, kerb));
+
+    this.buildShell();
+
+    // trees around the yard, along the garden side (seen from the classroom) and behind the school
+    const spots: [number, number, number][] = [
+      [-11, 4.5, 1], [-12.5, 10, 1.1], [-9.5, 15.5, 0.95], [-12, 20, 1.05], [11, 4.5, 1], [12.5, 11, 1.1], [9.8, 16, 1], [12, 20.5, 0.9], [-5.5, 20.5, 1], [5.8, 20, 1.05],
+      [-15, -2.5, 1.1], [-17, -7.5, 1.2], [-15.2, -11.8, 1], [-18.5, -15, 1.25], [-15.5, -21, 1.1], [-19, -26, 1.2], [15, -4, 1.1], [16.5, -13, 1.2], [-3, -36, 1.2], [4, -35, 1.1], [-10, -37, 1.25],
+    ];
+    spots.forEach(([x, z, s], i) => {
+      const t = tree(k, i + 1, s);
+      t.group.position.set(x, 0, z);
+      t.group.rotation.y = i * 1.3;
+      out.add(t.group);
+      this.keep.add(t.crown);
+      this.swaying.push({ obj: t.crown, phase: i * 1.7, amp: 0.02 });
+      if (z > 0) this.blockers.push({ x0: x - 0.35, x1: x + 0.35, z0: z - 0.35, z1: z + 0.35 });
+      out.add(k.contact(3.2 * s, 3.2 * s, x, z, 0.015));
+    });
+    // hedge under the classroom windows
+    for (let z = -1; z > -11; z -= 1.4) {
+      const sh = shrub(k, 0.8, Math.round(-z * 3));
+      sh.position.set(-12.4, 0, z);
+      sh.updateMatrix();
+      out.add(sh);
+    }
+    // fence (black steel bars)
+    const bars: { x: number; y: number; z: number }[] = [];
+    for (let x = -14.3; x <= 14.3; x += 0.14) if (Math.abs(x) > 2.2) bars.push({ x, y: 0.75, z: 22.4 });
+    for (let z = 0.4; z <= 22.4; z += 0.14) bars.push({ x: -14.4, y: 0.75, z }, { x: 14.4, y: 0.75, z });
+    out.add(instanced(k, new THREE.BoxGeometry(0.02, 1.5, 0.02), M.darkAlu, bars, false));
+    out.add(k.slab(-14.4, 1.42, 22.37, -2.2, 1.47, 22.43, M.darkAlu), k.slab(2.2, 1.42, 22.37, 14.4, 1.47, 22.43, M.darkAlu));
+    out.add(k.slab(-14.43, 1.42, 0.4, -14.37, 1.47, 22.4, M.darkAlu), k.slab(14.37, 1.42, 0.4, 14.43, 1.47, 22.4, M.darkAlu));
+    for (const [x0, x1] of [[-14.4, -2.2], [2.2, 14.4]]) out.add(k.slab(x0, 0.08, 22.37, x1, 0.13, 22.43, M.darkAlu));
+
+    // yard furniture: benches, lamps, planters
+    for (const [x, z, ry] of [[-6, 9, Math.PI / 2], [6, 9, -Math.PI / 2], [-6, 13.5, Math.PI / 2], [6, 13.5, -Math.PI / 2]] as const) {
+      this.place(yard, bench(k, M), x, 0, z, ry);
+      this.blockers.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 1, z1: z + 1 });
+      yard.add(k.contact(0.9, 2.2, x, z, 0.015));
+    }
+    for (const [x, z] of [[-4, 3], [4, 3], [-3.2, 10], [3.2, 10], [-3.2, 18], [3.2, 18]]) {
+      this.place(yard, lampPost(k, M), x, 0, z, x < 0 ? Math.PI / 2 : -Math.PI / 2);
+      this.blockers.push({ x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2 });
+    }
+    for (const x of [-7, 7]) {
+      yard.add(k.rbox(3.4, 0.45, 1.2, 0.04, k.pbr({ tex: "concrete", color: "#D6D0C5" }), x, 0.225, 1.8));
+      yard.add(k.slab(x - 1.6, 0.44, 1.3, x + 1.6, 0.455, 2.3, k.pbr({ color: "#3B2B20", rough: 1 })));
+      for (let i = 0; i < 4; i++) {
+        const sh = shrub(k, 0.55, i + (x > 0 ? 10 : 20));
+        sh.position.set(x - 1.2 + i * 0.8, 0.42, 1.8);
+        sh.updateMatrix();
+        yard.add(sh);
+      }
+      this.blockers.push({ x0: x - 1.8, x1: x + 1.8, z0: 1.1, z1: 2.5 });
+    }
+
+    // birds (small, far away) — moving elements
+    const wingGeo = k.track(new THREE.PlaneGeometry(0.22, 0.06));
+    const birdMat = k.pbr({ color: "#2c2a2a", side: THREE.DoubleSide });
+    for (let i = 0; i < 4; i++) {
+      const g = new THREE.Group();
+      const w1 = new THREE.Mesh(wingGeo, birdMat);
+      const w2 = w1.clone();
+      w1.position.x = -0.11;
+      w2.position.x = 0.11;
+      g.add(w1, w2);
+      yard.add(g);
+      this.keep.add(g);
+      this.birds.push({ obj: g, wings: [w1, w2], r: 7 + i * 2.2, h: 11 + i * 1.4, speed: 0.22 + i * 0.05, phase: i * 1.6, cx: i % 2 ? 5 : -5, cz: 12 });
+    }
+
+    // pupils in the yard: one waiting near the entrance, one walking around the plaza
+    const waiting = this.addStudent(6, new THREE.Vector3(-3.4, 0, 4.4), yard);
+    waiting.root.rotation.y = 0.6;
+    waiting.setLower("Stand");
+    waiting.setUpper("LookingAround");
+    const stroller = this.addStudent(7, new THREE.Vector3(5, 0, 7.8), yard);
+    this.walkers.push({ student: stroller, path: [new THREE.Vector3(5, 0, 7.8), new THREE.Vector3(5, 0, 15), new THREE.Vector3(-5, 0, 15), new THREE.Vector3(-5, 0, 7.8)], i: 1, speed: 0.75, pause: 0 });
+    this.env.audio.loop("birds", this.birds[0].obj, 0.5, 6);
+    this.env.audio.loop("birds", this.birds[2].obj, 0.35, 5, 2.5);
+    this.env.audio.loop("steps", stroller.root, 0.25, 1.5);
+
+    this.bake(out);
+    this.bake(this.groups.exterior);
+    this.bake(yard);
+  }
+
+  /** Facade, side and back walls, roof, windows, entrance canopy and main doors. */
+  private buildShell() {
+    const k = this.kit;
+    const M = this.M;
+    const ext = this.groups.exterior;
+    const X = 11.72;
+    const ZB = -30.24;
+    const H = 10.4;
+    const facade = k.pbr({ tex: "facade" });
+    const plaster = k.pbr({ tex: "plaster", color: "#F3F0E9" });
+    const band = k.pbr({ tex: "concrete", color: "#CEC8BE" });
+    const S = (o: THREE.Mesh) => ext.add(this.solid(o));
+
+    // front facade (z ∈ [-0.3, 0]) with the entrance opening x ∈ [-1.4, 1.4], y < 2.75
+    S(k.slab(-X, 0, -0.3, -1.4, H, 0, facade));
+    S(k.slab(1.4, 0, -0.3, X, H, 0, facade));
+    S(k.slab(-1.4, 2.75, -0.3, 1.4, H, 0, facade));
+    // east wall, back wall (with the corridor end window), roof
+    S(k.slab(11.6, 0, ZB, X, H, -0.3, facade));
+    S(k.slab(-X, 0, ZB, -1.6, H, -30.12, facade));
+    S(k.slab(1.6, 0, ZB, X, H, -30.12, facade));
+    S(k.slab(-1.6, 0, ZB, 1.6, 0.8, -30.12, facade));
+    S(k.slab(-1.6, 2.7, ZB, 1.6, H, -30.12, facade));
+    S(k.slab(-X - 0.1, H, ZB - 0.1, X + 0.1, H + 0.35, 0.1, k.pbr({ color: "#3A3D3F", rough: 0.7 })));
+    S(k.slab(-X - 0.12, H + 0.35, -0.02, X + 0.12, H + 0.5, 0.12, k.pbr({ color: "#2E3133", rough: 0.5, metal: 0.4 })));
+    // west wall: classroom windows (openings z ∈ [-10,-7.6], [-6.6,-4.2], [-3.2,-0.8], y ∈ [0.9, 2.6])
+    const wx0 = -X;
+    const wx1 = -11.6;
+    const openings: [number, number][] = [[-10, -7.6], [-6.6, -4.2], [-3.2, -0.8]];
+    S(k.slab(wx0, 0, ZB, wx1, H, -11.12, facade));
+    S(k.slab(wx0, 3.2, -11.12, wx1, H, -0.3, facade));
+    let z = -11.12;
+    for (const [a, b] of openings) {
+      S(k.slab(wx0, 0, z, wx0 + 0.02, 3.2, a, facade));
+      S(k.slab(wx0 + 0.02, 0, z, wx1, 3.2, a, plaster));
+      S(k.slab(wx0, 0, a, wx0 + 0.02, 0.9, b, facade));
+      S(k.slab(wx0 + 0.02, 0, a, wx1, 0.9, b, plaster));
+      S(k.slab(wx0, 2.6, a, wx0 + 0.02, 3.2, b, facade));
+      S(k.slab(wx0 + 0.02, 2.6, a, wx1, 3.2, b, plaster));
+      const w = windowUnit(k, M, b - a, 1.7);
+      w.rotation.y = Math.PI / 2;
+      w.position.set(wx0 + 0.04, 0.9, (a + b) / 2);
+      ext.add(w);
+      ext.add(k.rbox(0.12, 0.04, b - a + 0.1, 0.01, band, wx0 - 0.04, 0.88, (a + b) / 2));
+      z = b;
+    }
+    S(k.slab(wx0, 0, z, wx0 + 0.02, 3.2, -0.3, facade));
+    S(k.slab(wx0 + 0.02, 0, z, wx1, 3.2, -0.3, plaster));
+    // corridor end window (back wall)
+    const ew = windowUnit(k, M, 3.2, 1.9);
+    ew.rotation.y = Math.PI;
+    ew.position.set(0, 0.8, -30.2);
+    ext.add(ew);
+
+    // storey bands and windows on the facade
+    for (const y of [3.35, 6.8]) {
+      ext.add(k.slab(-X - 0.02, y, -0.02, X + 0.02, y + 0.3, 0.06, band));
+      ext.add(k.slab(-X - 0.06, y, ZB, -X + 0.02, y + 0.3, -0.02, band));
+    }
+    const facadeWindow = (x: number, y: number, w: number, h: number, zFace: number, ry = 0) => {
+      const g = new THREE.Group();
+      g.add(k.rbox(w + 0.1, h + 0.1, 0.06, 0.008, M.darkAlu, 0, h / 2, 0.03));
+      const back = k.box(w, h, 0.01, k.pbr({ color: "#2B3336", rough: 0.9 }), 0, h / 2, 0.0);
+      g.add(back);
+      const glass = k.box(w - 0.04, h - 0.04, 0.01, k.pbr({ color: "#6F8A92", rough: 0.03, metal: 0.2, env: 1.6 }), 0, h / 2, 0.055);
+      glass.castShadow = false;
+      g.add(glass);
+      g.add(k.box(0.05, h, 0.03, M.darkAlu, 0, h / 2, 0.065));
+      g.add(k.rbox(w + 0.16, 0.04, 0.12, 0.01, band, 0, -0.02, 0.08));
+      g.position.set(x, y, zFace);
+      g.rotation.y = ry;
+      ext.add(g);
+    };
+    for (let i = 0; i < 8; i++) {
+      const x = -9.45 + i * 2.7;
+      for (const y of [1.0, 4.25, 7.7]) {
+        if (y < 3 && Math.abs(x) < 3.6) continue;
+        facadeWindow(x, y, 2.1, y < 3 ? 1.65 : 1.9, 0.0);
+      }
+      if (i < 7) for (const y of [4.1, 7.55]) ext.add(k.rbox(0.07, 2.3, 0.26, 0.01, M.oak, x + 1.35, y + 1.05, 0.13));
+    }
+    for (let i = 0; i < 10; i++) {
+      const zz = -14 - i * 1.6;
+      for (const y of [4.25, 7.7]) facadeWindow(-X, y, 1.2, 1.9, zz, -Math.PI / 2);
+    }
+
+    // entrance: canopy on two steel columns, downlights, sign, ornament panel
+    ext.add(k.slab(-3.7, 3.0, 0, 3.7, 3.22, 3.1, k.pbr({ tex: "concrete", color: "#E4E0D8" })));
+    ext.add(k.slab(-3.72, 3.12, 3.08, 3.72, 3.24, 3.14, k.pbr({ color: PAL.gold, rough: 0.35, metal: 0.8 })));
+    for (const x of [-3.3, 3.3]) ext.add(k.cyl(0.07, 0.07, 3.0, M.darkAlu, x, 1.5, 2.75, 16));
+    for (const x of [-2.4, -0.8, 0.8, 2.4]) {
+      const dl = k.cyl(0.08, 0.08, 0.01, k.pbr({ color: "#FFFFFF", emissive: "#FFF1D6", emissiveIntensity: 1.5 }), x, 2.995, 1.6, 20);
+      dl.castShadow = false;
+      ext.add(dl);
+    }
+    const signTex = k.canvasTexture(2048, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#C9A86A";
+      ctx.font = '600 150px "Noto Serif", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("TEACHER · LAB МЕКТЕБІ", w / 2, h / 2 + 8);
+    });
+    const sign = new THREE.Mesh(k.track(new THREE.PlaneGeometry(6.6, 0.82)), k.track(new THREE.MeshStandardMaterial({ map: signTex, transparent: true, roughness: 0.35, metalness: 0.75, alphaTest: 0.3 })));
+    sign.position.set(0, 3.78, 0.03);
+    ext.add(sign);
+    const ornament = k.canvasTexture(2048, 64, (ctx, w, h) => drawOrnamentStrip(ctx, w, h, "#C9A86A", PAL.emerald));
+    ornament.wrapS = THREE.RepeatWrapping;
+    ornament.repeat.set(2, 1);
+    const orn = new THREE.Mesh(k.track(new THREE.PlaneGeometry(7.4, 0.26)), k.track(new THREE.MeshStandardMaterial({ map: ornament, roughness: 0.5 })));
+    orn.position.set(0, 3.36, 3.145);
+    ext.add(orn);
+    // entrance reveal and mat
+    ext.add(k.slab(-1.5, 0, -0.32, -1.4, 2.75, 0.02, M.darkAlu), k.slab(1.4, 0, -0.32, 1.5, 2.75, 0.02, M.darkAlu), k.slab(-1.5, 2.65, -0.32, 1.5, 2.75, 0.02, M.darkAlu));
+    ext.add(this.floor(k.slab(-1.4, 0, 0.05, 1.4, 0.016, 1.6, k.pbr({ tex: "fabric", color: "#3A3D3F", rough: 1, tileScale: 3 }))));
+    ext.add(this.floor(k.slab(-1.4, -0.01, -0.3, 1.4, 0.008, 0.05, band)));
+
+    // main double glass doors (open inwards)
     const leaves: { pivot: THREE.Group; angle: number }[] = [];
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
-      pivot.position.set(1.3 * side, 0, -0.15);
-      const leaf = new THREE.Group();
-      const dir = -side; // towards the centre
-      // leaves overlap slightly in the middle so a centre ray never slips through the seam
-      leaf.add(k.box(1.34, 2.68, 0.06 + (side + 1) * 0.004, k.mat(C.wine), (dir * 1.34) / 2, 1.34, (side + 1) * 0.004));
-      leaf.add(k.box(0.8, 1.3, 0.07, k.mat("#9FC1C9", { emissive: "#2a3d42" }), (dir * 1.28) / 2, 1.6, 0));
-      leaf.add(k.box(0.05, 0.45, 0.12, k.mat(C.gold), dir * 1.12, 1.15, 0));
+      pivot.position.set(1.36 * side, 0, -0.15 + (side > 0 ? 0.006 : 0));
+      const leaf = doorLeaf(k, M, { width: 1.37, height: 2.62, leafMat: M.darkAlu, glass: M.glass, handleSide: 1, vision: "full" });
+      if (side > 0) leaf.rotation.y = Math.PI;
+      leaf.updateMatrix();
+      bakeStatic(leaf, new Set(), new Map(), k);
       pivot.add(leaf);
       ext.add(pivot);
       leaves.push({ pivot, angle: side === -1 ? 1.42 : -1.42 });
     }
-    this.mainDoor = new Door(leaves, { x0: -1.05, x1: 1.05, z0: -0.95, z1: 0.6 }, "Мектеп есігі", false, new THREE.Vector3(0, 1.3, 0));
+    this.mainDoor = new Door(leaves, { x0: -1.05, x1: 1.05, z0: -0.95, z1: 0.6 }, "Мектеп есігі", false, new THREE.Vector3(0, 1.3, 0), [new THREE.Vector3(0, 0, 1.4), new THREE.Vector3(0, 0, -2.2)]);
     this.doors.push(this.mainDoor);
-    this.interactables.push({
+    this.item({
       targets: leaves.map((l) => l.pivot),
       label: () => (this.mainDoor.open ? "Есікті жабу" : "Мектеп есігін ашу"),
       range: 3.2,
       onSelect: () => {
         this.mainDoor.toggle();
         this.env.audio.play("door", this.mainDoor.anchor, 0.9, this.root);
-        if (this.mainDoor.open) this.ensureCorridor();
+        if (this.mainDoor.open) {
+          this.ensureCorridor();
+          this.env.onDoorOpened(this.mainDoor);
+        }
       },
     });
-
-    // trees (crowns sway), benches, lamps, fence
-    const trunkGeo = k.track(new THREE.CylinderGeometry(0.12, 0.18, 2.4, 7));
-    const crownGeo = k.track(new THREE.IcosahedronGeometry(1.3, 1));
-    const crownMats = [k.mat("#5E8A4A"), k.mat("#6D9852"), k.mat("#557F45")];
-    const treeSpots = [[-11, 4], [-12.5, 10], [-9.5, 15.5], [-12, 20], [11, 4.5], [12.5, 11], [9.8, 16], [12, 20.5], [-5.5, 20.5], [5.8, 20]];
-    treeSpots.forEach(([x, z], i) => {
-      const t = new THREE.Group();
-      t.position.set(x, 0, z);
-      const trunk = new THREE.Mesh(trunkGeo, k.mat("#6B4F36"));
-      trunk.position.y = 1.2;
-      const crown = new THREE.Group();
-      crown.position.y = 2.4;
-      const c1 = new THREE.Mesh(crownGeo, crownMats[i % 3]);
-      c1.position.y = 0.9;
-      const c2 = new THREE.Mesh(crownGeo, crownMats[(i + 1) % 3]);
-      c2.scale.setScalar(0.75);
-      c2.position.set(0.5, 1.7, 0.2);
-      crown.add(c1, c2);
-      t.add(trunk, crown);
-      yard.add(t);
-      this.swaying.push({ obj: crown, phase: i * 1.7, amp: 0.035 });
-      this.blockers.push({ x0: x - 0.35, x1: x + 0.35, z0: z - 0.35, z1: z + 0.35 });
-    });
-    const benchSpots = [[-6, 9, 0], [6, 9, Math.PI]];
-    for (const [x, z, ry] of benchSpots) {
-      const b = new THREE.Group();
-      b.position.set(x, 0, z);
-      b.rotation.y = ry + Math.PI / 2;
-      b.add(k.box(1.8, 0.08, 0.45, k.mat(C.wood), 0, 0.45, 0), k.box(1.8, 0.4, 0.06, k.mat(C.wood), 0, 0.75, -0.2));
-      for (const sx of [-0.75, 0.75]) b.add(k.box(0.08, 0.45, 0.4, k.mat(C.graphite), sx, 0.22, 0));
-      yard.add(b);
-      this.blockers.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 1, z1: z + 1 });
-    }
-    const lampPosts = [[-4, 3], [4, 3], [-3.2, 10], [3.2, 10], [-3.2, 20], [3.2, 20]];
-    yard.add(instanced(k, new THREE.CylinderGeometry(0.05, 0.07, 3.2, 6), k.mat(C.graphite), lampPosts.map(([x, z]) => ({ x, y: 1.6, z }))));
-    yard.add(instanced(k, new THREE.SphereGeometry(0.17, 8, 6), k.mat("#FFF6DF", { emissive: "#8a7a55" }), lampPosts.map(([x, z]) => ({ x, y: 3.3, z }))));
-    // flower beds with low ornament fence
-    for (const x of [-6.5, 6.5]) {
-      yard.add(k.slab(x - 1.6, 0, 1.2, x + 1.6, 0.25, 2.4, k.mat(C.ivory)));
-      yard.add(instanced(k, new THREE.SphereGeometry(0.16, 6, 5), k.mat(x < 0 ? "#C75B6E" : "#E2B44D"), Array.from({ length: 9 }, (_, i) => ({ x: x - 1.3 + (i % 5) * 0.65, y: 0.36, z: 1.5 + Math.floor(i / 5) * 0.5 }))));
-      this.blockers.push({ x0: x - 1.8, x1: x + 1.8, z0: 1, z1: 2.6 });
-    }
-    const posts: { x: number; y: number; z: number }[] = [];
-    for (let x = -14; x <= 14; x += 1.4) posts.push({ x, y: 0.5, z: 22.3 });
-    for (let z = 0.6; z <= 22; z += 1.4) posts.push({ x: -14.3, y: 0.5, z }, { x: 14.3, y: 0.5, z });
-    yard.add(instanced(k, new THREE.BoxGeometry(0.07, 1, 0.07), k.mat(C.emerald), posts));
-    yard.add(k.slab(-14.3, 0.85, 22.27, 14.3, 0.9, 22.33, k.mat(C.gold)), k.slab(-14.33, 0.85, 0.5, -14.27, 0.9, 22.3, k.mat(C.gold)), k.slab(14.27, 0.85, 0.5, 14.33, 0.9, 22.3, k.mat(C.gold)));
-
-    // birds and clouds (moving elements)
-    const wingGeo = k.track(new THREE.PlaneGeometry(0.28, 0.08));
-    for (let i = 0; i < 4; i++) {
-      const g = new THREE.Group();
-      const w1 = new THREE.Mesh(wingGeo, k.mat("#2c2a2a", { side: THREE.DoubleSide }));
-      const w2 = w1.clone();
-      w1.position.x = -0.14;
-      w2.position.x = 0.14;
-      g.add(w1, w2);
-      yard.add(g);
-      this.birds.push({ obj: g, wings: [w1, w2], r: 6 + i * 2.2, h: 9 + i * 1.4, speed: 0.25 + i * 0.05, phase: i * 1.6, cx: i % 2 ? 5 : -5, cz: 12 });
-    }
-    const cloudGeo = k.track(new THREE.SphereGeometry(6, 10, 6));
-    for (let i = 0; i < 6; i++) {
-      const c = new THREE.Mesh(cloudGeo, k.basic("#FFFFFF", { transparent: true, opacity: 0.85 }));
-      c.scale.set(2.2, 0.5, 1);
-      c.position.set(-90 + i * 36, 55 + (i % 3) * 8, -60 - (i % 2) * 40);
-      this.root.add(c);
-      this.clouds.push(c);
-    }
-
-    // pupils in the yard: one waiting near the entrance, one walking around the plaza
-    const waiting = this.addStudent(6, new THREE.Vector3(-3.2, 0, 4.2), yard);
-    waiting.root.rotation.y = 0.6;
-    waiting.setLower("Stand");
-    waiting.setUpper("LookingAround");
-    const stroller = this.addStudent(7, new THREE.Vector3(5, 0, 7), yard);
-    this.walkers.push({ student: stroller, path: [new THREE.Vector3(5, 0, 7), new THREE.Vector3(5, 0, 15), new THREE.Vector3(-5, 0, 15), new THREE.Vector3(-5, 0, 7)], i: 1, speed: 0.75, pause: 0 });
-    this.env.audio.loop("birds", this.birds[0].obj, 0.5, 6);
-    this.env.audio.loop("birds", yard.children.find((c) => c.position.x === 12.5) ?? yard, 0.35, 5, 2.5);
-    this.env.audio.loop("steps", stroller.root, 0.25, 1.5);
   }
 
   // ── Corridor ──────────────────────────────────────────────────────────
@@ -337,94 +527,190 @@ export class SchoolWorld {
     if (this.built.corridor) return;
     this.built.corridor = true;
     const k = this.kit;
+    const M = this.M;
     const g = this.groups.corridor;
     const H = 3.2;
-    const floor = k.slab(-2.2, -0.02, -30, 2.2, 0.0, -0.3, k.mat(C.floor));
-    g.add(floor);
-    this.floors.push(floor);
-    // floor inlay: thin gold rhombus line down the middle
-    g.add(instanced(k, new THREE.BoxGeometry(0.4, 0.005, 0.4), k.mat(C.gold), Array.from({ length: 9 }, (_, i) => ({ x: 0, y: 0.004, z: -3 - i * 3, ry: Math.PI / 4 }))));
-    g.add(k.slab(-2.2, H, -30, 2.2, H + 0.1, -0.3, k.mat("#F4F1EA")));
-    g.add(instanced(k, new THREE.BoxGeometry(1.2, 0.03, 0.5), k.mat("#FFFFFF", { emissive: "#BDB5A4" }), Array.from({ length: 9 }, (_, i) => ({ x: 0, y: H - 0.02, z: -2 - i * 3.2 }))));
+    g.add(this.floor(k.slab(-2.2, -0.02, -30, 2.2, 0.0, -0.3, k.pbr({ tex: "porcelain" }))));
+    g.add(this.solid(k.slab(-2.32, H, -30.12, 2.32, H + 0.12, -0.3, k.pbr({ tex: "ceiling" }))));
+    for (let z = -2.4; z > -29.5; z -= 2.4) this.place(g, ledPanel(k, M, 0.6, 1.2), 0, H, z);
+    for (const sx of [-1, 1]) {
+      g.add(k.aoStrip(sx * 2.2, -0.3, sx * 2.2, -30, -sx, 0, 0, 0.3));
+      g.add(k.aoStrip(sx * 2.2, -0.3, sx * 2.2, -30, -sx, 0, H, 0.25, true));
+    }
+    g.add(k.aoStrip(-2.2, -30, 2.2, -30, 0, 1, 0, 0.3));
 
-    const doorsL = [{ z: -3, label: "1 «А» сынып", main: true }, { z: -16, label: "2 «А» сынып" }, { z: -24, label: "Кітапхана" }];
-    const doorsR = [{ z: -6, label: "Мұғалімдер бөлмесі" }, { z: -14, label: "1 «Ә» сынып" }, { z: -22, label: "Ас блогы" }];
-    this.wallX(g, -2.2, -1, doorsL.map((d) => d.z), H);
-    this.wallX(g, 2.2, 1, doorsR.map((d) => d.z), H);
-    // end wall with a big bright window
-    g.add(k.slab(-2.2, 0, -30.12, 2.2, H, -30, k.mat(C.ivoryWarm)));
-    const endWin = new THREE.Mesh(k.track(new THREE.PlaneGeometry(3.2, 1.9)), k.track(new THREE.MeshBasicMaterial({ map: this.skyWindowTexture() })));
-    endWin.position.set(0, 1.75, -29.98);
-    g.add(endWin, k.slab(-1.7, 0.75, -29.98, 1.7, 0.8, -29.8, k.mat("#FFFFFF")));
-    this.solids.push(...g.children.filter((c) => c !== floor));
+    const doorsL = [{ z: -3, label: "1 «А» сынып", no: "104", main: true }, { z: -16, label: "2 «А» сынып", no: "108" }, { z: -24, label: "Кітапхана", no: "112" }];
+    const doorsR = [{ z: -6, label: "Мұғалімдер бөлмесі", no: "105" }, { z: -14, label: "1 «Ә» сынып", no: "107" }, { z: -22, label: "Ас блогы", no: "111" }];
+    this.wallX(g, -1, doorsL.map((d) => d.z), H);
+    this.wallX(g, 1, doorsR.map((d) => d.z), H);
+    // end wall (inner face) around the window
+    const plaster = k.pbr({ tex: "plaster", color: "#F1ECE2" });
+    g.add(this.solid(k.slab(-2.2, 0, -30.12, -1.6, H, -30, plaster)), this.solid(k.slab(1.6, 0, -30.12, 2.2, H, -30, plaster)));
+    g.add(this.solid(k.slab(-1.6, 0, -30.12, 1.6, 0.8, -30, plaster)), this.solid(k.slab(-1.6, 2.7, -30.12, 1.6, H, -30, plaster)));
+    g.add(k.rbox(3.3, 0.04, 0.25, 0.01, M.stone, 0, 0.8, -29.98));
+    this.place(g, radiator(k, M, 2.4), 0, 0, -29.93);
 
     for (const d of [...doorsL.map((d) => ({ ...d, side: -1 })), ...doorsR.map((d) => ({ ...d, side: 1 }))]) {
-      const door = this.makeDoor(g, d.side * 2.2, d.z, d.side, d.label, !("main" in d));
+      const door = this.makeDoor(g, d.side, d.z, d.label, d.no, !("main" in d));
       if ("main" in d) this.classDoor = door;
     }
-    // lockers along the right wall
-    const lockers: { x: number; y: number; z: number }[] = [];
-    for (const [a, b] of [[-12.6, -7.0], [-20.6, -15.4], [-28.6, -23.4]]) for (let z = a + 0.25; z <= b; z += 0.48) lockers.push({ x: 1.93, y: 0.95, z });
-    g.add(instanced(k, new THREE.BoxGeometry(0.45, 1.9, 0.46), k.mat(C.emeraldSoft), lockers));
-    g.add(instanced(k, new THREE.BoxGeometry(0.01, 0.06, 0.2), k.mat(C.gold), lockers.map((l) => ({ ...l, x: 1.703, y: 1.2 }))));
-    g.add(instanced(k, new THREE.BoxGeometry(0.01, 0.015, 0.3), k.mat("#1d3a31"), lockers.flatMap((l) => [0.2, 0.25, 0.3].map((dy) => ({ ...l, x: 1.703, y: 1.6 + dy })))));
-    for (const [a, b] of [[-12.6, -7.0], [-20.6, -15.4], [-28.6, -23.4]]) this.blockers.push({ x0: 1.65, x1: 2.3, z0: a, z1: b });
-    this.interactables.push({
-      targets: [g.children[g.children.length - 3]],
-      label: () => "Оқушылар шкафы",
-      range: 2.5,
-      onSelect: () => this.env.info("Оқушылар шкафтары: әр оқушының өз шкафы бар. Сабақтан кейін кітаптар мен киім осында сақталады."),
+    // locker banks on the right wall
+    const runs: [number, number][] = [[-12.6, -7.0], [-20.6, -15.4], [-28.6, -23.4]];
+    runs.forEach(([a, b], i) => {
+      const n = Math.floor((b - a) / 0.4);
+      const bank = this.prop("locker", new THREE.Vector3(n * 0.4, 1.8, 0.45), () => lockers(k, M, n, i % 2 ? ["#2E5A4E", "#A9BBB0"] : ["#A9BBB0", "#2E5A4E"]));
+      this.place(g, bank, 2.2 - 0.235, 0, (a + b) / 2, -Math.PI / 2);
+      g.add(k.contact(0.8, b - a + 0.3, 1.95, (a + b) / 2, 0.003));
+      this.blockers.push({ x0: 1.65, x1: 2.3, z0: a, z1: b });
+      if (i === 0) {
+        const hb = this.hitbox(g, bank);
+        this.item({ targets: [hb], label: () => "Оқушылар шкафы", range: 2.5, onSelect: () => this.env.info("Оқушылар шкафтары: әр оқушының өз шкафы бар. Сабақтан кейін кітаптар мен киім осында сақталады.") });
+      }
     });
 
-    // information board
+    // information board (cork, oak frame)
     const boardTex = k.canvasTexture(1024, 640, (ctx, w, h) => {
-      ctx.fillStyle = "#F7F2E7";
+      ctx.fillStyle = "#B88B5E";
       ctx.fillRect(0, 0, w, h);
-      drawOrnamentStrip(ctx, w, 46, C.gold, C.emerald);
-      ctx.fillStyle = C.emerald;
-      ctx.font = '600 54px "Noto Serif", Georgia, serif';
+      for (let i = 0; i < 2600; i++) {
+        ctx.fillStyle = `rgba(${Math.random() > 0.5 ? "90,60,35" : "220,180,140"},0.25)`;
+        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+      ctx.fillStyle = "#FBF8F1";
+      roundRect(ctx, 300, 26, 424, 74, 8);
+      ctx.fill();
+      ctx.fillStyle = PAL.emerald;
+      ctx.font = '600 44px "Noto Serif", Georgia, serif';
       ctx.textAlign = "center";
-      ctx.fillText("Ақпарат тақтасы", w / 2, 120);
+      ctx.fillText("Ақпарат тақтасы", w / 2, 78);
       const cards = [
-        ["Сабақ кестесі", "1. Ана тілі · 2. Математика\n3. Дүниетану · 4. Дене шынықтыру"],
-        ["Мектеп жаңалықтары", "Жұма күні — «Кітап апталығы».\nБарлық сыныптар қатысады."],
-        ["Үздік оқушылар", "Әлия, Нұрлан, Аружан —\nматематика олимпиадасы"],
-        ["Ата-аналарға", "Ата-аналар жиналысы:\nсейсенбі, 18:00"],
-      ];
-      cards.forEach(([t, b], i) => {
-        const x = 40 + (i % 2) * 492;
-        const y = 160 + Math.floor(i / 2) * 230;
-        ctx.fillStyle = i % 3 === 0 ? "#FFFFFF" : "#FFF8E6";
-        roundRect(ctx, x, y, 452, 200, 16);
-        ctx.fill();
-        ctx.fillStyle = i === 2 ? C.wine : C.emerald;
-        ctx.fillRect(x, y, 10, 200);
+        ["Сабақ кестесі", "1. Ана тілі · 2. Математика\n3. Дүниетану · 4. Дене шынықтыру", -0.03],
+        ["Мектеп жаңалықтары", "Жұма күні — «Кітап апталығы».\nБарлық сыныптар қатысады.", 0.025],
+        ["Үздік оқушылар", "Әлия, Нұрлан, Аружан —\nматематика олимпиадасы", 0.02],
+        ["Ата-аналарға", "Ата-аналар жиналысы:\nсейсенбі, 18:00", -0.02],
+      ] as const;
+      cards.forEach(([t, b, rot], i) => {
+        const x = 50 + (i % 2) * 480;
+        const y = 140 + Math.floor(i / 2) * 240;
+        ctx.save();
+        ctx.translate(x + 215, y + 100);
+        ctx.rotate(rot);
+        ctx.fillStyle = "rgba(0,0,0,0.25)";
+        ctx.fillRect(-209, -94, 430, 200);
+        ctx.fillStyle = i % 2 ? "#FFFDF6" : "#FFFFFF";
+        ctx.fillRect(-215, -100, 430, 200);
+        ctx.fillStyle = i === 2 ? PAL.wine : PAL.emerald;
+        ctx.fillRect(-215, -100, 430, 10);
         ctx.textAlign = "left";
-        ctx.font = '600 34px "Noto Sans", Arial';
-        ctx.fillText(t, x + 32, y + 52);
-        ctx.fillStyle = C.graphite;
-        ctx.font = '400 27px "Noto Sans", Arial';
-        b.split("\n").forEach((line, j) => ctx.fillText(line, x + 32, y + 104 + j * 40));
+        ctx.font = '600 32px "Noto Sans", Arial';
+        ctx.fillText(t, -190, -40);
+        ctx.fillStyle = "#333";
+        ctx.font = '400 26px "Noto Sans", Arial';
+        b.split("\\n").join("\n").split("\n").forEach((line, j) => ctx.fillText(line, -190, 10 + j * 38));
+        ctx.fillStyle = ["#C0392B", "#2E86C1", "#27AE60", "#D4AC0D"][i];
+        ctx.beginPath();
+        ctx.arc(0, -86, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       });
     });
-    const info = new THREE.Mesh(k.track(new THREE.PlaneGeometry(2.6, 1.62)), k.track(new THREE.MeshLambertMaterial({ map: boardTex })));
+    const info = new THREE.Mesh(k.track(new THREE.PlaneGeometry(2.5, 1.56)), k.track(new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.85 })));
     info.rotation.y = Math.PI / 2;
-    info.position.set(-2.11, 1.6, -9.2);
-    g.add(info, k.slab(-2.18, 0.76, -10.55, -2.12, 2.44, -7.85, k.mat(C.woodDark)));
-    this.interactables.push({ targets: [info], label: () => "Ақпарат тақтасы", range: 3, onSelect: () => this.env.info("Ақпарат тақтасы: бүгін 2-сабақ — математика. 1 «А» сыныбы — дәліздің сол жағындағы бірінші есік.") });
+    info.position.set(-2.165, 1.55, -9.2);
+    g.add(info);
+    const ib = k.rbox(0.035, 1.66, 2.6, 0.006, M.oak, -2.185, 1.55, -9.2);
+    g.add(ib);
+    this.item({ targets: [info], label: () => "Ақпарат тақтасы", range: 3, onSelect: () => this.env.info("Ақпарат тақтасы: бүгін 2-сабақ — математика. 1 «А» сыныбы — дәліздің сол жағындағы бірінші есік.") });
 
-    // benches + plants
+    // children's drawings between the classroom door and the board
+    const drawings: ((ctx: CanvasRenderingContext2D, w: number, h: number) => void)[] = [
+      (ctx, w, h) => {
+        ctx.fillStyle = "#FFFDF7";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#F4C542";
+        ctx.beginPath();
+        ctx.arc(w * 0.78, h * 0.22, 40, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#7DB46C";
+        ctx.fillRect(0, h * 0.72, w, h * 0.28);
+        ctx.fillStyle = "#C0563F";
+        ctx.fillRect(w * 0.22, h * 0.44, w * 0.36, h * 0.3);
+        ctx.fillStyle = "#7A2E3A";
+        ctx.beginPath();
+        ctx.moveTo(w * 0.18, h * 0.46);
+        ctx.lineTo(w * 0.4, h * 0.28);
+        ctx.lineTo(w * 0.62, h * 0.46);
+        ctx.fill();
+      },
+      (ctx, w, h) => {
+        ctx.fillStyle = "#FFFDF7";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#2E86C1";
+        ctx.lineWidth = 6;
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.arc(w / 2, h * 0.9, 60 + i * 26, Math.PI, 0);
+          ctx.strokeStyle = ["#C0392B", "#E67E22", "#F1C40F", "#27AE60", "#2E86C1"][i];
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#333";
+        ctx.font = '600 30px "Noto Sans", Arial';
+        ctx.fillText("Аружан, 2 «А»", 20, 40);
+      },
+      (ctx, w, h) => {
+        ctx.fillStyle = "#FFFDF7";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#5B8C3A";
+        ctx.beginPath();
+        ctx.arc(w / 2, h * 0.38, 90, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#7A5230";
+        ctx.fillRect(w / 2 - 14, h * 0.5, 28, h * 0.4);
+        ctx.fillStyle = "#C0392B";
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          ctx.arc(w / 2 - 60 + (i % 3) * 55, h * 0.3 + Math.floor(i / 3) * 60, 11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      },
+    ];
+    drawings.forEach((d, i) => {
+      const p = framedPoster(k, M, 0.5, 0.38, d, M.whiteLam);
+      this.place(g, p, -2.2, 1.55 + (i % 2) * 0.12, -4.6 - i * 0.85, Math.PI / 2);
+    });
+
+    // benches, plants, water cooler, fire extinguisher, clock, exit sign
     for (const z of [-11.5, -19.5]) {
-      g.add(k.box(0.45, 0.08, 1.6, k.mat(C.wood), -1.85, 0.45, z), k.box(0.4, 0.42, 0.06, k.mat(C.graphite), -1.85, 0.22, z - 0.7), k.box(0.4, 0.42, 0.06, k.mat(C.graphite), -1.85, 0.22, z + 0.7));
+      this.place(g, bench(k, M, 1.6), -1.95, 0, z, Math.PI / 2);
+      g.add(k.contact(0.8, 1.9, -1.95, z, 0.003));
       this.blockers.push({ x0: -2.2, x1: -1.5, z0: z - 0.9, z1: z + 0.9 });
     }
-    for (const z of [-27.5, -1.2]) {
-      g.add(k.box(0.4, 0.45, 0.4, k.mat(C.wine), -1.85, 0.22, z));
-      const leaf = new THREE.Mesh(k.track(new THREE.IcosahedronGeometry(0.42, 1)), k.mat("#4F7D45"));
-      leaf.position.set(-1.85, 0.85, z);
-      g.add(leaf);
+    for (const z of [-27.6, -1.2]) {
+      const p = this.prop("plant", new THREE.Vector3(0.6, 1.25, 0.6), () => plant(k, M, 1.25, "#D9D3C7"));
+      this.place(g, p, -1.85, 0, z);
+      g.add(k.contact(0.7, 0.7, -1.85, z, 0.003));
       this.blockers.push({ x0: -2.2, x1: -1.5, z0: z - 0.35, z1: z + 0.35 });
     }
+    const cooler = new THREE.Group();
+    cooler.add(k.rbox(0.32, 1.0, 0.32, 0.03, M.whiteLam, 0, 0.5, 0));
+    cooler.add(k.rbox(0.12, 0.08, 0.06, 0.01, M.black, 0, 0.82, 0.17));
+    cooler.add(k.cyl(0.13, 0.13, 0.4, k.pbr({ color: "#9CC7DE", rough: 0.05, transparent: true, opacity: 0.55, env: 1.4 }), 0, 1.22, 0, 24));
+    this.place(g, cooler, 1.95, 0, -2.3, -Math.PI / 2);
+    g.add(k.contact(0.55, 0.55, 1.95, -2.3, 0.003));
+    this.blockers.push({ x0: 1.7, x1: 2.3, z0: -2.6, z1: -2.0 });
+    const ext = new THREE.Group();
+    ext.add(k.rbox(0.3, 0.6, 0.18, 0.01, k.pbr({ color: "#B3261E", rough: 0.4 }), 0, 1.0, 0.09));
+    ext.add(k.box(0.24, 0.46, 0.005, M.glass, 0, 1.0, 0.182));
+    ext.add(k.cyl(0.07, 0.07, 0.4, k.pbr({ color: "#C62828", rough: 0.3, metal: 0.3 }), 0, 0.98, 0.09, 16));
+    this.place(g, ext, -2.2, 0, -13.2, Math.PI / 2);
+    const clock = wallClock(k, M);
+    this.place(g, clock.group, 2.2, 2.55, -10.2, -Math.PI / 2);
+    clock.dynamic.forEach((d) => this.keep.add(d));
+    this.clocks.push(clock.update);
+    const exit = k.sign("ШЫҒУ  ⟶", 0.42, 0.16, { bg: "#1E8E4A", fg: "#FFFFFF", glow: true, px: 128 });
+    exit.position.set(1.0, 2.85, -0.31);
+    exit.rotation.y = Math.PI;
+    g.add(exit);
 
     // pupils: two walking up and down, two talking by the lockers
     const w1 = this.addStudent(1, new THREE.Vector3(0.9, 0, -2), g);
@@ -445,14 +731,19 @@ export class SchoolWorld {
     this.env.audio.loop("steps", w1.root, 0.3, 1.5);
     this.env.audio.loop("steps", w2.root, 0.3, 1.5, 0.3);
     this.env.audio.loop("murmur", w2.root, 0.3, 2, 3.1);
+    this.bake(g);
   }
 
-  /** Corridor wall at x with door openings (1 m wide) at the given z centres. */
-  private wallX(g: THREE.Group, x: number, side: number, doorZ: number[], H: number) {
+  /** Corridor wall (side -1 = west, +1 = east) with 1.1 m door openings at the given z centres. */
+  private wallX(g: THREE.Group, side: number, doorZ: number[], H: number) {
     const k = this.kit;
-    const t = 0.12;
-    const xa = side < 0 ? x - t : x;
-    const xb = side < 0 ? x : x + t;
+    const M = this.M;
+    const face = 2.2 * side;
+    const xa = side < 0 ? -2.32 : 2.2;
+    const xb = side < 0 ? -2.2 : 2.32;
+    const plaster = k.pbr({ tex: "plaster", color: "#F1ECE2" });
+    const wains = k.pbr({ tex: "panel", color: "#E6D2B5" });
+    const skirt = k.pbr({ color: "#3A3D3F", rough: 0.5 });
     const cuts = [...doorZ].sort((a, b) => b - a);
     let z = -0.3;
     const segs: [number, number][] = [];
@@ -461,35 +752,57 @@ export class SchoolWorld {
       z = dz - 0.55;
     }
     segs.push([-30, z]);
+    const inner = side < 0 ? xb : xa; // corridor-side surface
+    const d = -side; // direction into the corridor
     for (const [z0, z1] of segs) {
       if (z1 - z0 < 0.01) continue;
-      g.add(k.slab(xa, 1.1, z0, xb, H, z1, k.mat(C.ivoryWarm)), k.slab(xa, 0, z0, xb, 1.1, z1, k.mat("#B9C4BC")));
-      const inner = side < 0 ? xb + 0.005 : xa - 0.005;
-      g.add(k.slab(inner - 0.005, 1.08, z0, inner + 0.005, 1.13, z1, k.mat(C.gold)));
+      g.add(this.solid(k.slab(xa, 0, z0, xb, H, z1, plaster)));
+      // wainscot panelling with oak cap and dark skirting
+      g.add(k.slab(Math.min(inner, inner + d * 0.016), 0.1, z0, Math.max(inner, inner + d * 0.016), 1.1, z1, wains));
+      g.add(k.rbox(0.04, 0.035, z1 - z0, 0.008, M.oak, inner + d * 0.02, 1.115, (z0 + z1) / 2));
+      g.add(k.slab(Math.min(inner, inner + d * 0.02), 0, z0, Math.max(inner, inner + d * 0.02), 0.1, z1, skirt));
     }
-    for (const dz of cuts) g.add(k.slab(xa, 2.2, dz - 0.55, xb, H, dz + 0.55, k.mat(C.ivoryWarm)));
+    for (const dz of cuts) g.add(this.solid(k.slab(xa, 2.15, dz - 0.55, xb, H, dz + 0.55, plaster)));
+    void face;
   }
 
-  /** Door leaf in a corridor wall; `side` -1 = left wall (opens into the classroom). */
-  private makeDoor(g: THREE.Group, x: number, z: number, side: number, label: string, locked: boolean) {
+  /** Door in a corridor wall; side -1 = west wall (opens into the classroom). */
+  private makeDoor(g: THREE.Group, side: number, z: number, label: string, no: string, locked: boolean) {
     const k = this.kit;
+    const M = this.M;
+    const x = side * 2.26;
     const pivot = new THREE.Group();
     pivot.position.set(x, 0, z + 0.5);
-    const leaf = new THREE.Group();
-    leaf.add(k.box(0.05, 2.15, 1.0, k.mat(C.wine), 0, 1.075, -0.5));
-    leaf.add(k.box(0.06, 0.6, 0.35, k.mat("#9FC1C9", { emissive: "#2a3d42" }), 0, 1.6, -0.5));
-    leaf.add(k.box(0.12, 0.05, 0.16, k.mat(C.gold), -side * 0.04, 1.05, -0.88));
+    const leaf = doorLeaf(k, M, { width: 1.0, height: 2.12, leafMat: k.pbr({ tex: "veneer", color: "#D8C3A5" }), glass: M.frosted, handleSide: 1, vision: "strip" });
+    leaf.rotation.y = Math.PI / 2;
+    leaf.updateMatrix();
+    bakeStatic(leaf, new Set(), new Map(), k);
     pivot.add(leaf);
     g.add(pivot);
-    // frame + plaque
-    g.add(k.slab(x - 0.07, 2.15, z - 0.58, x + 0.07, 2.22, z + 0.58, k.mat(C.gold)));
-    const plaque = k.sign(label, 0.95, 0.22, { bg: C.emerald, fg: "#F2EDE2" });
+    // frames on both faces
+    for (const s of [-1, 1]) {
+      const f = doorFrame(k, M, 1.1, 2.15, M.whiteLam);
+      f.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2;
+      f.position.set(side * 2.26 + s * 0.06, 0, z);
+      if (s * side < 0 || !locked) g.add(f);
+    }
+    // rooms behind locked doors are not modelled: close the opening behind the leaf
+    if (locked) g.add(k.slab(side < 0 ? -2.55 : 2.34, 0, z - 0.62, side < 0 ? -2.34 : 2.55, 2.2, z + 0.62, k.pbr({ color: "#5E5A52", rough: 0.9 })));
+    // room sign: number + name
+    const plaque = k.sign(`${no}   ${label}`, 0.62, 0.16, { bg: "#F7F4EE", fg: PAL.emerald, px: 128, border: PAL.gold });
     plaque.rotation.y = -side * Math.PI / 2;
-    plaque.position.set(x - side * 0.075, 2.45, z);
+    plaque.position.set(x - side * 0.075, 1.62, z - 0.95);
     g.add(plaque);
-    const door = new Door([{ pivot, angle: side < 0 ? 1.45 : -1.45 }], locked ? null : { x0: -2.75, x1: -1.6, z0: -3.4, z1: -2.6 }, label, locked, new THREE.Vector3(x, 1.2, z));
+    const door = new Door(
+      [{ pivot, angle: side < 0 ? 1.45 : -1.45 }],
+      locked ? null : { x0: -2.75, x1: -1.6, z0: -3.4, z1: -2.6 },
+      label,
+      locked,
+      new THREE.Vector3(x, 1.2, z),
+      locked ? null : [new THREE.Vector3(-1.2, 0, z), new THREE.Vector3(-3.7, 0, z)],
+    );
     this.doors.push(door);
-    this.interactables.push({
+    this.item({
       targets: [pivot],
       label: () => (locked ? `${label} · жабық` : door.open ? "Есікті жабу" : `${label} · есікті ашу`),
       range: 2.6,
@@ -501,7 +814,10 @@ export class SchoolWorld {
         }
         door.toggle();
         this.env.audio.play("door", door.anchor, 0.9, this.root);
-        if (door.open) this.ensureClassroom();
+        if (door.open) {
+          this.ensureClassroom();
+          this.env.onDoorOpened(door);
+        }
       },
     });
     return door;
@@ -513,59 +829,63 @@ export class SchoolWorld {
     this.ensureCorridor();
     this.built.classroom = true;
     const k = this.kit;
+    const M = this.M;
     const g = this.groups.classroom;
     const H = 3.2;
     const X0 = -11.6;
     const X1 = -2.32;
     const Z0 = -11;
     const Z1 = -0.3;
-    const floor = k.slab(X0, -0.02, Z0, X1, 0.0, Z1, k.mat("#C29A6B"));
-    g.add(floor);
-    this.floors.push(floor);
-    // parquet stripes
-    g.add(instanced(k, new THREE.BoxGeometry(9.2, 0.003, 0.02), k.mat("#A9825A"), Array.from({ length: 13 }, (_, i) => ({ x: (X0 + X1) / 2, y: 0.002, z: Z0 + 0.4 + i * 0.8 }))));
-    g.add(k.slab(X0, H, Z0, X1, H + 0.1, Z1, k.mat("#F6F3EC")));
-    g.add(instanced(k, new THREE.BoxGeometry(1.4, 0.03, 0.6), k.mat("#FFFFFF", { emissive: "#C9C1AF" }), [-9.4, -6.9, -4.4].flatMap((x) => [-8, -4.5].map((z) => ({ x, y: H - 0.02, z })))));
-    const wall = k.mat(C.ivory);
-    const low = k.mat("#C7D1C6");
-    // front wall (board), back wall, window wall
-    g.add(k.slab(X0, 0, Z0 - 0.12, X1, H, Z0, wall), k.slab(X0, 0, Z1 - 0.02, X1, H, Z1, wall));
-    g.add(k.slab(X0 - 0.12, 0, Z0, X0, H, Z1, wall), k.slab(X0, 0, Z0, X0 + 0.02, 0.85, Z1, low));
-    g.add(k.slab(X0, 0, Z1 - 0.04, X1, 0.85, Z1 - 0.02, low));
-    this.solids.push(...g.children.filter((c) => c !== floor));
-    // ornament frieze under the ceiling
-    const frieze = k.canvasTexture(1024, 40, (ctx, w, h) => drawOrnamentStrip(ctx, w, h, C.gold, null));
+    const plaster = k.pbr({ tex: "plaster", color: "#F3EFE6" });
+    g.add(this.floor(k.slab(X0, -0.02, Z0, X1, 0.0, Z1, k.pbr({ tex: "parquet" }))));
+    g.add(this.solid(k.slab(X0, H, Z0, X1, H + 0.12, Z1, k.pbr({ tex: "ceiling" }))));
+    g.add(this.solid(k.slab(X0, 0, Z0 - 0.12, X1, H, Z0, k.pbr({ tex: "plaster", color: "#E9E4D6" }))));
+    g.add(this.solid(k.slab(X0, 0, Z1 - 0.012, X1, H, Z1, plaster)));
+    for (const x of [-9.6, -7.0, -4.4]) for (const z of [-8.2, -3.8]) this.place(g, ledPanel(k, M, 0.6, 1.2), x, H, z, Math.PI / 2);
+    // AO along all wall bases and ceiling edges
+    g.add(k.aoStrip(X0, Z0, X1, Z0, 0, 1, 0, 0.3), k.aoStrip(X0, Z1 - 0.012, X1, Z1 - 0.012, 0, -1, 0, 0.3));
+    g.add(k.aoStrip(X0, Z0, X0, Z1, 1, 0, 0, 0.3), k.aoStrip(X1, Z0, X1, Z1, -1, 0, 0, 0.3));
+    g.add(k.aoStrip(X0, Z0, X1, Z0, 0, 1, H, 0.25, true), k.aoStrip(X0, Z0, X0, Z1, 1, 0, H, 0.25, true), k.aoStrip(X1, Z0, X1, Z1, -1, 0, H, 0.25, true), k.aoStrip(X0, Z1 - 0.012, X1, Z1 - 0.012, 0, -1, H, 0.25, true));
+    // skirting
+    const skirt = k.pbr({ tex: "veneer", color: "#B9A07F" });
+    g.add(k.slab(X0, 0, Z0, X1, 0.08, Z0 + 0.015, skirt), k.slab(X0, 0, Z1 - 0.027, X1, 0.08, Z1 - 0.012, skirt));
+    g.add(k.slab(X1 - 0.015, 0, Z0, X1, 0.08, -3.55, skirt), k.slab(X1 - 0.015, 0, -2.45, X1, 0.08, Z1, skirt));
+    // ornament frieze along the front wall
+    const frieze = k.canvasTexture(1024, 40, (ctx, w, h) => drawOrnamentStrip(ctx, w, h, PAL.gold, null));
     frieze.wrapS = THREE.RepeatWrapping;
     frieze.repeat.set(2, 1);
-    const fz = new THREE.Mesh(k.track(new THREE.PlaneGeometry(9.2, 0.22)), k.track(new THREE.MeshBasicMaterial({ map: frieze, transparent: true })));
-    fz.position.set((X0 + X1) / 2, 3.07, Z0 + 0.01);
+    const fz = new THREE.Mesh(k.track(new THREE.PlaneGeometry(9.2, 0.18)), k.track(new THREE.MeshStandardMaterial({ map: frieze, transparent: true, roughness: 0.5 })));
+    fz.position.set((X0 + X1) / 2, 2.95, Z0 + 0.005);
     g.add(fz);
 
-    // windows (left wall) with bright morning light
-    const skyTex = this.skyWindowTexture();
-    for (const z of [-8.8, -5.4, -2]) {
-      const w = new THREE.Mesh(k.track(new THREE.PlaneGeometry(2.3, 1.6)), k.track(new THREE.MeshBasicMaterial({ map: skyTex })));
-      w.rotation.y = Math.PI / 2;
-      w.position.set(X0 + 0.01, 1.75, z);
-      g.add(w);
-      g.add(k.slab(X0, 0.9, z - 1.2, X0 + 0.25, 0.95, z + 1.2, k.mat("#FFFFFF")));
-      g.add(k.slab(X0 + 0.01, 0.95, z - 0.02, X0 + 0.03, 2.55, z + 0.02, k.mat("#FFFFFF")), k.slab(X0 + 0.01, 1.73, z - 1.15, X0 + 0.03, 1.77, z + 1.15, k.mat("#FFFFFF")));
-      for (const s of [-1, 1]) g.add(k.slab(X0 + 0.05, 0.95, z + s * 1.15 - 0.2, X0 + 0.12, 2.75, z + s * 1.15 + 0.2, k.mat("#E7D8BE")));
-      const pot = k.box(0.18, 0.16, 0.18, k.mat(C.wine), X0 + 0.13, 1.03, z + 0.6);
-      const plant = new THREE.Mesh(k.track(new THREE.IcosahedronGeometry(0.16, 0)), k.mat("#5B8A4C"));
-      plant.position.set(X0 + 0.13, 1.25, z + 0.6);
-      g.add(pot, plant);
-    }
-    const sun = new THREE.PointLight("#FFE9C4", 6, 9, 1.6);
-    sun.position.set(-8, 2.6, -5.5);
-    g.add(sun);
+    // windows (interior side): stone sills, radiators, roller blinds, plants
+    [-8.8, -5.4, -2.0].forEach((z, i) => {
+      g.add(k.rbox(0.28, 0.035, 2.5, 0.008, M.stone, X0 + 0.12, 0.9, z));
+      this.place(g, radiator(k, M, 1.6), X0 + 0.07, 0, z, Math.PI / 2);
+      this.place(g, rollerBlind(k, 2.4, [0.55, 0.35, 0.7][i]), X0 + 0.12, 2.58, z, Math.PI / 2);
+      for (const dz of [-0.75, 0.7]) {
+        const p = plant(k, M, 0.45, i % 2 ? "#C7D1C6" : "#E9E4DA");
+        this.place(g, p, X0 + 0.15, 0.92, z + dz);
+      }
+    });
+    this.item({
+      targets: [this.hitbox(g, this.place(g, new THREE.Group(), X0 + 0.05, 0.9, -5.4)).translateY(0)],
+      label: () => "Терезе",
+      range: 2.4,
+      onSelect: () => this.env.info("Терезе: таңғы күн сыныпты жарықтандырып тұр. Жалюзиді түсіріп, тақтадағы шағылысты азайтуға болады."),
+    });
+    // (the window hitbox above is replaced by a proper one below)
+    this.interactables.pop();
+    const winHit = new THREE.Mesh(k.track(new THREE.BoxGeometry(0.1, 1.7, 8.6)), this.hitMat());
+    winHit.position.set(X0 + 0.04, 1.75, -5.4);
+    g.add(winHit);
+    this.item({ targets: [winHit], label: () => "Терезе", range: 2.6, onSelect: () => this.env.info("Терезе: таңғы күн сыныпты жарықтандырып тұр. Таза ауа мен жарық — сабаққа зейін қоюға көмектеседі.") });
 
-    // interactive board + alphabet strip + teacher desk
-    this.boardTex = k.canvasTexture(1024, 576, (ctx, w, h) => this.drawBoard(ctx, w, h));
-    const screen = new THREE.Mesh(k.track(new THREE.PlaneGeometry(3.4, 1.9)), k.track(new THREE.MeshBasicMaterial({ map: this.boardTex })));
-    screen.position.set(-6.9, 1.65, Z0 + 0.06);
-    g.add(k.slab(-8.75, 0.66, Z0, -5.05, 2.64, Z0 + 0.05, k.mat(C.graphite)), screen);
-    g.add(k.slab(-8.75, 0.66, Z0, -5.05, 0.7, Z0 + 0.12, k.mat(C.gold)));
+    // smart board + whiteboards + alphabet strip
+    this.boardTex = k.canvasTexture(1280, 720, (ctx, w, h) => this.drawBoard(ctx, w, h));
+    const board = smartBoard(k, M, this.boardTex);
+    this.place(g, board.group, -7.3, 0, Z0);
+    this.keep.add(board.screen);
     const abc = k.canvasTexture(2048, 96, (ctx, w, h) => {
       ctx.fillStyle = "#FBF8F1";
       ctx.fillRect(0, 0, w, h);
@@ -574,147 +894,243 @@ export class SchoolWorld {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       letters.forEach((l, i) => {
-        ctx.fillStyle = "ӘҒҚҢӨҰҮҺІ".includes(l) ? C.wine : C.emerald;
+        ctx.fillStyle = "ӘҒҚҢӨҰҮҺІ".includes(l) ? PAL.wine : PAL.emerald;
         ctx.fillText(l, 30 + (i * (w - 60)) / (letters.length - 1), h / 2 + 3);
       });
     });
-    const abcMesh = new THREE.Mesh(k.track(new THREE.PlaneGeometry(6.6, 0.3)), k.track(new THREE.MeshBasicMaterial({ map: abc })));
-    abcMesh.position.set(-6.9, 2.8, Z0 + 0.02);
+    const abcMesh = new THREE.Mesh(k.track(new THREE.PlaneGeometry(4.6, 0.22)), k.track(new THREE.MeshStandardMaterial({ map: abc, roughness: 0.6 })));
+    abcMesh.position.set(-7.3, 2.5, Z0 + 0.01);
     g.add(abcMesh);
-    // board buttons
-    const btn = (label: string, x: number, act: () => void, title: string) => {
-      const b = k.sign(label, 0.42, 0.22, { bg: C.emerald, fg: "#F2EDE2", px: 128 });
-      b.position.set(x, 0.52, Z0 + 0.14);
-      b.rotation.x = -0.35;
-      const base = k.box(0.46, 0.26, 0.04, k.mat(C.gold), x, 0.515, Z0 + 0.115);
-      base.rotation.x = -0.35;
-      base.updateMatrix();
-      g.add(base, b);
-      this.interactables.push({ targets: [b], label: () => title, range: 3, onSelect: act, glow: [base] });
+    // board control buttons on the console under the screen
+    const btn = (labelText: string, dx: number, act: () => void, title: string) => {
+      const b = k.sign(labelText, 0.26, 0.1, { bg: PAL.emerald, fg: "#F2EDE2", px: 128, glow: true });
+      b.position.set(-7.3 + dx, board.controlY + 0.032, Z0 + 0.1);
+      b.rotation.x = -1.0;
+      g.add(b);
+      this.item({ targets: [b], label: () => title, range: 3, onSelect: act });
     };
-    btn("◀", -7.6, () => this.setSlide(this.slide - 1), "Алдыңғы слайд");
-    btn("ҚОСУ", -6.9, () => this.toggleBoard(), "Тақтаны қосу / өшіру");
-    btn("▶", -6.2, () => this.setSlide(this.slide + 1), "Келесі слайд");
-    this.interactables.push({
-      targets: [screen],
+    btn("◀", -0.32, () => this.setSlide(this.slide - 1), "Алдыңғы слайд");
+    btn("ҚОСУ", 0, () => this.toggleBoard(), "Тақтаны қосу / өшіру");
+    btn("▶", 0.32, () => this.setSlide(this.slide + 1), "Келесі слайд");
+    this.item({
+      targets: [board.screen],
       label: () => (this.boardOn ? "Тақта · келесі слайд" : "Интерактивті тақтаны қосу"),
       range: 4.5,
       onSelect: () => (this.boardOn ? this.setSlide(this.slide + 1) : this.toggleBoard()),
     });
+    this.blockers.push({ x0: -9.6, x1: -5.0, z0: -11, z1: -10.7 });
 
-    // teacher desk, chair, globe, journal
-    const td = new THREE.Group();
-    td.position.set(-4.2, 0, -9.2);
-    td.add(k.box(1.5, 0.06, 0.75, k.mat(C.woodDark), 0, 0.76, 0), k.box(1.5, 0.7, 0.04, k.mat(C.woodDark), 0, 0.38, 0.35), k.box(0.04, 0.73, 0.72, k.mat(C.woodDark), -0.73, 0.37, 0), k.box(0.04, 0.73, 0.72, k.mat(C.woodDark), 0.73, 0.37, 0));
-    td.add(k.box(0.5, 0.45, 0.5, k.mat(C.emerald), 0.1, 0.45, -0.75));
-    const journal = k.box(0.32, 0.03, 0.24, k.mat(C.wine), -0.35, 0.805, 0.05);
-    td.add(journal);
-    this.globe = new THREE.Mesh(k.track(new THREE.SphereGeometry(0.15, 16, 12)), k.mat("#4A88B8"));
-    this.globe.position.set(0.45, 1.0, 0);
-    const land = new THREE.Mesh(k.track(new THREE.SphereGeometry(0.152, 10, 8, 0, 2, 0.6, 1.4)), k.mat("#7FA35B"));
-    this.globe.add(land);
-    td.add(this.globe, k.box(0.04, 0.12, 0.04, k.mat(C.gold), 0.45, 0.84, 0));
-    g.add(td);
-    this.blockers.push({ x0: -5.1, x1: -3.3, z0: -10.2, z1: -8.7 });
-    this.interactables.push({ targets: [this.globe], label: () => "Глобус", range: 2.6, onSelect: () => { this.globeSpin = 6; this.env.info("Глобус: Қазақстанды тауып көрсетіңіз — дүниетану сабағына пайдалы құрал."); } });
-    this.interactables.push({ targets: [journal], label: () => "Сынып журналы", range: 2.6, onSelect: () => this.env.info("Сынып журналы: бүгін 6 оқушы қатысып отыр. Сабақ жоспары: көбейтудің мағынасы, ауыстырымдылық қасиеті, рефлексия.") });
+    // teacher's desk, office chair, monitor, globe, journal, stationery
+    const td = this.prop("teacherDesk", new THREE.Vector3(1.5, 0.76, 0.75), () => teacherDesk(k, M).group);
+    this.place(g, td, -3.9, 0, -9.0);
+    g.add(k.contact(1.9, 1.1, -3.9, -9.0, 0.003));
+    const chair = this.prop("teacherChair", new THREE.Vector3(0.6, 1.1, 0.6), () => officeChair(k, M));
+    this.place(g, chair, -3.75, 0, -9.85, 0.25);
+    g.add(k.contact(0.8, 0.8, -3.75, -9.85, 0.003));
+    const mon = monitor(k, M, appScreen(k, "Электронды журнал · 1 «А»", PAL.emerald));
+    this.place(g, mon.group, -3.5, 0.75, -9.12, Math.PI);
+    const journal = k.rbox(0.32, 0.025, 0.24, 0.004, k.pbr({ color: PAL.wine, rough: 0.6 }), -4.0, 0.765, -8.82);
+    g.add(journal);
+    for (let i = 0; i < 3; i++) g.add(k.rbox(0.26, 0.022, 0.2, 0.003, k.pbr({ color: ["#2D4157", "#1F4A3F", "#B88A4A"][i], rough: 0.7 }), -4.5, 0.762 + i * 0.023, -9.2));
+    g.add(k.cyl(0.035, 0.03, 0.1, k.pbr({ color: "#ECE7DD", rough: 0.3 }), -4.25, 0.8, -9.25, 16));
+    for (let i = 0; i < 3; i++) g.add(k.cyl(0.004, 0.004, 0.14, k.pbr({ color: ["#2D4157", "#7A2E3A", "#1F4A3F"][i], rough: 0.4 }), -4.25 + (i - 1) * 0.01, 0.87, -9.25, 6));
+    const globe = new THREE.Group();
+    globe.position.set(-4.5, 0.75, -8.82);
+    globe.add(k.cyl(0.07, 0.08, 0.02, M.darkAlu, 0, 0.01, 0, 20));
+    globe.add(k.cyl(0.008, 0.008, 0.12, M.chrome, 0, 0.08, 0, 8));
+    const sphere = new THREE.Group();
+    sphere.position.y = 0.3;
+    sphere.rotation.z = 0.41;
+    const globeTex = k.canvasTexture(512, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#3D7EB0";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#8DB36A";
+      const blobs = [[120, 80, 70, 50], [150, 170, 40, 60], [270, 70, 60, 40], [330, 100, 110, 60], [300, 170, 50, 50], [440, 190, 40, 25], [380, 60, 60, 30]];
+      for (const [x, y, rx, ry] of blobs) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#EEF3F6";
+      ctx.fillRect(0, 0, w, 14);
+      ctx.fillRect(0, h - 18, w, 18);
+    });
+    const ball = new THREE.Mesh(k.track(new THREE.SphereGeometry(0.15, 32, 20)), k.track(new THREE.MeshStandardMaterial({ map: globeTex, roughness: 0.35 })));
+    ball.castShadow = true;
+    sphere.add(ball);
+    sphere.add(new THREE.Mesh(k.track(new THREE.TorusGeometry(0.165, 0.005, 6, 40, Math.PI * 1.2)), M.chrome));
+    globe.add(sphere);
+    g.add(globe);
+    this.globe = sphere;
+    this.keep.add(globe);
+    this.item({ targets: [ball], label: () => "Глобус", range: 2.6, onSelect: () => { this.globeSpin = 6; this.env.info("Глобус: Қазақстанды тауып көрсетіңіз — дүниетану сабағына пайдалы құрал."); } });
+    this.item({ targets: [journal], label: () => "Сынып журналы", range: 2.6, onSelect: () => this.env.info("Сынып журналы: бүгін 10 оқушы қатысып отыр. Сабақ жоспары: көбейтудің мағынасы, ауыстырымдылық қасиеті, рефлексия.") });
+    this.blockers.push({ x0: -4.8, x1: -3.0, z0: -10.4, z1: -8.5 });
 
-    // bookshelf on the back wall
-    const shelf = new THREE.Group();
-    shelf.position.set(-7, 0, -0.55);
-    shelf.add(k.box(3.2, 1.6, 0.4, k.mat(C.wood), 0, 0.8, 0));
-    const books: { x: number; y: number; z: number; sy?: number }[] = [];
-    const bookColors = [C.wine, C.emerald, "#2D3A4A", C.gold, "#8A4E3B"];
-    for (const y of [0.45, 1.05]) for (let x = -1.45; x < 1.45; x += 0.07) books.push({ x, y, z: -0.12, sy: 0.85 + Math.abs((x * 31) % 0.2) });
-    bookColors.forEach((col, ci) => shelf.add(instanced(k, new THREE.BoxGeometry(0.055, 0.38, 0.26), k.mat(col), books.filter((_, i) => i % bookColors.length === ci))));
-    g.add(shelf);
-    this.blockers.push({ x0: -8.7, x1: -5.3, z0: -1.0, z1: -0.3 });
-    this.interactables.push({ targets: [shelf], label: () => "Кітап сөресі", range: 2.6, onSelect: () => this.env.info("Кітап сөресі: «Әліппе», «Ана тілі», «Математика», «Дүниетану» оқулықтары және ертегілер жинағы.") });
+    // tall storage cabinet (front-left corner)
+    const cab = new THREE.Group();
+    cab.add(k.rbox(0.9, 2.0, 0.5, 0.006, M.whiteLam, 0, 1.0, 0));
+    for (const sx of [-1, 1]) {
+      cab.add(k.rbox(0.44, 1.96, 0.02, 0.004, M.oak, sx * 0.225, 1.0, 0.255));
+      cab.add(k.rbox(0.015, 0.22, 0.025, 0.006, M.chrome, sx * 0.04, 1.05, 0.28));
+    }
+    this.place(g, cab, -11.05, 0, -10.45);
+    g.add(k.contact(1.1, 0.7, -11.05, -10.45, 0.003));
+    this.blockers.push({ x0: -11.6, x1: -10.5, z0: -11, z1: -10.1 });
 
-    // posters on the corridor-side wall
-    const poster = (title: string, lines: string[], z: number, accent: string) => {
-      const tex = k.canvasTexture(512, 640, (ctx, w, h) => {
-        ctx.fillStyle = "#FFFDF8";
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = accent;
-        ctx.fillRect(0, 0, w, 110);
-        ctx.fillStyle = "#F2EDE2";
-        ctx.font = '600 44px "Noto Serif", Georgia';
-        ctx.textAlign = "center";
-        ctx.fillText(title, w / 2, 72);
-        ctx.fillStyle = C.graphite;
-        ctx.font = '500 34px "Noto Sans", Arial';
-        lines.forEach((l, i) => ctx.fillText(l, w / 2, 180 + i * 60));
-      });
-      const m = new THREE.Mesh(k.track(new THREE.PlaneGeometry(0.9, 1.12)), k.track(new THREE.MeshLambertMaterial({ map: tex })));
-      m.rotation.y = -Math.PI / 2;
-      m.position.set(X1 - 0.02, 1.7, z);
-      g.add(m);
+    // wall clock (back wall, facing the teacher), posters, coat hooks
+    const clock = wallClock(k, M);
+    this.place(g, clock.group, -6.2, 2.45, Z1 - 0.012, Math.PI);
+    clock.dynamic.forEach((d) => this.keep.add(d));
+    this.clocks.push(clock.update);
+    const poster = (title: string, lines: string[], accent: string) => (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+      ctx.fillStyle = "#FFFDF8";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, w, h * 0.17);
+      ctx.fillStyle = "#F2EDE2";
+      ctx.font = `600 ${Math.round(w * 0.085)}px "Noto Serif", Georgia`;
+      ctx.textAlign = "center";
+      ctx.fillText(title, w / 2, h * 0.115);
+      ctx.fillStyle = "#292B29";
+      ctx.font = `500 ${Math.round(w * 0.065)}px "Noto Sans", Arial`;
+      lines.forEach((l, i) => ctx.fillText(l, w / 2, h * 0.28 + i * h * 0.1));
     };
-    poster("Көбейту кестесі", ["2 × 2 = 4", "2 × 3 = 6", "3 × 3 = 9", "3 × 4 = 12", "4 × 4 = 16", "5 × 5 = 25", "…"], -8.5, C.emerald);
-    poster("Сынып ережесі", ["Бір-бірімізді", "тыңдаймыз", "Қол көтеріп", "сөйлейміз", "Қателесуден", "қорықпаймыз"], -6.2, C.wine);
+    this.place(g, framedPoster(k, M, 0.7, 0.9, poster("Көбейту кестесі", ["2 × 2 = 4", "2 × 3 = 6", "3 × 3 = 9", "3 × 4 = 12", "4 × 4 = 16", "5 × 5 = 25", "…"], PAL.emerald)), X1, 1.7, -9.6, -Math.PI / 2);
+    this.place(g, framedPoster(k, M, 0.7, 0.9, poster("Сынып ережесі", ["Бір-бірімізді", "тыңдаймыз", "Қол көтеріп", "сөйлейміз", "Қателесуден", "қорықпаймыз"], PAL.wine)), X1, 1.7, -8.5, -Math.PI / 2);
+    const hooks = new THREE.Group();
+    hooks.add(k.rbox(3.2, 0.12, 0.025, 0.006, M.oak, 0, 0, 0.0125));
+    const coatColors = ["#2D4157", "#7A2E3A", "#3E5E52", "#B88A4A", "#4B3F63", "#2D4157"];
+    for (let i = 0; i < 8; i++) {
+      const hx = -1.4 + i * 0.4;
+      hooks.add(k.tube(new THREE.Vector3(hx, 0, 0.02), new THREE.Vector3(hx, 0.04, 0.08), 0.006, M.chrome, 6));
+      if (i % 2 === 0 || i === 5) {
+        const coat = k.rbox(0.34, 0.6, 0.08, 0.04, k.pbr({ tex: "fabric", color: coatColors[i % coatColors.length], rough: 1 }), hx, -0.3, 0.07, 3);
+        hooks.add(coat);
+      }
+    }
+    this.place(g, hooks, X1 - 0.002, 1.42, -6.6, -Math.PI / 2);
+    this.blockers.push({ x0: -2.75, x1: -2.3, z0: -8.3, z1: -4.9 });
 
-    // pupil desks (3 rows × 2 columns), chairs, notebooks
-    const deskGeo = new THREE.BoxGeometry(1.2, 0.05, 0.55);
-    const legGeo = new THREE.BoxGeometry(0.05, 0.66, 0.05);
-    const seatGeo = new THREE.BoxGeometry(0.4, 0.04, 0.38);
-    const backGeo = new THREE.BoxGeometry(0.4, 0.38, 0.04);
-    const desks: { x: number; z: number }[] = [];
-    for (const x of [-8.6, -5.2]) for (const z of [-7.6, -5.4, -3.2]) desks.push({ x, z });
-    g.add(instanced(k, deskGeo, k.mat("#D9C3A0"), desks.map((d) => ({ x: d.x, y: 0.69, z: d.z }))));
-    g.add(instanced(k, legGeo, k.mat(C.graphite), desks.flatMap((d) => [[-0.55, -0.22], [0.55, -0.22], [-0.55, 0.22], [0.55, 0.22]].map(([dx, dz]) => ({ x: d.x + dx, y: 0.33, z: d.z + dz })))));
-    const seats = desks.flatMap((d) => [-0.3, 0.3].map((dx) => ({ x: d.x + dx, z: d.z + 0.62 })));
-    g.add(instanced(k, seatGeo, k.mat(C.emerald), seats.map((s) => ({ x: s.x, y: 0.4, z: s.z }))));
-    g.add(instanced(k, backGeo, k.mat(C.emerald), seats.map((s) => ({ x: s.x, y: 0.62, z: s.z + 0.2 }))));
-    g.add(instanced(k, new THREE.BoxGeometry(0.04, 0.4, 0.04), k.mat(C.graphite), seats.map((s) => ({ x: s.x, y: 0.2, z: s.z }))));
-    g.add(instanced(k, new THREE.BoxGeometry(0.22, 0.012, 0.3), k.mat("#FFFFFF"), seats.map((s, i) => ({ x: s.x + (i % 2 ? -0.02 : 0.02), y: 0.72, z: s.z - 0.75, ry: (i % 3) * 0.08 - 0.08 }))));
-    g.add(instanced(k, new THREE.BoxGeometry(0.16, 0.03, 0.06), k.mat(C.wine), seats.filter((_, i) => i % 3 === 0).map((s) => ({ x: s.x + 0.15, y: 0.73, z: s.z - 0.85 }))));
-    for (const d of desks) this.blockers.push({ x0: d.x - 0.68, x1: d.x + 0.68, z0: d.z - 0.32, z1: d.z + 0.88 });
+    // bookshelves on the back wall + reading corner
+    const shelfA = this.prop("bookshelf", new THREE.Vector3(2.2, 1.5, 0.36), () => bookshelf(k, M, 2.2, 1.5, 3));
+    this.place(g, shelfA, -10.2, 0, Z1 - 0.2, Math.PI);
+    const shelfB = this.prop("bookshelf", new THREE.Vector3(2.2, 1.5, 0.36), () => bookshelf(k, M, 2.2, 1.5, 7));
+    this.place(g, shelfB, -7.85, 0, Z1 - 0.2, Math.PI);
+    g.add(k.contact(4.8, 0.6, -9.0, Z1 - 0.25, 0.003));
+    const shelfHit = this.hitbox(g, shelfA);
+    this.item({ targets: [shelfHit, this.hitbox(g, shelfB)], label: () => "Кітап сөресі", range: 2.6, onSelect: () => this.env.info("Кітап сөресі: «Әліппе», «Ана тілі», «Математика», «Дүниетану» оқулықтары және ертегілер жинағы.") });
+    this.blockers.push({ x0: -11.4, x1: -6.7, z0: -0.75, z1: -0.3 });
+    // children's art above the shelves
+    ["#F4C542", "#7DB46C", "#2E86C1", "#C0563F"].forEach((c, i) => {
+      const p = framedPoster(k, M, 0.42, 0.32, (ctx, w, h) => {
+        ctx.fillStyle = "#FFFDF7";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(w * (0.3 + i * 0.1), h * 0.45, h * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#7DB46C";
+        ctx.fillRect(0, h * 0.78, w, h * 0.22);
+      }, M.whiteLam);
+      this.place(g, p, -10.8 + i * 1.1, 2.0, Z1 - 0.012, Math.PI);
+    });
 
-    // seated pupils — Әлия sits in the middle row, left column
-    const seatFor = [
-      { look: 0, seat: seats[2] }, // Әлия (x -8.9, z -4.78)
-      { look: 1, seat: seats[3] },
-      { look: 2, seat: seats[0] },
-      { look: 3, seat: seats[7] },
-      { look: 4, seat: seats[8] },
-      { look: 5, seat: seats[11] },
+    // computer corner (back right)
+    const ct = new THREE.Group();
+    ct.add(k.rbox(2.0, 0.03, 0.62, 0.006, M.laminate, 0, 0.72, 0));
+    for (const sx of [-1, 1]) ct.add(k.rbox(0.03, 0.7, 0.58, 0.006, M.whiteLam, sx * 0.97, 0.36, 0));
+    this.place(g, ct, -4.35, 0, -0.65, Math.PI);
+    g.add(k.contact(2.3, 0.9, -4.35, -0.7, 0.003));
+    for (const [i, dx] of [[0, -0.5], [1, 0.5]] as const) {
+      const pc = this.prop("computer", new THREE.Vector3(0.55, 0.47, 0.35), () => monitor(k, M, appScreen(k, i ? "Логикалық ойындар" : "Математика тренажёры", i ? PAL.wine : PAL.emerald), { allInOne: true }).group);
+      this.place(g, pc, -4.35 + dx, 0.735, -0.72, Math.PI);
+      const ch = this.prop("studentChair", new THREE.Vector3(0.4, 0.68, 0.45), () => studentChair(k, M, CHAIR_COLORS[3 - i]));
+      this.place(g, ch, -4.35 + dx, 0, -1.35, Math.PI + (i ? -0.2 : 0.15));
+    }
+    const pcHit = new THREE.Mesh(k.track(new THREE.BoxGeometry(2.0, 0.5, 0.4)), this.hitMat());
+    pcHit.position.set(-4.35, 1.0, -0.72);
+    g.add(pcHit);
+    this.item({ targets: [pcHit], label: () => "Компьютер бұрышы", range: 2.6, onSelect: () => this.env.info("Компьютер бұрышы: оқушылар сабақта математикалық тренажёр мен логикалық ойындарды кезекпен орындайды.") });
+    this.blockers.push({ x0: -5.45, x1: -3.25, z0: -1.65, z1: -0.3 });
+
+    // pupil desks (3 columns × 3 rows), chairs, bags, notebooks
+    const cols = [-9.6, -7.3, -5.0];
+    const rows = [-7.6, -5.5, -3.4];
+    const seats: { x: number; z: number; desk: number }[] = [];
+    let di = 0;
+    for (const x of cols) {
+      for (const z of rows) {
+        const desk = this.prop("studentDesk", new THREE.Vector3(1.2, 0.62, 0.5), () => studentDesk(k, M));
+        this.place(g, desk, x, 0, z);
+        g.add(k.contact(1.5, 0.8, x, z, 0.003));
+        for (const dx of [-0.3, 0.3]) {
+          const seat = { x: x + dx, z: z + 0.4, desk: di };
+          seats.push(seat);
+          const ch = this.prop("studentChair", new THREE.Vector3(0.4, 0.68, 0.45), () => studentChair(k, M, CHAIR_COLORS[(di + (dx > 0 ? 1 : 0)) % CHAIR_COLORS.length]));
+          this.place(g, ch, seat.x, 0, seat.z, Math.PI);
+          g.add(k.contact(0.55, 0.55, seat.x, seat.z, 0.004));
+        }
+        this.blockers.push({ x0: x - 0.64, x1: x + 0.64, z0: z - 0.28, z1: z + 0.72 });
+        di++;
+      }
+    }
+    // seated pupils: Әлия sits in the left column, middle row (inner seat)
+    const plan: { look: number; seat: number }[] = [
+      { look: 0, seat: 3 }, // Әлия: desk 1 (col 0, row 1), right seat
+      { look: 1, seat: 2 },
+      { look: 2, seat: 0 },
+      { look: 9, seat: 5 },
+      { look: 3, seat: 7 },
+      { look: 4, seat: 8 },
+      { look: 5, seat: 10 },
+      { look: 8, seat: 12 },
+      { look: 6, seat: 15 },
+      { look: 7, seat: 17 },
     ];
-    const upper: ("Writing" | "LookingAround" | "Idle" | "Talking")[] = ["Idle", "Writing", "LookingAround", "Writing", "Talking", "Idle"];
-    seatFor.forEach(({ look, seat }, i) => {
-      const s = this.addStudent(look, new THREE.Vector3(seat.x, 0, seat.z), g);
+    const upper: ("Writing" | "LookingAround" | "Idle" | "Talking")[] = ["Idle", "Writing", "LookingAround", "Writing", "Talking", "Idle", "Writing", "LookingAround", "Writing", "Idle"];
+    const taken = new Set(plan.map((p) => p.seat));
+    const nb = notebookTexture(k, ["2 × 5 = 10", "4 × 2 = 8", "3 + 3 + 3 = 9"]);
+    const nbMat = k.track(new THREE.MeshStandardMaterial({ map: nb, roughness: 0.85 }));
+    plan.forEach(({ look, seat }, i) => {
+      const st = seats[seat];
+      const s = this.addStudent(look, new THREE.Vector3(st.x, 0, st.z), g);
       s.root.rotation.y = Math.PI;
       s.setLower("Sitting", 0);
       s.setUpper(upper[i], 0);
       this.seated.push(s);
       if (i === 0) this.alia = s;
-      else this.studentInteract(s, () => `${s.look.name}: «Сәлеметсіз бе, апай!»`);
+      else {
+        this.studentInteract(s, () => `${s.look.name}: «Сәлеметсіз бе, апай!»`);
+        // notebook + pencil case on the desk
+        const n = new THREE.Mesh(k.track(new THREE.PlaneGeometry(0.21, 0.28)), nbMat);
+        n.rotation.set(-Math.PI / 2, 0, (i % 3) * 0.08 - 0.08);
+        n.position.set(st.x, 0.6015, st.z - 0.55);
+        g.add(n);
+        g.add(k.rbox(0.2, 0.035, 0.06, 0.015, k.pbr({ tex: "fabric", color: BAG_COLORS[i % BAG_COLORS.length], rough: 1 }), st.x + 0.17, 0.617, st.z - 0.63));
+      }
+      const bag = backpack(k, BAG_COLORS[i % BAG_COLORS.length]);
+      this.place(g, bag, st.x + (seat % 2 ? 0.32 : -0.32), 0, st.z - 0.1, Math.PI + (i % 2 ? 0.3 : -0.3));
+    });
+    // a few bags on empty chairs, textbooks on empty desks
+    seats.forEach((st, si) => {
+      if (taken.has(si) || si % 3 !== 1) return;
+      const bag = backpack(k, BAG_COLORS[si % BAG_COLORS.length]);
+      bag.rotation.x = -0.15;
+      this.place(g, bag, st.x, 0.36, st.z + 0.05, Math.PI);
     });
     // notebook of Әлия with the mistake
-    const nb = k.canvasTexture(256, 320, (ctx, w, h) => {
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#B8CCE0";
-      for (let y = 40; y < h; y += 24) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "#2B4C7E";
-      ctx.font = '500 34px "Noto Sans", Arial';
-      ctx.fillText("3 × 4 = 7 ?", 30, 110);
-      ctx.fillText("2 × 5 = 10", 30, 170);
-    });
-    const nbMesh = new THREE.Mesh(k.track(new THREE.PlaneGeometry(0.24, 0.3)), k.track(new THREE.MeshLambertMaterial({ map: nb })));
-    nbMesh.rotation.x = -Math.PI / 2;
-    nbMesh.position.set(seats[2].x + 0.02, 0.725, seats[2].z - 0.76);
-    g.add(nbMesh);
-    this.interactables.push({ targets: [nbMesh], label: () => "Әлияның дәптері", range: 2.4, onSelect: () => this.env.info("Әлияның дәптері: «3 × 4 = 7 ?» деп жазылған. Оқушы көбейтудің орнына қосып қойған сияқты.") });
+    const ali = seats[plan[0].seat];
+    const nbA = new THREE.Mesh(k.track(new THREE.PlaneGeometry(0.21, 0.28)), k.track(new THREE.MeshStandardMaterial({ map: notebookTexture(k, ["3 × 4 = 7 ?", "2 × 5 = 10", ""]), roughness: 0.85 })));
+    nbA.rotation.x = -Math.PI / 2;
+    nbA.position.set(ali.x + 0.02, 0.602, ali.z - 0.53);
+    g.add(nbA);
+    g.add(k.cyl(0.004, 0.004, 0.15, k.pbr({ color: "#F2C14E", rough: 0.5 }), ali.x + 0.14, 0.606, ali.z - 0.53, 6).rotateZ(Math.PI / 2).rotateY(0.4));
+    this.item({ targets: [nbA], label: () => "Әлияның дәптері", range: 2.4, onSelect: () => this.env.info("Әлияның дәптері: «3 × 4 = 7 ?» деп жазылған. Оқушы көбейтудің орнына қосып қойған сияқты.") });
 
     // the talk button above Әлия (billboard, visible while she raises her hand)
     const talkTex = k.canvasTexture(512, 160, (ctx, w, h) => {
-      ctx.fillStyle = C.wine;
+      ctx.fillStyle = PAL.wine;
       roundRect(ctx, 6, 6, w - 12, h - 34, 50);
       ctx.fill();
       ctx.beginPath();
@@ -732,11 +1148,11 @@ export class SchoolWorld {
       ctx.textBaseline = "middle";
       ctx.fillText("Сөйлесу", w / 2, (h - 28) / 2 + 4);
     });
-    this.talkButton = new THREE.Mesh(k.track(new THREE.PlaneGeometry(0.62, 0.2)), k.track(new THREE.MeshBasicMaterial({ map: talkTex, transparent: true, depthTest: false })));
+    this.talkButton = new THREE.Mesh(k.track(new THREE.PlaneGeometry(0.62, 0.2)), k.track(new THREE.MeshBasicMaterial({ map: talkTex, transparent: true, depthTest: false, toneMapped: false })));
     this.talkButton.renderOrder = 10;
     this.talkButton.visible = false;
     g.add(this.talkButton);
-    this.interactables.push({
+    this.item({
       targets: [this.talkButton],
       label: () => "Әлиямен сөйлесу",
       range: 2.4,
@@ -745,19 +1161,20 @@ export class SchoolWorld {
     });
     if (this.alia) {
       const alia = this.alia;
-      this.interactables.push({
-        targets: [alia.root],
+      this.item({
+        targets: [alia.hitbox],
         label: () => (this.talkButton?.visible ? "Әлия қолын көтеріп отыр" : "Әлия"),
         range: 2.4,
         onSelect: () => (this.talkButton?.visible ? this.env.onTalk() : this.env.info("Әлия: «Апай, мен есеп шығарып отырмын.»")),
       });
     }
     this.env.audio.loop("murmur", this.seated[4].root, 0.22, 2, 1.7);
+    this.bake(g);
   }
 
   private studentInteract(s: Student, text: () => string) {
-    this.interactables.push({
-      targets: [s.root],
+    this.item({
+      targets: [s.hitbox],
       label: () => s.look.name,
       range: 2.4,
       onSelect: () => {
@@ -770,30 +1187,15 @@ export class SchoolWorld {
   }
 
   private addStudent(lookIndex: number, at: THREE.Vector3, parent: THREE.Group) {
-    const s = new Student(this.kit, STUDENT_LOOKS[lookIndex % STUDENT_LOOKS.length], this.glb);
+    const look = STUDENT_LOOKS[lookIndex % STUDENT_LOOKS.length];
+    const s = new Student(this.kit, look, look.girl ? this.assets.girl : this.assets.boy);
     s.root.position.copy(at);
     s.setLower("Walking", 0);
     s.setUpper("WalkArms", 0);
     parent.add(s.root);
+    this.keep.add(s.root);
     this.students.push(s);
     return s;
-  }
-
-  private skyWindowTexture() {
-    return this.kit.canvasTexture(256, 256, (ctx, w, h) => {
-      const grd = ctx.createLinearGradient(0, 0, 0, h);
-      grd.addColorStop(0, "#BFDDF4");
-      grd.addColorStop(0.65, "#EAF3F8");
-      grd.addColorStop(1, "#C9DDB4");
-      ctx.fillStyle = grd;
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(110,150,95,0.85)";
-      for (let i = 0; i < 6; i++) {
-        ctx.beginPath();
-        ctx.arc(20 + i * 46, h * 0.86, 30 + (i % 3) * 8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
   }
 
   // ── Interactive board ─────────────────────────────────────────────────
@@ -824,71 +1226,81 @@ export class SchoolWorld {
 
   private drawBoard(ctx: CanvasRenderingContext2D, w: number, h: number) {
     if (!this.boardOn) {
-      ctx.fillStyle = "#1E2321";
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "#0E1214");
+      g.addColorStop(1, "#1A2023");
+      ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "#8C958F";
-      ctx.font = '500 34px "Noto Sans", Arial';
+      ctx.fillStyle = "#6F7A76";
+      ctx.font = '500 38px "Noto Sans", Arial';
       ctx.textAlign = "center";
-      ctx.fillText("Интерактивті тақта өшірулі", w / 2, h / 2 - 10);
-      ctx.font = '400 26px "Noto Sans", Arial';
-      ctx.fillText("Қосу үшін тақтаны немесе «ҚОСУ» батырмасын басыңыз", w / 2, h / 2 + 36);
+      ctx.fillText("Интерактивті тақта өшірулі", w / 2, h / 2 - 12);
+      ctx.font = '400 28px "Noto Sans", Arial';
+      ctx.fillText("Қосу үшін экранды немесе «ҚОСУ» батырмасын басыңыз", w / 2, h / 2 + 36);
       return;
     }
     const s = SLIDES[this.slide];
     ctx.fillStyle = "#FBF8F1";
     ctx.fillRect(0, 0, w, h);
-    drawOrnamentStrip(ctx, w, 36, C.gold, C.emerald);
-    ctx.fillStyle = C.emerald;
+    ctx.fillStyle = PAL.emerald;
+    ctx.fillRect(0, 0, w, 64);
+    drawOrnamentStrip(ctx, w, 22, PAL.gold, PAL.emerald);
+    ctx.fillStyle = "#F2EDE2";
+    ctx.font = '500 26px "Noto Sans", Arial';
+    ctx.textAlign = "left";
+    ctx.fillText("TEACHER · LAB  ·  1 «А» сынып", 32, 52);
+    ctx.textAlign = "right";
+    ctx.fillText(`${this.slide + 1} / ${SLIDES.length}`, w - 32, 52);
+    ctx.fillStyle = PAL.emerald;
     ctx.textAlign = "center";
-    ctx.font = '600 58px "Noto Serif", Georgia';
-    ctx.fillText(s.title, w / 2, 120);
+    ctx.font = '600 64px "Noto Serif", Georgia';
+    ctx.fillText(s.title, w / 2, 160);
     if (s.body === "apples") {
       for (let gi = 0; gi < 3; gi++) {
-        const gx = 190 + gi * 320;
-        ctx.strokeStyle = C.gold;
+        const gx = w / 2 + (gi - 1) * 360;
+        ctx.strokeStyle = PAL.gold;
         ctx.lineWidth = 4;
-        roundRect(ctx, gx - 120, 170, 240, 190, 24);
+        roundRect(ctx, gx - 140, 210, 280, 220, 28);
         ctx.stroke();
         for (let a = 0; a < 4; a++) {
-          const ax = gx - 55 + (a % 2) * 110;
-          const ay = 225 + Math.floor(a / 2) * 85;
-          ctx.fillStyle = "#C2453F";
+          const ax = gx - 60 + (a % 2) * 120;
+          const ay = 275 + Math.floor(a / 2) * 95;
+          const ag = ctx.createRadialGradient(ax - 10, ay - 10, 4, ax, ay, 36);
+          ag.addColorStop(0, "#E8665B");
+          ag.addColorStop(1, "#A9302A");
+          ctx.fillStyle = ag;
           ctx.beginPath();
-          ctx.arc(ax, ay, 30, 0, Math.PI * 2);
+          ctx.arc(ax, ay, 34, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = "#4F7D45";
-          ctx.fillRect(ax - 3, ay - 44, 6, 16);
+          ctx.fillRect(ax - 3, ay - 50, 6, 18);
         }
       }
     } else {
-      ctx.fillStyle = C.wine;
-      ctx.font = '600 64px "Noto Sans", Arial';
-      ctx.fillText(s.body, w / 2, 270);
+      ctx.fillStyle = PAL.wine;
+      ctx.font = '600 80px "Noto Sans", Arial';
+      ctx.fillText(s.body, w / 2, 330);
     }
-    ctx.fillStyle = C.graphite;
-    ctx.font = '400 32px "Noto Sans", Arial';
-    ctx.textAlign = "center";
+    ctx.fillStyle = "#292B29";
+    ctx.font = '400 36px "Noto Sans", Arial';
     const lines: string[] = [];
     let line = "";
     for (const word of s.sub.split(" ")) {
       const t = line ? `${line} ${word}` : word;
-      if (ctx.measureText(t).width > w - 140 && line) {
+      if (ctx.measureText(t).width > w - 200 && line) {
         lines.push(line);
         line = word;
       } else line = t;
     }
     lines.push(line);
-    lines.forEach((l, i) => ctx.fillText(l, w / 2, 430 + i * 44));
-    ctx.fillStyle = "#8C958F";
-    ctx.font = '500 24px "Noto Sans", Arial';
-    ctx.fillText(`${this.slide + 1} / ${SLIDES.length}`, w - 70, h - 26);
+    lines.forEach((l, i) => ctx.fillText(l, w / 2, 520 + i * 50));
   }
 
   // ── per-frame ─────────────────────────────────────────────────────────
+  private clockT = 0;
   update(dt: number, time: number, camera: THREE.Camera) {
     for (const d of this.doors) d.update(dt);
     for (const s of this.swaying) {
-      if (!s.obj.parent?.parent?.visible) continue;
       s.obj.rotation.z = Math.sin(time * 0.9 + s.phase) * s.amp;
       s.obj.rotation.x = Math.sin(time * 0.7 + s.phase * 1.3) * s.amp * 0.6;
     }
@@ -901,10 +1313,15 @@ export class SchoolWorld {
         b.wings[0].rotation.z = flap;
         b.wings[1].rotation.z = -flap;
       }
-      for (const c of this.clouds) {
-        c.position.x += dt * 0.8;
-        if (c.position.x > 130) c.position.x = -130;
-      }
+    }
+    for (const c of this.clouds) {
+      c.position.x += dt * 0.8;
+      if (c.position.x > 180) c.position.x = -180;
+    }
+    this.clockT -= dt;
+    if (this.clockT <= 0) {
+      this.clockT = 0.25;
+      for (const c of this.clocks) c();
     }
     for (const w of this.walkers) {
       if (!w.student.root.parent?.visible) continue;
@@ -954,4 +1371,12 @@ export class SchoolWorld {
     this.root.removeFromParent();
     this.kit.dispose();
   }
+}
+
+/** Large ground plane with metre UVs (for the grass texture). */
+function metreGround(w: number, h: number) {
+  const g = new THREE.PlaneGeometry(w, h, 1, 1);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
+  return g;
 }

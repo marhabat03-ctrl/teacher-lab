@@ -54,7 +54,7 @@ export default async function VrSchoolPage() {
               <li key={t} className="flex gap-2 text-[14px] leading-relaxed"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" />{t}</li>
             ))}
           </ul>
-          <p className="mt-4 text-[13px] text-ink-muted">Кейіпкерлер мен ғимарат уақытша жеңіл 3D пішіндерден құрастырылған. Кейін дайын GLB/GLTF модельдерімен ауыстыруға болады.</p>
+          <p className="mt-4 text-[13px] text-ink-muted">Ғимарат, жиһаз және кейіпкерлер PBR материалдармен, нақты өлшемдермен процедуралық түрде жасалған. Кәсіби GLB/GLTF модельдерге арналған орындар дайын (public/vr/models/manifest.json) — модель қосылса, автоматты түрде ауыстырылады.</p>
         </CardBody>
       </Card>
     </div>
