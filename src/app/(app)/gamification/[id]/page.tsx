@@ -26,7 +26,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
 
   return (
     <div>
-      <Link href="/gamification" className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> Ойын тапсырмалары</Link>
+      <Link href="/gamification" className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> Геймификация</Link>
       <div className="relative mb-6 overflow-hidden rounded-3xl bg-forest hero-night px-6 py-7 text-onpri shadow-lift sm:px-8">
         <div className="kerege-bg-dark pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative">

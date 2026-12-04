@@ -75,7 +75,7 @@ export const ENTITIES: Record<string, EntityDef> = {
     ],
   },
   assignments: {
-    key: "assignments", table: "assignments", label: "Тапсырма", plural: "Ойын тапсырмалары", path: "/admin/content/assignments", publicPath: (id) => `/gamification/${id}`,
+    key: "assignments", table: "assignments", label: "Тапсырма", plural: "Геймификация тапсырмалары", path: "/admin/content/assignments", publicPath: (id) => `/gamification/${id}`,
     titleField: "title", hasStatus: true, ownerField: "author_id", courseScoped: true,
     defaults: { xp_reward: 50, pass_threshold: 0.6, difficulty: "medium", activity_type: "quiz" },
     fields: [

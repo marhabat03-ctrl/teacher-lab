@@ -25,7 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/lectures", label: "Пәндер", icon: "book", group: "learn", short: "Пәндер" },
   { href: "/methodology", label: "Әдістемелік қоржын", icon: "library", group: "learn" },
   { href: "/heritage", label: "Ұлттық мұра", icon: "heritage", group: "learn" },
-  { href: "/gamification", label: "Ойын тапсырмалары", icon: "puzzle", group: "practice", short: "Ойын" },
+  { href: "/gamification", label: "Геймификация", icon: "puzzle", group: "practice", short: "Ойын" },
   { href: "/ai-lab", label: "AI Situation Lab", icon: "lab", group: "practice", short: "AI Lab" },
   { href: "/case-studies", label: "Педагогикалық жағдаяттар", icon: "cases", group: "practice" },
   { href: "/virtual-classroom", label: "Виртуалды сынып", icon: "school", group: "practice" },

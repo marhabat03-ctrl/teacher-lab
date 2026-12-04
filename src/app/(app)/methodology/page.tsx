@@ -1,14 +1,15 @@
 import { navLabel } from "@/lib/nav-config";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, Eye, Heart, Library, Search, Settings2, X } from "lucide-react";
-import { PageHeader, EmptyState } from "@/components/ui/misc";
+import { Download, Eye, Heart, Library, Plus, Search, Settings2, Trash2, UserRound, X } from "lucide-react";
+import { PageHeader, EmptyState, Notice } from "@/components/ui/misc";
 import { Card, CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 import { Markdown } from "@/components/ui/markdown";
-import { requireUser, isStaff } from "@/lib/auth/guards";
+import { requireUser, isStaff, canManage } from "@/lib/auth/guards";
+import { removeSharedResource } from "@/lib/actions/shared-resources";
 import { db } from "@/lib/db";
 import { toggleFavorite } from "@/lib/actions/resources";
 import { RESOURCE_CATEGORIES } from "@/lib/constants";
@@ -20,13 +21,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: await navLabel("/methodology") };
 }
 
-export default async function MethodologyPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; fav?: string; open?: string }> }) {
+export default async function MethodologyPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; fav?: string; open?: string; shared?: string }> }) {
   const user = await requireUser();
-  const { q = "", category, fav, open } = await searchParams;
+  const { q = "", category, fav, open, shared } = await searchParams;
   const [resources, favorites] = await Promise.all([
     db.select("methodology_resources", { where: { status: "published" }, order: { column: "created_at", ascending: false } }),
     db.select("resource_favorites", { where: { user_id: user.id } }),
   ]);
+  // Authors are credited only when they are teachers, so the admin's name never appears.
+  const authorIds = [...new Set(resources.map((r) => r.author_id).filter((x): x is string => !!x))];
+  const teacherRoles = authorIds.length ? await db.select("user_roles", { where: { user_id: authorIds, role: "teacher" } }) : [];
+  const teacherIds = teacherRoles.map((r) => r.user_id);
+  const authorProfiles = teacherIds.length ? await db.select("profiles", { where: { id: teacherIds } }) : [];
+  const authorName = new Map(authorProfiles.map((p) => [p.id, p.full_name]));
+  const by = (id: string | null) => (id ? authorName.get(id) : undefined);
   const favIds = new Set(favorites.map((f) => f.resource_id));
   const nq = normalize(q);
   const list = resources.filter((r) =>
@@ -46,10 +54,12 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
     <div>
       <PageHeader art="library" variant="academic" eyebrow="Цифрлық әдістемелік кітапхана" title={await navLabel("/methodology")} description="Сабақ жоспарлары, дидактикалық ойындар, бағалау және рефлексия тәсілдері — бастауыш сынып мұғаліміне қажетті ресурстар."
         actions={<>
+          {(user.role === "teacher" || user.role === "admin") && <LinkButton href="/methodology/new"><Plus className="h-4 w-4" /> Материал қосу</LinkButton>}
           <LinkButton href="/heritage" variant="outline">Ұлттық мұра және педагогика</LinkButton>
           {isStaff(user) && <LinkButton href="/admin/content/resources" variant="outline"><Settings2 className="h-4 w-4" /> Ресурстарды басқару</LinkButton>}
         </>} />
 
+      {shared && <Notice tone="success" className="mb-5">Рахмет! Материалыңыз қоржынға қосылды және барлық пайдаланушыларға көрінеді.</Notice>}
       <form className="mb-4 flex gap-2" action="/methodology" role="search">
         {category && <input type="hidden" name="category" value={category} />}
         {fav && <input type="hidden" name="fav" value={fav} />}
@@ -72,11 +82,17 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
           <div className="h-[3px] bg-gold" aria-hidden />
           <CardBody className="p-6 sm:p-10">
             <div className="flex items-start justify-between gap-4">
-              <div><Badge tone="gold">{preview.category}</Badge><h2 className="mt-3 text-[24px] font-bold leading-tight">{preview.title}</h2><p className="mt-1 text-[13.5px] text-ink-muted">{preview.description}</p></div>
+              <div><Badge tone="gold">{preview.category}</Badge><h2 className="mt-3 text-[24px] font-bold leading-tight">{preview.title}</h2><p className="mt-1 text-[13.5px] text-ink-muted">{preview.description}</p>{by(preview.author_id) && <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-ink-muted"><UserRound className="h-3.5 w-3.5" /> Бөліскен: {by(preview.author_id)}</p>}</div>
               <Link href={params({ open: undefined })} className="rounded-lg p-2 hover:bg-canvas" aria-label="Жабу"><X className="h-5 w-5" /></Link>
             </div>
             <Markdown source={preview.content} className="mt-6 max-w-[68ch]" />
             {preview.file_path && <a href={fileUrl(preview.file_path, preview.file_name)} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-[13.5px] font-semibold text-onpri transition hover:bg-forest-600"><Download className="h-4 w-4" /> {preview.file_name} ({formatSize(preview.file_size)})</a>}
+            {canManage(user, preview.author_id) && preview.author_id === user.id && (
+              <form action={removeSharedResource} className="mt-6 border-t border-line-soft pt-4">
+                <input type="hidden" name="id" value={preview.id} />
+                <button className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold text-danger hover:bg-danger-50"><Trash2 className="h-3.5 w-3.5" /> Материалды өшіру</button>
+              </form>
+            )}
           </CardBody>
         </Card>
       )}
@@ -99,6 +115,7 @@ export default async function MethodologyPage({ searchParams }: { searchParams: 
                 </div>
                 <h3 className="mt-4 text-[16px] font-semibold leading-snug transition group-hover:text-brand">{r.title}</h3>
                 <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-muted">{r.description}</p>
+                {by(r.author_id) && <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-medium text-ink-muted"><UserRound className="h-3 w-3" /> {by(r.author_id)}</p>}
                 <div className="mt-3 flex flex-wrap gap-1">{r.tags.slice(0, 4).map((t) => <span key={t} className="rounded-md bg-ivory px-2 py-0.5 text-[11px] font-medium text-ink-muted">#{t}</span>)}</div>
                 <div className="mt-4 flex items-center justify-between border-t border-line-soft pt-3">
                   <span className="text-[12px] text-ink-muted">{r.grade_level}</span>
