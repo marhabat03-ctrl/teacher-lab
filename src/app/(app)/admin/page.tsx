@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { givenName } from "@/lib/names";
 import Link from "next/link";
 import { BookOpen, ClipboardList, MessagesSquare, Plus, Puzzle, Users } from "lucide-react";
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -30,7 +31,7 @@ export default async function AdminHome() {
 
   return (
     <div className="space-y-6">
-      <PageHeader art="admin" title={`Қош келдіңіз, ${user.fullName.split(" ")[0]}!`} description="Топтарыңыздың оқу белсенділігі, нәтижелері және мазмұнды басқару."
+      <PageHeader art="admin" title={`Қош келдіңіз, ${givenName(user.fullName)}!`} description="Топтарыңыздың оқу белсенділігі, нәтижелері және мазмұнды басқару."
         actions={<><LinkButton href="/admin/content/lectures/new" variant="outline"><Plus className="h-4 w-4" /> Лекция</LinkButton><LinkButton href="/admin/content/scenarios/new"><Plus className="h-4 w-4" /> AI сценарий</LinkButton></>} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Студенттер" value={rows.length} hint={`Осы аптада белсенді: ${activeWeek}`} icon={Users} />

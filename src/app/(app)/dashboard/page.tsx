@@ -1,4 +1,5 @@
 import { navLabel } from "@/lib/nav-config";
+import { givenName } from "@/lib/names";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, CalendarClock, Flame, Puzzle, Sparkles, Trophy } from "lucide-react";
@@ -28,7 +29,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const user = await requireUser();
   const { denied } = await searchParams;
   const o = await studentOverview(user.id, user.groupId);
-  const firstName = user.fullName.split(" ")[0];
+  const firstName = givenName(user.fullName);
   const overall = Math.round(((o.lecturesDone + o.assignmentsPassed) / Math.max(1, o.lecturesTotal + o.assignmentsTotal)) * 100);
 
   return (
