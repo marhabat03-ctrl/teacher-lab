@@ -1,3 +1,5 @@
+import { LinkButton } from "@/components/ui/button";
+import { VR_SCENARIO_ID } from "@/lib/vr/scenario";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, RotateCcw, Target } from "lucide-react";
@@ -79,7 +81,10 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
               <p className="text-[12px] text-ink-muted">Басталды: {formatDateTime(session.started_at)}</p>
             </CardBody>
           </Card>
-          {session.status === "completed" && own && (
+          {session.status === "completed" && own && scenario.id === VR_SCENARIO_ID && (
+            <LinkButton href="/vr-school" variant="outline" className="w-full"><RotateCcw className="h-4 w-4" /> VR мектепте қайта өту</LinkButton>
+          )}
+          {session.status === "completed" && own && scenario.id !== VR_SCENARIO_ID && (
             <form action={startSimulation}>
               <input type="hidden" name="scenarioId" value={scenario.id} />
               {session.is_preview && <input type="hidden" name="preview" value="1" />}
