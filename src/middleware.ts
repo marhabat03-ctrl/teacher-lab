@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC = ["/", "/login", "/register"];
+const PUBLIC = ["/", "/login", "/register", "/robots.txt", "/sitemap.xml"];
 const clean = (v?: string) => (v ?? "").trim().replace(/^["']|["']$/g, "");
 function normalizeUrl(v?: string) {
   let u = clean(v).replace(/\/+$/, "");

@@ -1,4 +1,5 @@
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpen, ClipboardCheck, Gem, Library, MessagesSquare, Puzzle, Radar, School } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
@@ -19,6 +20,8 @@ const FEATURES = [
 ];
 
 const BENEFITS = ["Интерактивті білім", "Педагогикалық тәжірибе", "Кәсіби даму"];
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export const dynamic = "force-dynamic";
 

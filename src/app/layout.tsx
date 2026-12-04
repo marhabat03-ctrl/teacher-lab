@@ -1,9 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
+
+const DESCRIPTION =
+  "Педагогикалық мамандықта білім алып жүрген студенттер мен мұғалімдерге арналған цифрлық білім беру және тәжірибе алаңы: интерактивті лекциялар, ойын тапсырмалары, AI симуляциялар, виртуалды сынып және құзыреттер диагностикасы.";
 
 export const metadata: Metadata = {
   title: { default: "TEACHER · LAB — педагогтің цифрлық зертханасы", template: "%s · TEACHER · LAB" },
-  description: "Педагогикалық мамандықта білім алып жүрген студенттер мен мұғалімдерге арналған цифрлық білім беру және тәжірибе алаңы: интерактивті лекциялар, ойын тапсырмалары, AI симуляциялар, виртуалды сынып және құзыреттер диагностикасы.",
+  description: DESCRIPTION,
+  metadataBase: new URL(SITE_URL),
+  applicationName: "TEACHER · LAB",
+  keywords: ["TEACHER LAB", "педагогика", "мұғалім", "болашақ мұғалім", "цифрлық зертхана", "AI симуляция", "виртуалды сынып", "VR мектеп", "интерактивті лекциялар", "құзыреттер диагностикасы"],
+  robots: { index: true, follow: true },
+  openGraph: { type: "website", locale: "kk_KZ", url: "/", siteName: "TEACHER · LAB", title: "TEACHER · LAB — педагогтің цифрлық зертханасы", description: DESCRIPTION },
+  // Google Search Console: set GOOGLE_SITE_VERIFICATION in Vercel (the code from the "HTML tag" method)
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION.trim() } : undefined,
   icons: { icon: "/icon.svg" },
 };
 

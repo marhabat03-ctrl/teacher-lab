@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const maxDuration = 60;
 
-export const metadata: Metadata = { title: "Тіркелу" };
+export const metadata: Metadata = { title: "Тіркелу", alternates: { canonical: "/register" } };
 
 export default async function RegisterPage() {
   await ensureSeeded();
