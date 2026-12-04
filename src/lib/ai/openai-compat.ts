@@ -27,26 +27,29 @@ function describeStatus(name: string, status: number): string {
   return `${name} API қатесі (${status}).`;
 }
 
-/* ── Gemini model discovery ──
- * Google retires model names over time (a retired name answers 404). When that happens,
- * ask the API which models this key can use and switch to the best current Flash model.
+/* ── Gemini model choice ──
+ * Google retires model names (404) and the newest models are often busy on free keys
+ * (429 / 503). So the site asks which models the key can use and walks down that list
+ * until one answers, then keeps using the one that worked.
  */
-const g = globalThis as unknown as { __tlGeminiModel?: string };
+const g = globalThis as unknown as { __tlGeminiModel?: string; __tlGeminiList?: string[]; __tlGeminiListAt?: number };
+const RETRY_NEXT = new Set([404, 429, 500, 502, 503, 504]);
 
-async function discoverGeminiModel(failed: string): Promise<string | null> {
+export async function listGeminiModels(force = false): Promise<{ status: number; models: string[] }> {
+  if (!force && g.__tlGeminiList && Date.now() - (g.__tlGeminiListAt ?? 0) < 6 * 3600_000) return { status: 200, models: g.__tlGeminiList };
   try {
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
       headers: { "x-goog-api-key": env.geminiApiKey },
       signal: AbortSignal.timeout(15_000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { status: res.status, models: [] };
     const json = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
     const usable = (json.models ?? []).filter((m) => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes("generateContent")).map((m) => m.name);
-    const pick = rankGeminiModels(usable).find((n) => n !== failed) ?? null;
-    if (pick) console.warn(`[gemini] model "${failed}" is unavailable; switching to "${pick}"`);
-    return pick;
+    g.__tlGeminiList = rankGeminiModels(usable);
+    g.__tlGeminiListAt = Date.now();
+    return { status: 200, models: g.__tlGeminiList };
   } catch {
-    return null;
+    return { status: 0, models: [] };
   }
 }
 
@@ -54,14 +57,14 @@ export function currentGeminiModel(): string {
   return g.__tlGeminiModel ?? env.geminiModel;
 }
 
-async function chat(provider: Compat, body: Record<string, unknown>): Promise<string> {
-  const c = provider === "gemini" ? { ...CONFIG.gemini, model: currentGeminiModel } : CONFIG[provider];
+async function post(provider: Compat, model: string, body: Record<string, unknown>): Promise<Response> {
+  const c = CONFIG[provider];
   const send = async (b: Record<string, unknown>) => {
     try {
       return await fetch(`${c.baseUrl}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${c.key()}`, ...(provider === "openrouter" ? { "X-Title": "TEACHER LAB" } : {}) },
-        body: JSON.stringify({ model: c.model(), ...b }),
+        body: JSON.stringify({ model, ...b }),
         signal: AbortSignal.timeout(60_000),
       });
     } catch {
@@ -75,12 +78,26 @@ async function chat(provider: Compat, body: Record<string, unknown>): Promise<st
     void _drop;
     res = await send(rest);
   }
-  if (res.status === 404 && provider === "gemini") {
-    const next = await discoverGeminiModel(c.model());
-    if (next) {
-      g.__tlGeminiModel = next;
-      res = await send(body);
+  return res;
+}
+
+async function chat(provider: Compat, body: Record<string, unknown>): Promise<string> {
+  const c = CONFIG[provider];
+  let model = provider === "gemini" ? currentGeminiModel() : c.model();
+  let res = await post(provider, model, body);
+  if (provider === "gemini" && RETRY_NEXT.has(res.status)) {
+    const tried = new Set([model]);
+    const { models } = await listGeminiModels();
+    for (const next of models) {
+      if (tried.size >= 4) break;
+      if (tried.has(next)) continue;
+      tried.add(next);
+      console.warn(`[gemini] "${model}" answered ${res.status}; trying "${next}"`);
+      model = next;
+      res = await post(provider, model, body);
+      if (!RETRY_NEXT.has(res.status)) break;
     }
+    if (res.ok) g.__tlGeminiModel = model;
   }
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
@@ -91,6 +108,30 @@ async function chat(provider: Compat, body: Record<string, unknown>): Promise<st
   const text = json.choices?.[0]?.message?.content?.trim() ?? "";
   if (!text) throw new AIUnavailableError(`${c.name} бос жауап қайтарды.`);
   return text;
+}
+
+/** Administrator self-check for /api/health: which models the key sees and whether one answers. */
+export async function geminiDiagnostics(): Promise<Record<string, unknown>> {
+  const list = await listGeminiModels(true);
+  const out: Record<string, unknown> = {
+    models_status: list.status === 200 ? `ok, ${list.models.length} модель` : `ҚАТЕ: HTTP ${list.status}`,
+    top_models: list.models.slice(0, 5),
+  };
+  const candidates = [currentGeminiModel(), ...list.models.filter((m) => m !== currentGeminiModel())].slice(0, 4);
+  const results: string[] = [];
+  for (const m of candidates) {
+    const res = await post("gemini", m, { messages: [{ role: "user", content: "Say OK" }], max_tokens: 20 }).catch((e: Error) => ({ ok: false, status: 0, text: async () => e.message }) as unknown as Response);
+    if (res.ok) {
+      results.push(`${m}: жұмыс істейді`);
+      g.__tlGeminiModel = m;
+      break;
+    }
+    const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 220);
+    results.push(`${m}: HTTP ${res.status} ${detail}`);
+  }
+  out.test = results;
+  out.active_model = currentGeminiModel();
+  return out;
 }
 
 function toMessages(system: string, messages: Msg[]) {

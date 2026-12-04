@@ -3,6 +3,7 @@ import { aiProviderLabel, env, isAIConfigured, isSupabaseConfigured } from "@/li
 import { getServiceClient } from "@/lib/supabase/server";
 import { ensureSeeded, lastBootstrapError } from "@/lib/supabase/bootstrap";
 import { getCurrentUser } from "@/lib/auth/session";
+import { geminiDiagnostics } from "@/lib/ai/openai-compat";
 
 export const maxDuration = 60;
 
@@ -64,6 +65,7 @@ export async function GET() {
   }
   // Details are visible to administrators only; everyone else gets a simple status.
   const viewer = await getCurrentUser().catch(() => null);
+  if (viewer?.role === "admin" && env.geminiApiKey) checks.gemini = await geminiDiagnostics().catch((e: Error) => `ҚАТЕ: ${e.message}`);
   const healthy = !Object.values(checks).some((v) => typeof v === "string" && v.startsWith("ҚАТЕ"));
   const body = viewer?.role === "admin" ? checks : { status: healthy ? "ok" : "error", details: "Толық ақпаратты тек әкімші көреді." };
   return new NextResponse(JSON.stringify(body, null, 2), {
