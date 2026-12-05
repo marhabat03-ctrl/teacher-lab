@@ -104,7 +104,7 @@ KA.config = {
       room: [5, 7, 9], cam: [-0.4, 1.6, 3.4], walk: [1.0, 3, 0.4],
       spots: [
         { id: "stairs.brand", uv: [0.18, 0.27] },
-        { id: "stairs.sign", uv: [0.09, 0.55] },
+        { id: "stairs.sign", uv: [0.125, 0.612] },
         { id: "stairs.map", uv: [0.92, 0.24] },
         { id: "stairs.access", uv: [0.96, 0.42] },
         { id: "stairs.tactile", uv: [0.16, 0.89] },
