@@ -80,16 +80,16 @@ KA.config = {
       ],
       portals: [
         { to: "meeting", uv: [0.48, 0.47], label: "Мәжіліс залы" },
-        { to: "library", uv: [0.68, 0.40], label: "Кітапхана" },
+        { to: "library", uv: [0.68, 0.40], label: "Көшірме орталығы" },
         { to: "lobby", uv: [0.10, 0.90], label: "Вестибюльге" },
       ],
     },
     {
-      id: "library", name: "Кітапхана", floor: "2-қабат", icon: "📚",
+      id: "library", name: "Көшірме орталығы", floor: "1-қабат", icon: "🖨",
       image: "library.jpg", fov: 74, vp: [0.14, 0.50],
       room: [6, 3.3, 14], cam: [0.6, 1.6, 5], walk: [1.2, 5, 0.5],
       spots: [
-        { id: "library.sign", uv: [0.84, 0.36] },
+        { id: "library.sign", uv: [0.83, 0.405] },
         { id: "library.door", uv: [0.41, 0.52] },
         { id: "library.awards", uv: [0.80, 0.19] },
       ],
@@ -112,7 +112,7 @@ KA.config = {
       portals: [
         { to: "auditorium", uv: [0.62, 0.44], label: "Аудиториялар 301–308" },
         { to: "wc", uv: [0.34, 0.78], label: "WC" },
-        { to: "library", uv: [0.47, 0.93], label: "Кітапханаға" },
+        { to: "library", uv: [0.47, 0.93], label: "Көшірме орталығына" },
       ],
     },
     {
