@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BookOpen, ClipboardList, Gem, Glasses, House, Library, LogOut, Menu, MessagesSquare, MessageSquareHeart, Puzzle, Radar, School, ShieldCheck, UserRound, X,
+  BookOpen, ClipboardList, Gem, Glasses, House, Library, LogOut, Menu, MessagesSquare, MessageSquareHeart, Puzzle, Radar, School, ShieldCheck, UserRound, X, ScanFace
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Shanyrak } from "@/components/brand/ornament";
@@ -20,7 +20,7 @@ export interface NavData { items: (NavItem & { hidden: boolean })[]; groupLabels
 
 const ICONS = {
   home: House, book: BookOpen, puzzle: Puzzle, lab: MessagesSquare, cases: ClipboardList, library: Library,
-  heritage: Gem, school: School, radar: Radar, user: UserRound, admin: ShieldCheck, feedback: MessageSquareHeart, vr: Glasses,
+  heritage: Gem, school: School, radar: Radar, user: UserRound, admin: ShieldCheck, feedback: MessageSquareHeart, vr: Glasses, picker: ScanFace,
 } as const;
 
 export interface SidebarUser { fullName: string; role: Role; avatarColor: string | null; groupName: string | null }
