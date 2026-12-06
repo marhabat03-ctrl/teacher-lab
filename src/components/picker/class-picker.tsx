@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, FlipHorizontal2, Maximize2, Minimize2, RotateCcw, Shuffle, Sparkles, Users, Volume2, VolumeX } from "lucide-react";
-import type { ObjectDetector } from "@mediapipe/tasks-vision";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,34 +10,53 @@ import { cn } from "@/lib/utils";
  * no image leaves the device and nobody is identified — only "a person is here".
  */
 
-const MODEL = "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/float16/latest/efficientdet_lite2.tflite";
-const MIN_SCORE = 0.3;
-
 interface Box { x: number; y: number; w: number; h: number; score: number }
 type Phase = "idle" | "loading" | "live" | "spinning" | "picked" | "error";
 
-let detectorPromise: Promise<ObjectDetector> | null = null;
-function loadDetector(): Promise<ObjectDetector> {
-  detectorPromise ??= (async () => {
-    const { FilesetResolver, ObjectDetector } = await import("@mediapipe/tasks-vision");
-    const files = await FilesetResolver.forVisionTasks("/mediapipe");
-    const options = (delegate: "GPU" | "CPU") => ({
-      baseOptions: { modelAssetPath: MODEL, delegate },
-      runningMode: "VIDEO" as const,
-      scoreThreshold: MIN_SCORE,
-      maxResults: 40,
-      categoryAllowlist: ["person"],
+/** Frames are scaled to this width before detection (the model works at 448 px anyway). */
+const DETECT_WIDTH = 960;
+
+/** Runs the detector in a Web Worker; one request at a time, answered with boxes in frame pixels. */
+class DetectorClient {
+  private worker: Worker;
+  private seq = 0;
+  private waiting = new Map<number, (r: { boxes: Box[]; ms: number }) => void>();
+  ready: Promise<void>;
+  lastMs = 0;
+
+  constructor() {
+    this.worker = new Worker("/mediapipe/detector-worker.js");
+    this.ready = new Promise((resolve, reject) => {
+      this.worker.onmessage = (e: MessageEvent) => {
+        const m = e.data;
+        if (m.type === "ready") resolve();
+        else if (m.type === "error") reject(new Error(m.message));
+        else if (m.type === "result") {
+          this.lastMs = m.ms;
+          this.waiting.get(m.id)?.({ boxes: m.boxes, ms: m.ms });
+          this.waiting.delete(m.id);
+        }
+      };
+      this.worker.onerror = (e) => reject(new Error(e.message));
     });
-    try {
-      return await ObjectDetector.createFromOptions(files, options("GPU"));
-    } catch {
-      return await ObjectDetector.createFromOptions(files, options("CPU"));
-    }
-  })().catch((e) => {
-    detectorPromise = null;
-    throw e;
-  });
-  return detectorPromise;
+    this.worker.postMessage({ type: "init" });
+  }
+
+  async detect(source: HTMLVideoElement | HTMLCanvasElement): Promise<Box[]> {
+    await this.ready;
+    const W = source instanceof HTMLVideoElement ? source.videoWidth : source.width;
+    const H = source instanceof HTMLVideoElement ? source.videoHeight : source.height;
+    const scale = W > DETECT_WIDTH ? W / DETECT_WIDTH : 1;
+    const frame = await createImageBitmap(source, { resizeWidth: Math.round(W / scale), resizeHeight: Math.round(H / scale), resizeQuality: "medium" });
+    const id = ++this.seq;
+    const result = new Promise<{ boxes: Box[]; ms: number }>((resolve) => this.waiting.set(id, resolve));
+    this.worker.postMessage({ type: "detect", id, frame, scale }, [frame]);
+    return dedupe((await result).boxes);
+  }
+
+  close() {
+    this.worker.terminate();
+  }
 }
 
 /** Drops boxes mostly inside another one (a body and its own head, two hits on one pupil). */
@@ -54,18 +72,6 @@ function dedupe(boxes: Box[]): Box[] {
     if (!covered) kept.push(b);
   }
   return kept;
-}
-
-// VIDEO mode needs strictly increasing timestamps across live frames and frozen picks.
-let lastTs = 0;
-function detect(detector: ObjectDetector, source: HTMLVideoElement | HTMLCanvasElement): Box[] {
-  lastTs = Math.max(lastTs + 1, performance.now());
-  const res = detector.detectForVideo(source, lastTs);
-  return dedupe(
-    res.detections
-      .filter((d) => d.boundingBox && (d.categories[0]?.score ?? 0) >= MIN_SCORE)
-      .map((d) => ({ x: d.boundingBox!.originX, y: d.boundingBox!.originY, w: d.boundingBox!.width, h: d.boundingBox!.height, score: d.categories[0]?.score ?? 0 })),
-  );
 }
 
 /** The head is roughly the top part of a person box; the ring is drawn there. */
@@ -108,7 +114,8 @@ export function ClassPicker() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useRef<HTMLCanvasElement | null>(null);
   const stream = useRef<MediaStream | null>(null);
-  const detector = useRef<ObjectDetector | null>(null);
+  const detector = useRef<DetectorClient | null>(null);
+  const busy = useRef(false);
   const boxes = useRef<Box[]>([]);
   const highlight = useRef<{ boxes: Box[]; active: number; final: boolean } | null>(null);
   const lastT = useRef(0);
@@ -226,14 +233,23 @@ export function ClassPicker() {
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
       const v = video.current;
-      if (phaseRef.current === "live" && detector.current && v && v.readyState >= 2 && t - lastT.current > 450) {
+      // Live markers: one detection at a time, spaced by how long the device needs, paused in a hidden tab.
+      const gap = Math.max(500, (detector.current?.lastMs ?? 0) * 2);
+      if (phaseRef.current === "live" && detector.current && !busy.current && !document.hidden && v && v.readyState >= 2 && t - lastT.current > gap) {
         lastT.current = t;
-        try {
-          boxes.current = detect(detector.current, v);
-          setCount(boxes.current.length);
-        } catch {
-          /* a dropped frame is fine */
-        }
+        busy.current = true;
+        detector.current.detect(v)
+          .then((found) => {
+            if (phaseRef.current === "live") {
+              boxes.current = found;
+              setCount(found.length);
+            }
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            busy.current = false;
+            lastT.current = performance.now();
+          });
       }
       if (phaseRef.current !== "idle" && phaseRef.current !== "error") draw();
     };
@@ -245,7 +261,11 @@ export function ClassPicker() {
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
   };
-  useEffect(() => () => stopCamera(), []);
+  useEffect(() => () => {
+    stopCamera();
+    detector.current?.close();
+    detector.current = null;
+  }, []);
 
   const start = async (id = deviceId) => {
     setError("");
@@ -263,7 +283,8 @@ export function ClassPicker() {
       const list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
       setDevices(list);
       setDeviceId(s.getVideoTracks()[0]?.getSettings().deviceId ?? id);
-      detector.current = await loadDetector();
+      detector.current ??= new DetectorClient();
+      await detector.current.ready;
       highlight.current = null;
       setPhase("live");
     } catch (e) {
@@ -290,13 +311,17 @@ export function ClassPicker() {
     c.width = v.videoWidth;
     c.height = v.videoHeight;
     c.getContext("2d")!.drawImage(v, 0, 0);
+    setPhase("spinning");
+    highlight.current = { boxes: [], active: 0, final: false };
     let found: Box[] = [];
     try {
-      found = detect(detector.current, c);
+      found = await detector.current.detect(c);
     } catch {
       found = boxes.current;
     }
     if (found.length === 0) {
+      highlight.current = null;
+      setPhase("live");
       setNotice("Кадрдан ешкім табылмады. Камераны сыныпқа бұрып, жарықты тексеріңіз.");
       return;
     }
