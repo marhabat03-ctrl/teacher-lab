@@ -37,10 +37,11 @@ import type { ZoneId } from "./types";
 
 /**
  * The school (metres, y up), built with real proportions and PBR materials:
- *   yard        z ∈ [0, 22]  in front of the facade (z = 0); the player starts at z ≈ 2, facing the main door
+ *   yard        z ∈ [0, 22]  in front of the facade (z = 0)
  *   building    x ∈ [-11.72, 11.72], z ∈ [-30.24, 0], three storeys (only the ground floor is walkable)
  *   corridor    x ∈ [-2.2, 2.2], z ∈ [-30, -0.3]
  *   classroom   x ∈ [-11.6, -2.32], z ∈ [-11, -0.3]; door in the corridor wall at z = -3;
+ *               the player starts in the aisle beside Әлия (x ≈ -8.45, z ≈ -6.25), facing her;
  *               its windows are in the building's west wall (x = -11.6), facing the garden.
  * The outdoor scene and the shell are built first; the corridor and classroom are built
  * lazily, then their static meshes are baked per material to keep draw calls low.

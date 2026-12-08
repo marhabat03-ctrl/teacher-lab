@@ -84,7 +84,10 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   const camera = new THREE.PerspectiveCamera(68, container.clientWidth / Math.max(1, container.clientHeight), 0.05, 600);
   camera.position.set(0, EYE, 0);
   const rig = new THREE.Group();
-  rig.position.set(0, 0, 2); // right in front of the main school door, facing it
+  // start in the classroom aisle just in front of Әлия's desk, facing her (≈1.4 m away)
+  const START_YAW = 2.48;
+  rig.position.set(-8.45, 0, -6.25);
+  rig.rotation.y = START_YAW;
   rig.add(camera);
   scene.add(rig);
 
@@ -336,8 +339,8 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   // ── desktop / mobile input ────────────────────────────────────────────
   const el = renderer.domElement;
   const pointer = new THREE.Vector2();
-  let yaw = 0;
-  let pitch = 0;
+  let yaw = START_YAW;
+  let pitch = -0.3; // look down a little at Әлия on start
   let down: { x: number; y: number; id: number; moved: boolean } | null = null;
   let autoWalk: THREE.Vector3 | null = null;
   const keys = new Set<string>();
