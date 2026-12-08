@@ -19,6 +19,7 @@ import type { DialogView, EngineCallbacks, EngineHandle, QualityTier, ZoneId } f
  *   desktop  — drag to look, WASD / arrows, click to walk or use objects, E = use
  *   mobile   — drag to look, on-screen joystick, tap to walk or use objects
  *   VR       — Meta Quest controllers or hands: point + trigger/pinch to use objects,
+ *              touch objects directly with the index fingertip (hand tracking),
  *              point at the floor + trigger/pinch to teleport, thumbstick to snap-turn
  * and the first pedagogical situation (dialogue with Әлия).
  */
@@ -504,6 +505,76 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   });
   const tmpMat = new THREE.Matrix4();
   let movedOnce = false;
+
+  // ── direct touch: the index fingertip presses panel buttons and objects ──
+  // A press fires when the fingertip enters a button or object; the finger must then
+  // move away from everything before it can press again (no double presses when the
+  // dialog redraws under the finger).
+  type TouchState = { touching: boolean };
+  const hands = [0, 1].map((i) => ({ hand: renderer.xr.getHand(i), state: { touching: false } as TouchState }));
+  const tipPos = new THREE.Vector3();
+  const tmpLocal = new THREE.Vector3();
+  const touchBox = new THREE.Box3();
+  const TOUCH_PAD = 0.015;
+  const RELEASE_PAD = 0.045;
+  let touchCooldown = 0;
+
+  function touchedAt(p: THREE.Vector3, pad: number): Hit | null {
+    if (panel.visible) {
+      for (const b of panelButtons) {
+        if (!b.mesh) continue;
+        tmpLocal.copy(p);
+        b.mesh.worldToLocal(tmpLocal);
+        const g = (b.mesh.geometry as THREE.PlaneGeometry).parameters;
+        if (Math.abs(tmpLocal.z) < 0.03 + pad && Math.abs(tmpLocal.x) <= g.width / 2 + pad && Math.abs(tmpLocal.y) <= g.height / 2 + pad) {
+          return { kind: "panel", button: b, point: p.clone(), distance: 0 };
+        }
+      }
+    }
+    for (const it of world.interactables) {
+      if (it.enabled && !it.enabled()) continue;
+      for (const t of it.targets) {
+        if (!visibleDeep(t)) continue;
+        touchBox.setFromObject(t);
+        if (touchBox.isEmpty()) continue;
+        touchBox.expandByScalar(pad);
+        if (touchBox.containsPoint(p)) return { kind: "item", item: it, point: p.clone(), distance: 0, inRange: true };
+      }
+    }
+    return null;
+  }
+
+  /** One fingertip sample; returns what was pressed (for tests), if anything. */
+  function fingerTouch(st: TouchState, p: THREE.Vector3): Hit | null {
+    if (st.touching) {
+      if (!touchedAt(p, RELEASE_PAD)) st.touching = false;
+      return null;
+    }
+    const hit = touchedAt(p, TOUCH_PAD);
+    if (!hit) return null;
+    st.touching = true;
+    if (touchCooldown > 0) return null;
+    touchCooldown = 0.5;
+    if (hit.kind === "item") {
+      placeMarker(hit.point);
+      marker.visible = true;
+    }
+    activate(hit);
+    return hit;
+  }
+
+  function updateTouch(dt: number) {
+    touchCooldown -= dt;
+    for (const h of hands) {
+      const tip = (h.hand as unknown as { joints?: Record<string, THREE.Object3D> }).joints?.["index-finger-tip"];
+      if (!tip || !tip.visible) {
+        h.state.touching = false;
+        continue;
+      }
+      tip.getWorldPosition(tipPos);
+      fingerTouch(h.state, tipPos);
+    }
+  }
 
   /** VR walking: collisions are checked at the head position (the rig origin can be anywhere in the play area). */
   function xrMove(dx: number, dz: number) {
@@ -1019,6 +1090,7 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
           }
         }
       }
+      updateTouch(dt);
       if (!hoverItem && labelTimer <= 0) label.visible = false;
       if (newHovered?.rect.join() !== hoveredButton?.rect.join() && panel.visible) {
         hoveredButton = newHovered;
@@ -1133,6 +1205,22 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
         const hits = raycaster.intersectObjects(rayTargets(), true).slice(0, 4).map((h) => ({ name: h.object.name, d: +h.distance.toFixed(2), vis: visibleDeep(h.object), own: !!ownerOf(h.object) }));
         const h = pick();
         return { kind: h.kind, hits, inRange: h.kind === "item" ? h.inRange : null };
+      },
+      /** Simulates an index fingertip at a world position (direct-touch tests). */
+      touch: (() => {
+        const st: TouchState = { touching: false };
+        return (x: number, y: number, z: number) => {
+          touchCooldown = 0;
+          const h = fingerTouch(st, new THREE.Vector3(x, y, z));
+          return h ? (h.kind === "item" ? `item:${h.item.label()}` : h.kind) : null;
+        };
+      })(),
+      /** Centre of the first object whose label contains the text. */
+      center: (text: string) => {
+        const it = world.interactables.find((i) => i.label().includes(text));
+        if (!it) return null;
+        const c = new THREE.Box3().setFromObject(it.targets[0]).getCenter(new THREE.Vector3());
+        return [c.x, c.y, c.z];
       },
       state: () => ({ zone, scenarioRaised, dialogOpen, step, phase, boardOn: world.boardOn, mainDoor: world.mainDoor.open, classDoor: world.classDoor?.open ?? null, pos: [rig.position.x, rig.position.z] }),
     };
