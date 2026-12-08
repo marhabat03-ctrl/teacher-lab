@@ -37,7 +37,7 @@ import type { ZoneId } from "./types";
 
 /**
  * The school (metres, y up), built with real proportions and PBR materials:
- *   yard        z ∈ [0, 22]  in front of the facade (z = 0); the player starts at z ≈ 15
+ *   yard        z ∈ [0, 22]  in front of the facade (z = 0); the player starts at z ≈ 2, facing the main door
  *   building    x ∈ [-11.72, 11.72], z ∈ [-30.24, 0], three storeys (only the ground floor is walkable)
  *   corridor    x ∈ [-2.2, 2.2], z ∈ [-30, -0.3]
  *   classroom   x ∈ [-11.6, -2.32], z ∈ [-11, -0.3]; door in the corridor wall at z = -3;

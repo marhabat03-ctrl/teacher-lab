@@ -84,7 +84,7 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
   const camera = new THREE.PerspectiveCamera(68, container.clientWidth / Math.max(1, container.clientHeight), 0.05, 600);
   camera.position.set(0, EYE, 0);
   const rig = new THREE.Group();
-  rig.position.set(0, 0, 15);
+  rig.position.set(0, 0, 2); // right in front of the main school door, facing it
   rig.add(camera);
   scene.add(rig);
 

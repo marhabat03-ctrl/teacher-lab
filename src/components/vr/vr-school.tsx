@@ -131,7 +131,7 @@ export function VrSchool() {
             <p className="eyebrow text-gold-200 before:bg-gold-200">Интерактивті 3D · WebXR</p>
             <h2 className="mt-3 text-[24px] text-onpri sm:text-[30px]">Виртуалды мектепке кіру</h2>
             <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-onpri/80">
-              Мектеп ауласынан бастап, есікті ашып, дәлізбен 1 «А» сыныбына кіріңіз. Сыныпта интерактивті тақтаны басқарып, қолын көтерген оқушымен сөйлесесіз — таңдауыңыз бағаланып, симуляциялар тарихына сақталады.
+              Мектеп есігінің алдынан бастап, есікті ашып, дәлізбен 1 «А» сыныбына кіріңіз. Сыныпта интерактивті тақтаны басқарып, қолын көтерген оқушымен сөйлесесіз — таңдауыңыз бағаланып, симуляциялар тарихына сақталады.
             </p>
             <div className="mt-5 flex flex-wrap gap-2 text-[12.5px]">
               <StatusPill ok={xr === "yes"} loading={xr === "checking"} icon={<Glasses className="h-3.5 w-3.5" />}>
