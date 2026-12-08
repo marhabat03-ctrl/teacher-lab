@@ -1225,6 +1225,13 @@ export async function createEngine(container: HTMLElement, cb: EngineCallbacks):
         const c = new THREE.Box3().setFromObject(it.targets[0]).getCenter(new THREE.Vector3());
         return [c.x, c.y, c.z];
       },
+      /** Әлия's head orientation (world Euler, degrees) — to verify the glance stays bounded. */
+      aliaHead: () => {
+        const hb = (world.alia as unknown as { headBone: THREE.Object3D | null } | null)?.headBone;
+        if (!hb) return null;
+        const e = new THREE.Euler().setFromQuaternion(hb.getWorldQuaternion(new THREE.Quaternion()), "YXZ");
+        return [e.x, e.y, e.z].map((v) => Math.round((v * 180) / Math.PI));
+      },
       state: () => ({ zone, scenarioRaised, dialogOpen, step, phase, boardOn: world.boardOn, mainDoor: world.mainDoor.open, classDoor: world.classDoor?.open ?? null, pos: [rig.position.x, rig.position.z] }),
     };
   }

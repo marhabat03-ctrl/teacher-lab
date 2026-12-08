@@ -1101,7 +1101,12 @@ export class Student {
         }
       }
     }
-    // glance at the teacher (additive on top of the clip)
+    // glance at the teacher (additive on top of the clip). The offset applied last frame is
+    // undone first when the clip did not rewrite the bone, so it never accumulates (spinning head).
+    for (const g of this.glance) {
+      if (g.bone.quaternion.equals(g.after)) g.bone.quaternion.premultiply(g.offset.invert());
+    }
+    this.glance = [];
     const want = this.lookTarget ? 1 : 0;
     this.lookW += (want - this.lookW) * Math.min(1, dt * 3);
     if (this.headBone && this.lookW > 0.01 && this.lookTarget) {
@@ -1109,10 +1114,23 @@ export class Student {
       const headH = this.lowerName === "Sitting" ? 0.85 : this.look.height * 0.88;
       const yaw = THREE.MathUtils.clamp(Math.atan2(local.x, local.z), -1.0, 1.0);
       const pitch = THREE.MathUtils.clamp(-Math.atan2(local.y - headH, Math.hypot(local.x, local.z)), -0.45, 0.35);
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch * 0.6 * this.lookW, yaw * 0.65 * this.lookW, 0, "YXZ"));
-      this.headBone.quaternion.premultiply(q);
-      if (this.neckBone) this.neckBone.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch * 0.25 * this.lookW, yaw * 0.3 * this.lookW, 0, "YXZ")));
+      this.glanceBone(this.headBone, pitch * 0.6 * this.lookW, yaw * 0.65 * this.lookW);
+      if (this.neckBone) this.glanceBone(this.neckBone, pitch * 0.25 * this.lookW, yaw * 0.3 * this.lookW);
     }
+  }
+
+  private glance: { bone: THREE.Object3D; offset: THREE.Quaternion; after: THREE.Quaternion }[] = [];
+
+  /** Rotates a bone by pitch/yaw given in the pupil's own frame (converted to the bone's parent frame). */
+  private glanceBone(bone: THREE.Object3D, pitch: number, yaw: number) {
+    const inRoot = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, "YXZ"));
+    const rootQ = this.root.getWorldQuaternion(new THREE.Quaternion());
+    const parentQ = bone.parent ? bone.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+    // offset in the parent's frame: P⁻¹ · R · q · R⁻¹ · P
+    const toParent = parentQ.clone().invert().multiply(rootQ);
+    const offset = toParent.clone().multiply(inRoot).multiply(toParent.clone().invert());
+    bone.quaternion.premultiply(offset);
+    this.glance.push({ bone, offset, after: bone.quaternion.clone() });
   }
 
   /** World position just above the pupil's head (follows sitting / standing). */
