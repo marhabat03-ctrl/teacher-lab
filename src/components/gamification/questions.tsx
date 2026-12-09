@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import type { ClientOption, ClientQuestion } from "@/lib/scoring/grade";
-import { Select, Textarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/form";
 import { cn, wordCount } from "@/lib/utils";
 import { CategoriesQuestion, MemoryGame, WordQuestion } from "./games";
+import { ReflectionSheet } from "./reflection-sheet";
 
 type Props<T> = { q: ClientQuestion; value: T | undefined; onChange: (v: T) => void; disabled?: boolean };
 
@@ -259,7 +260,7 @@ export function ReflectionQuestion({ q, value, onChange, disabled }: Props<strin
       {guiding.length > 0 && (
         <ul className="list-disc space-y-1 rounded-xl bg-canvas px-8 py-3 text-[13.5px] text-ink-muted marker:text-gold">{guiding.map((g) => <li key={g}>{g}</li>)}</ul>
       )}
-      <Textarea disabled={disabled} rows={8} value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="Ойыңызды еркін жазыңыз..." aria-label="Рефлексия мәтіні" maxLength={6000} />
+      <ReflectionSheet value={value ?? ""} onChange={onChange} disabled={disabled} />
       <p className={cn("text-right text-[12px] font-semibold", n >= min ? "text-brand" : "text-ink-muted")}>{n} / {min} сөз</p>
     </div>
   );
