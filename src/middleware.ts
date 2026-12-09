@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC = ["/", "/login", "/register", "/robots.txt", "/sitemap.xml"];
+const PUBLIC = ["/", "/login", "/register", "/robots.txt", "/sitemap.xml", "/r"];
+/** Public prefixes: QR reflection pages are opened by visitors without an account. */
+const PUBLIC_PREFIXES = ["/r/"];
 const clean = (v?: string) => (v ?? "").trim().replace(/^["']|["']$/g, "");
 function normalizeUrl(v?: string) {
   let u = clean(v).replace(/\/+$/, "");
@@ -46,7 +48,7 @@ export async function middleware(req: NextRequest) {
   }
 
   const path = req.nextUrl.pathname;
-  const isPublic = PUBLIC.includes(path);
+  const isPublic = PUBLIC.includes(path) || PUBLIC_PREFIXES.some((p) => path.startsWith(p));
   if (!signedIn && !isPublic && !path.startsWith("/api/")) {
     const login = new URL("/login", req.url);
     login.searchParams.set("next", path);

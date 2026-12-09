@@ -78,6 +78,8 @@ export function buildSeed(): Rows & { demo_credentials: { id: string; email: str
     classroom_scenarios: classroomScenarios.map((c) => stamp({ ...c, status: "published" as const, author_id: TEACHER_ID })),
     classroom_sessions: [],
     notifications: [],
+    reflection_boards: [],
+    reflection_notes: [],
     app_settings: [
       { key: "levels", value: DEFAULT_LEVELS, updated_at: now },
       { key: "weekly_missions", value: DEFAULT_MISSIONS, updated_at: now },
