@@ -130,13 +130,30 @@ KA.config = {
         { id: "stairs.tactile", uv: [0.16, 0.89] },
       ],
       portals: [
-        { to: "meeting", uv: [0.62, 0.50], label: "Жоғары — Оқу аудиториясы" },
+        { to: "floor", uv: [0.62, 0.50], label: "Жоғары — Оқу қабатының дәлізі" },
         { to: "auditorium", uv: [0.62, 0.36], label: "Цифрлық аудитория 301" },
         { to: "library", uv: [0.42, 0.72], label: "Төмен — Көшірме орталығы" },
       ],
     },
     {
-      id: "meeting", name: "Оқу аудиториясы", floor: "3-қабат", icon: "🎓",
+      id: "floor", name: "Оқу қабатының дәлізі", floor: "2-қабат", icon: "🏫",
+      image: "floor.jpg", fov: 70, vp: [0.50, 0.49],
+      before: { fov: 70, vp: [0.60, 0.43] }, // нақты ДО фотосы: images/before/floor.jpg
+      room: [3.4, 3.2, 26], cam: [0, 1.6, 11], walk: [0.8, 10, 0.5],
+      spots: [
+        { id: "floor.door", uv: [0.04, 0.36] },
+        { id: "floor.screen", uv: [0.30, 0.40] },
+        { id: "floor.climate", uv: [0.52, 0.33] },
+        { id: "floor.green", uv: [0.65, 0.42] },
+        { id: "floor.path", uv: [0.50, 0.66] },
+      ],
+      portals: [
+        { to: "meeting", uv: [0.72, 0.52], label: "Оқу аудиториясы" },
+        { to: "stairs", uv: [0.18, 0.68], label: "Баспалдаққа" },
+      ],
+    },
+    {
+      id: "meeting", name: "Оқу аудиториясы", floor: "2-қабат", icon: "🎓",
       image: "meeting.jpg", fov: 56, vp: [0.45, 0.43],
       before: { fov: 62, vp: [0.44, 0.47] }, // нақты ДО фотосы: images/before/meeting.jpg
       room: [16, 3.5, 14], cam: [0, 1.6, 5.5], walk: [3, 6, 0.5],
@@ -146,7 +163,7 @@ KA.config = {
         { id: "meeting.motto", uv: [0.69, 0.40] },
         { id: "meeting.blinds", uv: [0.57, 0.31] },
       ],
-      portals: [{ to: "stairs", uv: [0.25, 0.82], label: "Баспалдаққа" }],
+      portals: [{ to: "floor", uv: [0.25, 0.82], label: "Дәлізге" }],
     },
     {
       /* Толық 3D модель (сурет емес): болашақтың цифрлық аудиториясы */
