@@ -89,6 +89,8 @@ body.running .hotspot-layer { opacity: 1; }
 .hotspot.visited .hs-ring { border-color: var(--ok); animation-duration: 3.2s; }
 .hotspot:focus-visible { outline: none; }
 body.era-before .hs-dot { filter: saturate(0.4); }
+/* Нақты ДО фотосында болашақ технологиялардың нүктелері жасырылады (олар әлі жоқ) */
+body.era-before.has-before .hotspot:not(.portal) { opacity: 0 !important; pointer-events: none !important; }
 
 .crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); z-index: 4; pointer-events: none; opacity: 0; }
 body.running .crosshair { opacity: 0.7; }

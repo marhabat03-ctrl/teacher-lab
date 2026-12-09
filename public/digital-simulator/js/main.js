@@ -94,6 +94,19 @@ window.KA = window.KA || {};
     imageCache[sc.id] = r.canvas;
     return r.canvas;
   }
+  /* Нақты «қазіргі кез» (ДО) фотосы: images/before/<сурет>.jpg */
+  async function getBeforeImage(sc) {
+    if (!sc.before) return null;
+    const key = sc.id + ":before";
+    if (key in imageCache) return imageCache[key];
+    const file = sc.before.image || "before/" + sc.image;
+    const stem = file.replace(/\.[^.]+$/, "");
+    let r = { ok: false };
+    if (location.protocol !== "file:") r = await KA.Photo.loadImageCanvas("images/" + file, 15000);
+    if (!r.ok && (await loadEmbedded()) && KA.embedded && KA.embedded[stem]) r = await KA.Photo.loadImageCanvas(KA.embedded[stem], 15000);
+    imageCache[key] = r.ok ? r.canvas : null;
+    return imageCache[key];
+  }
   function preloadAll() { SCENES.filter((s) => s.type !== "model").reduce((p, s) => p.then(() => getImage(s)), Promise.resolve()); }
 
   /* ---------------- Локацияға өту ---------------- */
@@ -115,6 +128,7 @@ window.KA = window.KA || {};
     if (sc.type === "model") {
       photo.setVisible(false);
       world.setVisible(true);
+      document.body.classList.remove("has-before");
       controls.setStart(sc.start, true);
       controls.setWorld(world.bounds, world.colliders);
       app.scene = sc;
@@ -125,7 +139,9 @@ window.KA = window.KA || {};
         ok = false;
         KA.UI.toast(`«${sc.image}» суреті жүктелмеді. «📁 Суретті ауыстыру» арқылы таңдаңыз.`, 5000);
       } else {
-        const r = photo.setScene(sc, img);
+        const beforeImg = await getBeforeImage(sc);
+        const r = photo.setScene(sc, img, beforeImg);
+        document.body.classList.toggle("has-before", !!beforeImg);
         app.imageAspect = r.aspect;
         world.setVisible(false);
         photo.setVisible(true);

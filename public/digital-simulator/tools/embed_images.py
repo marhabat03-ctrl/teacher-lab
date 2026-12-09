@@ -15,13 +15,13 @@ IMG = os.path.join(ROOT, "images")
 OUT = os.path.join(ROOT, "js", "images-embedded.js")
 MAX = 1600
 
-def encode(path):
+def encode(path, max_side=MAX, quality=80):
     try:
         from PIL import Image
         im = Image.open(path).convert("RGB")
-        im.thumbnail((MAX, MAX))
+        im.thumbnail((max_side, max_side))
         buf = io.BytesIO()
-        im.save(buf, "JPEG", quality=80, optimize=True)
+        im.save(buf, "JPEG", quality=quality, optimize=True)
         data = buf.getvalue()
     except ImportError:
         data = open(path, "rb").read()
@@ -32,6 +32,12 @@ def main():
     if not files:
         sys.exit("images/ папкасында сурет жоқ")
     entries = {os.path.splitext(f)[0]: encode(os.path.join(IMG, f)) for f in files}
+    # Нақты «қазіргі кез» (ДО) фотолары: images/before/*.jpg → "before/<атауы>"
+    bdir = os.path.join(IMG, "before")
+    if os.path.isdir(bdir):
+        for f in sorted(os.listdir(bdir)):
+            if f.lower().endswith((".jpg", ".jpeg", ".png")):
+                entries["before/" + os.path.splitext(f)[0]] = encode(os.path.join(bdir, f), 1200, 76)
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("/* Автоматты түрде жасалған: python3 tools/embed_images.py — қолмен өзгертпеңіз */\n")
         fh.write("window.KA = window.KA || {};\nKA.embedded = ")

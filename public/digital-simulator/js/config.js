@@ -32,6 +32,7 @@ KA.config = {
     {
       id: "facade", name: "Бас кіреберіс", floor: "Сыртқы аумақ", icon: "🏛",
       image: "facade.jpg", fov: 56, vp: [0.52, 0.64],
+      before: { fov: 69, vp: [0.5, 0.66] }, // нақты ДО фотосы: images/before/facade.jpg
       room: [34, 24, 30], cam: [0, 1.65, 11], walk: [4, 9, 1],
       spots: [
         { id: "facade.sign", uv: [0.27, 0.47] },
@@ -43,6 +44,7 @@ KA.config = {
     {
       id: "lobby", name: "Цифрлық вестибюль", floor: "1-қабат", icon: "🛂",
       image: "lobby.jpg", fov: 58, vp: [0.45, 0.45],
+      before: { fov: 82, vp: [0.48, 0.47] }, // нақты ДО фотосы: images/before/lobby.jpg
       room: [22, 5.2, 24], cam: [0, 1.65, 10], walk: [4, 8, 1],
       spots: [
         { id: "lobby.dome", uv: [0.40, 0.10] },
@@ -60,6 +62,7 @@ KA.config = {
     {
       id: "wardrobe", name: "Smart гардероб", floor: "1-қабат", icon: "🧥",
       image: "wardrobe.jpg", fov: 58, vp: [0.5, 0.47],
+      before: { fov: 96, vp: [0.45, 0.47] }, // нақты ДО фотосы: images/before/wardrobe.jpg
       room: [16, 4.4, 14], cam: [0, 1.65, 5.5], walk: [3, 6, 0.5],
       spots: [
         { id: "wardrobe.kiosk", uv: [0.075, 0.60] },
@@ -72,6 +75,7 @@ KA.config = {
     {
       id: "corridor", name: "Әкімшілік дәлізі", floor: "1-қабат", icon: "🚪",
       image: "corridor.jpg", fov: 74, vp: [0.68, 0.44],
+      before: { fov: 98, vp: [0.62, 0.47] }, // нақты ДО фотосы: images/before/corridor.jpg
       room: [5, 3.3, 22], cam: [-0.3, 1.6, 9.5], walk: [1.2, 9, 0.5],
       spots: [
         { id: "corridor.logo", uv: [0.24, 0.40] },
@@ -87,6 +91,7 @@ KA.config = {
     {
       id: "library", name: "Көшірме орталығы", floor: "1-қабат", icon: "🖨",
       image: "library.jpg", fov: 74, vp: [0.14, 0.50],
+      before: { fov: 70, vp: [0.05, 0.44] }, // нақты ДО фотосы: images/before/library.jpg
       room: [6, 3.3, 14], cam: [0.6, 1.6, 5], walk: [1.2, 5, 0.5],
       spots: [
         { id: "library.sign", uv: [0.83, 0.405] },
@@ -101,6 +106,7 @@ KA.config = {
     {
       id: "stairs", name: "Смарт баспалдақ", floor: "2–3-қабат", icon: "🪜",
       image: "stairs.jpg", fov: 76, vp: [0.55, 0.47],
+      before: { fov: 70, vp: [0.52, 0.42] }, // нақты ДО фотосы: images/before/stairs.jpg
       room: [5, 7, 9], cam: [-0.4, 1.6, 3.4], walk: [1.0, 3, 0.4],
       spots: [
         { id: "stairs.brand", uv: [0.18, 0.27] },
@@ -118,6 +124,7 @@ KA.config = {
     {
       id: "meeting", name: "Оқу аудиториясы", floor: "3-қабат", icon: "🎓",
       image: "meeting.jpg", fov: 56, vp: [0.45, 0.43],
+      before: { fov: 62, vp: [0.44, 0.47] }, // нақты ДО фотосы: images/before/meeting.jpg
       room: [16, 3.5, 14], cam: [0, 1.6, 5.5], walk: [3, 6, 0.5],
       spots: [
         { id: "meeting.honor", uv: [0.20, 0.42] },
@@ -130,6 +137,7 @@ KA.config = {
     {
       id: "wc", name: "Санитарлық бөлме", floor: "2-қабат", icon: "🚻",
       image: "wc.jpg", fov: 74, vp: [0.38, 0.49],
+      before: { fov: 94, vp: [0.38, 0.50] }, // нақты ДО фотосы: images/before/wc.jpg
       room: [5, 3, 6], cam: [-0.3, 1.6, 2.3], walk: [1.0, 2.5, 0.3],
       spots: [
         { id: "wc.mirror", uv: [0.84, 0.37] },

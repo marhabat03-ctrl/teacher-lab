@@ -62,6 +62,7 @@ KA.Photo = (function () {
     uniform vec3 uAmbD;
     uniform vec3 uAmbB;
     uniform mat4 uPhotoMat;
+    uniform mat4 uBeforeMat;
     varying vec3 vWorld;
 
     vec3 oldLook(vec3 c) {               // CSS сүзгісінің шейдерлік баламасы
@@ -71,57 +72,67 @@ KA.Photo = (function () {
     }
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
-    // k = 1 — цифрлық сурет, k = 0 — «қазіргі кез»
-    vec3 look(vec2 t, float k) {
-      vec3 d = texture2D(uDigital, t).rgb;
-      vec3 b = uShaderFilter > 0.5 ? oldLook(d) : texture2D(uBefore, t).rgb;
-      return mix(b, d, k);
-    }
     // Сурет шегінен шыққанда — шетін айнадай қайталау (созылған жолақ болмайды)
     vec2 mirrorUv(vec2 uv) { return clamp(1.0 - abs(1.0 - abs(uv)), 0.001, 0.999); }
 
-    void main() {
-      vec4 p = uPhotoMat * vec4(vWorld, 1.0);
-      float k0 = uMix;
-      vec3 amb = mix(uShaderFilter > 0.5 ? oldLook(uAmbD) : uAmbB, uAmbD, k0);
-      // Төменде (еден) сәл күңгірт, жоғарыда (төбе) сәл ашық — бөлменің жалпы реңі
-      float hy = clamp(vWorld.y / max(uRoomH, 0.1), 0.0, 1.0);
-      vec3 ambient = amb * (0.78 + 0.3 * hy);
-      if (p.w <= 0.0) { gl_FragColor = vec4(ambient, 1.0); return; }
-
+    // Бір суретті бөлмеге проекциялау: шегінен тыс — айналы шағылыс + бұлдыр + орташа түс
+    vec3 viewTex(sampler2D tex, vec4 p, vec3 ambient, bool filt) {
+      if (p.w <= 0.0) return ambient;
       vec2 uv = p.xy / p.w * 0.5 + 0.5;
       vec2 e = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - uv);
       float inside = e.x * e.y;
-
-      // Сканерлеу толқыны: сол жақтан оңға қарай «цифрландыру»
-      float edge = uMix * 1.2 - 0.1;
-      float n = (hash(floor(uv * vec2(60.0, 90.0)) + floor(uTime * 8.0)) - 0.5) * 0.03;
-      float k = 1.0 - smoothstep(edge - 0.04, edge, uv.x + n);
-      float inTransit = step(0.001, uMix) * step(uMix, 0.999);
-
-      vec3 col = look(clamp(uv, 0.001, 0.999), k);
-
-      vec2 o2 = max(-uv, uv - 1.0);
-      float outside = max(max(o2.x, o2.y), 0.0);
+      vec3 col = texture2D(tex, clamp(uv, 0.001, 0.999)).rgb;
       if (inside < 0.999) {
-        // Шеттен тыс: айналы шағылыс + шеттен алыстаған сайын күшейетін бұлдырлық
+        vec2 o2 = max(-uv, uv - 1.0);
+        float outside = max(max(o2.x, o2.y), 0.0);
         vec2 m = mirrorUv(uv);
         float r = 0.006 + outside * 0.22;
-        vec3 acc = look(m, k);
+        vec3 acc = texture2D(tex, m).rgb;
         for (int i = 1; i < 14; i++) {
           float fi = float(i);
           float ang = fi * 2.39996;
-          vec2 off = vec2(cos(ang), sin(ang)) * r * sqrt(fi / 13.0);
-          acc += look(mirrorUv(m + off), k);
+          acc += texture2D(tex, mirrorUv(m + vec2(cos(ang), sin(ang)) * r * sqrt(fi / 13.0))).rgb;
         }
         vec3 ext = acc / 14.0;
+        if (filt) ext = oldLook(ext);
         float lum = dot(ext, vec3(0.299, 0.587, 0.114));
         ext = mix(ext, vec3(lum), smoothstep(0.0, 0.6, outside) * 0.25);
         ext *= mix(1.0, 0.85, smoothstep(0.0, 0.5, outside));
         ext = mix(ext, ambient, smoothstep(0.35, 1.1, outside));
+        if (filt) col = oldLook(col);
         col = mix(ext, col, inside);
+      } else if (filt) col = oldLook(col);
+      return col;
+    }
+
+    void main() {
+      float hy = clamp(vWorld.y / max(uRoomH, 0.1), 0.0, 1.0);
+      float shade = 0.78 + 0.3 * hy;      // еден сәл күңгірт, төбе сәл ашық
+      bool filt = uShaderFilter > 0.5;
+      vec3 ambD = uAmbD * shade;
+      vec3 ambB = (filt ? oldLook(uAmbD) : uAmbB) * shade;
+
+      vec4 pD = uPhotoMat * vec4(vWorld, 1.0);
+      vec4 pB = uBeforeMat * vec4(vWorld, 1.0);
+      // Қазіргі кез: нақты ДО фотосы (өз проекциясымен) немесе цифрлық суреттің сүзгіленген нұсқасы
+      vec3 B = vec3(0.0), D = vec3(0.0);
+      if (uMix < 0.999) {
+        if (filt) B = viewTex(uDigital, pD, ambB, true);
+        else B = viewTex(uBefore, pB, ambB, false);
       }
-      col += vec3(0.0, 0.83, 1.0) * exp(-abs(uv.x + n - edge) * 55.0) * 0.9 * inTransit * inside;
+      if (uMix > 0.001) D = viewTex(uDigital, pD, ambD, false);
+
+      // Сканерлеу толқыны: сол жақтан оңға қарай «цифрландыру»
+      vec2 uv = pD.w > 0.0 ? pD.xy / pD.w * 0.5 + 0.5 : vec2(0.5);
+      float edge = uMix * 1.2 - 0.1;
+      float n = (hash(floor(uv * vec2(60.0, 90.0)) + floor(uTime * 8.0)) - 0.5) * 0.03;
+      float k = 1.0 - smoothstep(edge - 0.04, edge, uv.x + n);
+      if (uMix >= 0.999) k = 1.0;
+      if (uMix <= 0.001) k = 0.0;
+      vec3 col = mix(B, D, k);
+      float inTransit = step(0.001, uMix) * step(uMix, 0.999) * step(0.0, pD.w);
+      vec2 ins = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+      col += vec3(0.0, 0.83, 1.0) * exp(-abs(uv.x + n - edge) * 55.0) * 0.9 * inTransit * ins.x * ins.y;
       gl_FragColor = vec4(col, 1.0);
     }`;
 
@@ -129,10 +140,12 @@ KA.Photo = (function () {
   function PhotoRoom(scene) {
     const photoCam = new THREE.PerspectiveCamera(60, 16 / 9, 0.05, 200);
     photoCam.rotation.order = "YXZ";
+    const beforeCam = new THREE.PerspectiveCamera(60, 3 / 4, 0.05, 200); // ДО фотосының камерасы
+    beforeCam.rotation.order = "YXZ";
     const uniforms = {
       uDigital: { value: null }, uBefore: { value: null }, uShaderFilter: { value: 1 },
       uMix: { value: 1 }, uTime: { value: 0 }, uPhotoMat: { value: new THREE.Matrix4() },
-      uRoomH: { value: 3 }, uAmbD: { value: new THREE.Color(0.5, 0.5, 0.5) }, uAmbB: { value: new THREE.Color(0.4, 0.4, 0.4) },
+      uRoomH: { value: 3 }, uBeforeMat: { value: new THREE.Matrix4() }, uAmbD: { value: new THREE.Color(0.5, 0.5, 0.5) }, uAmbB: { value: new THREE.Color(0.4, 0.4, 0.4) },
     };
     const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
@@ -206,6 +219,19 @@ KA.Photo = (function () {
         photoCam.projectionMatrixInverse.copy(photoCam.projectionMatrix).invert();
       }
       uniforms.uPhotoMat.value.multiplyMatrices(photoCam.projectionMatrix, photoCam.matrixWorldInverse);
+
+      // Нақты ДО фотосы: өз fov/vp-сымен, сол нүктеден проекцияланады
+      if (beforeCanvas && sc.before && sc.before.fov) {
+        const ba = beforeCanvas.width / beforeCanvas.height, ob = orient(sc.before, ba);
+        beforeCam.fov = sc.before.fov; beforeCam.aspect = ba;
+        beforeCam.position.copy(photoCam.position);
+        beforeCam.rotation.set(ob.pitch, ob.yaw, 0);
+        beforeCam.updateMatrixWorld(true);
+        beforeCam.updateProjectionMatrix();
+        uniforms.uBeforeMat.value.multiplyMatrices(beforeCam.projectionMatrix, beforeCam.matrixWorldInverse);
+      } else {
+        uniforms.uBeforeMat.value.copy(uniforms.uPhotoMat.value);
+      }
 
       start = { x: sc.cam[0], y: sc.cam[1], z: sc.cam[2], yaw: o.yaw, pitch: o.pitch };
       const [lat, fwd, back] = sc.walk || [1, 2, 0.3];
