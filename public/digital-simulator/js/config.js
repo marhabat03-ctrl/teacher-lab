@@ -39,10 +39,25 @@ KA.config = {
         { id: "facade.logo", uv: [0.52, 0.46] },
         { id: "facade.light", uv: [0.61, 0.63] },
       ],
-      portals: [{ to: "lobby", uv: [0.52, 0.74], label: "Ішке кіру" }],
+      portals: [{ to: "corridor", uv: [0.52, 0.74], label: "Ішке кіру" }],
     },
     {
-      id: "lobby", name: "Цифрлық вестибюль", floor: "1-қабат", icon: "🛂",
+      id: "corridor", name: "Кіреберіс дәлізі", floor: "1-қабат", icon: "🚪",
+      image: "corridor.jpg", fov: 74, vp: [0.68, 0.44],
+      before: { fov: 98, vp: [0.62, 0.47] }, // нақты ДО фотосы: images/before/corridor.jpg
+      room: [5, 3.3, 22], cam: [-0.3, 1.6, 9.5], walk: [1.2, 9, 0.5],
+      spots: [
+        { id: "corridor.logo", uv: [0.24, 0.40] },
+        { id: "corridor.office", uv: [0.06, 0.42] },
+        { id: "corridor.led", uv: [0.85, 0.85] },
+      ],
+      portals: [
+        { to: "lobby", uv: [0.48, 0.47], label: "Холлға (Face ID)" },
+        { to: "facade", uv: [0.10, 0.90], label: "Сыртқа" },
+      ],
+    },
+    {
+      id: "lobby", name: "Цифрлық холл", floor: "1-қабат", icon: "🛂",
       image: "lobby.jpg", fov: 58, vp: [0.45, 0.45],
       before: { fov: 82, vp: [0.48, 0.47] }, // нақты ДО фотосы: images/before/lobby.jpg
       room: [22, 5.2, 24], cam: [0, 1.65, 10], walk: [4, 8, 1],
@@ -54,9 +69,9 @@ KA.config = {
         { id: "lobby.kiosk", uv: [0.89, 0.55] },
       ],
       portals: [
-        { to: "corridor", uv: [0.41, 0.42], label: "Дәліз" },
-        { to: "wardrobe", uv: [0.955, 0.44], label: "Smart гардероб" },
-        { to: "facade", uv: [0.03, 0.80], label: "Шығу" },
+        { to: "wardrobe", uv: [0.41, 0.42], label: "Тура — Smart гардероб" },
+        { to: "library", uv: [0.12, 0.40], label: "Сол жақта — Көшірме орталығы" },
+        { to: "corridor", uv: [0.03, 0.80], label: "Кіреберіс дәлізіне" },
       ],
     },
     {
@@ -70,23 +85,22 @@ KA.config = {
         { id: "wardrobe.eco", uv: [0.92, 0.44] },
         { id: "wardrobe.green", uv: [0.03, 0.30] },
       ],
-      portals: [{ to: "lobby", uv: [0.70, 0.45], label: "Вестибюльге" }],
+      portals: [
+        { to: "wc", uv: [0.975, 0.66], label: "Оң жақта — Дәретхана" },
+        { to: "lobby", uv: [0.05, 0.90], label: "Холлға" },
+      ],
     },
     {
-      id: "corridor", name: "Әкімшілік дәлізі", floor: "1-қабат", icon: "🚪",
-      image: "corridor.jpg", fov: 74, vp: [0.68, 0.44],
-      before: { fov: 98, vp: [0.62, 0.47] }, // нақты ДО фотосы: images/before/corridor.jpg
-      room: [5, 3.3, 22], cam: [-0.3, 1.6, 9.5], walk: [1.2, 9, 0.5],
+      id: "wc", name: "Санитарлық бөлме", floor: "1-қабат", icon: "🚻",
+      image: "wc.jpg", fov: 74, vp: [0.38, 0.49],
+      before: { fov: 94, vp: [0.38, 0.50] }, // нақты ДО фотосы: images/before/wc.jpg
+      room: [5, 3, 6], cam: [-0.3, 1.6, 2.3], walk: [1.0, 2.5, 0.3],
       spots: [
-        { id: "corridor.logo", uv: [0.24, 0.40] },
-        { id: "corridor.office", uv: [0.06, 0.42] },
-        { id: "corridor.led", uv: [0.85, 0.85] },
+        { id: "wc.mirror", uv: [0.84, 0.37] },
+        { id: "wc.faucet", uv: [0.74, 0.56] },
+        { id: "wc.blinds", uv: [0.33, 0.33] },
       ],
-      portals: [
-        { to: "meeting", uv: [0.48, 0.47], label: "Оқу аудиториясы" },
-        { to: "library", uv: [0.68, 0.40], label: "Көшірме орталығы" },
-        { to: "lobby", uv: [0.10, 0.90], label: "Вестибюльге" },
-      ],
+      portals: [{ to: "wardrobe", uv: [0.06, 0.90], label: "Гардеробқа" }],
     },
     {
       id: "library", name: "Көшірме орталығы", floor: "1-қабат", icon: "🖨",
@@ -99,12 +113,12 @@ KA.config = {
         { id: "library.awards", uv: [0.80, 0.19] },
       ],
       portals: [
-        { to: "stairs", uv: [0.045, 0.43], label: "Оқу залы / баспалдақ" },
-        { to: "corridor", uv: [0.15, 0.90], label: "Дәлізге" },
+        { to: "stairs", uv: [0.045, 0.43], label: "Дәлізбен оңға — баспалдақ" },
+        { to: "lobby", uv: [0.15, 0.90], label: "Холлға" },
       ],
     },
     {
-      id: "stairs", name: "Смарт баспалдақ", floor: "2–3-қабат", icon: "🪜",
+      id: "stairs", name: "Смарт баспалдақ", floor: "1–3-қабат", icon: "🪜",
       image: "stairs.jpg", fov: 76, vp: [0.55, 0.47],
       before: { fov: 70, vp: [0.52, 0.42] }, // нақты ДО фотосы: images/before/stairs.jpg
       room: [5, 7, 9], cam: [-0.4, 1.6, 3.4], walk: [1.0, 3, 0.4],
@@ -116,9 +130,9 @@ KA.config = {
         { id: "stairs.tactile", uv: [0.16, 0.89] },
       ],
       portals: [
-        { to: "auditorium", uv: [0.62, 0.44], label: "Аудиториялар 301–308" },
-        { to: "wc", uv: [0.34, 0.78], label: "WC" },
-        { to: "library", uv: [0.47, 0.93], label: "Көшірме орталығына" },
+        { to: "meeting", uv: [0.62, 0.50], label: "Жоғары — Оқу аудиториясы" },
+        { to: "auditorium", uv: [0.62, 0.36], label: "Цифрлық аудитория 301" },
+        { to: "library", uv: [0.47, 0.93], label: "Төмен — Көшірме орталығы" },
       ],
     },
     {
@@ -132,19 +146,7 @@ KA.config = {
         { id: "meeting.motto", uv: [0.69, 0.40] },
         { id: "meeting.blinds", uv: [0.57, 0.31] },
       ],
-      portals: [{ to: "corridor", uv: [0.03, 0.85], label: "Дәлізге" }],
-    },
-    {
-      id: "wc", name: "Санитарлық бөлме", floor: "2-қабат", icon: "🚻",
-      image: "wc.jpg", fov: 74, vp: [0.38, 0.49],
-      before: { fov: 94, vp: [0.38, 0.50] }, // нақты ДО фотосы: images/before/wc.jpg
-      room: [5, 3, 6], cam: [-0.3, 1.6, 2.3], walk: [1.0, 2.5, 0.3],
-      spots: [
-        { id: "wc.mirror", uv: [0.84, 0.37] },
-        { id: "wc.faucet", uv: [0.74, 0.56] },
-        { id: "wc.blinds", uv: [0.33, 0.33] },
-      ],
-      portals: [{ to: "stairs", uv: [0.06, 0.90], label: "Баспалдаққа" }],
+      portals: [{ to: "stairs", uv: [0.03, 0.85], label: "Баспалдаққа" }],
     },
     {
       /* Толық 3D модель (сурет емес): болашақтың цифрлық аудиториясы */

@@ -4,7 +4,7 @@
 **Ұзақтығы:** ≈ 4 мин 45 сек
 **Формат:** 16:9, 4K (3840×2160), 24 fps
 **Кейіпкерлер:** екі студент қыз, **А** және **Б** (аттарыңызды өзіңіз қойыңыз)
-**Негізгі идея:** екі құрбы күнделікті сабаққа келеді де, бір кеңістіктен екіншісіне өткен сайын университеттің бүгінгі келбеті 2040–2060 жылдардағы цифрлық, бірақ шынайы жүзеге асатын болашағына айналып отырады. Біз фантастика емес, **ертеңгі күннің нақты университетін** көрсетеміз.
+**Негізгі идея:** екі құрбы күнделікті сабаққа келеді де, бір кеңістіктен екіншісіне өткен сайын университеттің бүгінгі келбеті 2040 жылғы цифрлық, бірақ шынайы жүзеге асатын болашағына айналып отырады. Біз фантастика емес, **ертеңгі күннің нақты университетін** көрсетеміз.
 
 Бастапқы «ДО» суреттері: `do-photos/01…09`. Кеңістіктердің реті университеттің шынайы навигациясымен сәйкес.
 
@@ -104,7 +104,7 @@ duplicate people, flickering, morphing body, robotic gait
 | 0:00–0:05 | Фасад, ДО | Қара экраннан ашылу. Күзгі таң. Ағаш жапырақтары арасынан университеттің ескі бес қабатты ғимараты көрінеді. Титр: «Қызылорда. Бүгін.» | — | Жапырақтар арасынан баяу dolly-in, төмен бұрыштан | P1.1 |
 | 0:05–0:13 | Фасад алдындағы асфальт, ДО | А мен Б кадрға екі жақтан кіріп, кездеседі, құшақтасады. Б ноутбукты қолтығына қысады. | **А** (синх): Сәлем! Кешіктім бе? **Б** (синх): Жоқ, дәл уақытында. Бірақ тағы кезекте тұрамыз ғой… | Steadicam, орта план, кейіпкерлердің айналасымен жартылай шеңбер | P1.2 |
 | 0:13–0:20 | Фасад, ДО | Екеуі маңдайшаға қарап тұр. А басын көтеріп, ескі терезелерге қарайды. | **А** (синх): Білесің бе, бұл ғимарат біздің әжелерімізді де оқытқан. **Б** (синх): Ал біздің балаларымызды қалай оқытады екен? Елестетіп көрші… | Over-the-shoulder (Б-ның иығынан), сосын фасадқа tilt-up | P1.3 |
-| 0:20–0:32 | Фасад, ДО → ПОСЛЕ | **Ауысу:** таң шапағының жарығы фасадтың сол жағынан оңға қарай толқын болып жүреді; ол өткен жерде фасад болашақ нұсқасына айналады: жаңартылған вентфасад, ақылды LED маңдайша, ою-өрнекті жарық жолағы, жасыл фитоқабырға, күн панельдері бар шатыр. Ғимараттың пішіні, терезе саны, есік орны өзгермейді. Титр: «Қызылорда. 2050.» | **А** (ЗК, таңғала): …Мына мұндай ма? | Wide plan, тұрақты штатив (locked-off) — ауысу анық көрінуі үшін; соңында баяу push-in | P1.4 |
+| 0:20–0:32 | Фасад, ДО → ПОСЛЕ | **Ауысу:** таң шапағының жарығы фасадтың сол жағынан оңға қарай толқын болып жүреді; ол өткен жерде фасад болашақ нұсқасына айналады: жаңартылған вентфасад, ақылды LED маңдайша, ою-өрнекті жарық жолағы, жасыл фитоқабырға, күн панельдері бар шатыр. Ғимараттың пішіні, терезе саны, есік орны өзгермейді. Титр: «Қызылорда. 2040.» | **А** (ЗК, таңғала): …Мына мұндай ма? | Wide plan, тұрақты штатив (locked-off) — ауысу анық көрінуі үшін; соңында баяу push-in | P1.4 |
 
 **P1.1**
 ```
@@ -134,7 +134,7 @@ gestures. Duration 7s.
 [STYLE] Locked-off wide shot of the university building from reference 01-facade, the two girls
 seen from behind, small in frame, looking at the building. A soft wave of warm sunrise light sweeps
 across the facade from left to right; wherever it passes, the building transforms into its
-realistic 2050 renovation: clean light-stone ventilated facade, the same window grid with modern
+realistic 2040 renovation: clean light-stone ventilated facade, the same window grid with modern
 energy-efficient frames, entrance canopy becomes a slim illuminated LED sign with the same text and
 logo, a thin golden line of Kazakh ornament glowing along the canopy, vertical green living wall
 panels between windows, discreet solar panels on the roof edge, glass entrance pavilion modernized
@@ -166,7 +166,7 @@ middle. Camera faces the entrance door; [GIRL_A] pushes the old brown door open 
 ```
 [STYLE] Same vestibule as reference 02-vestibule, same camera axis. Following [GIRL_A] and [GIRL_B]
 from behind at waist height. As [GIRL_A] opens the inner glass door, a soft bloom of white daylight
-floods the frame; as it fades, the corridor has become its realistic 2045 version: same geometry
+floods the frame; as it fades, the corridor has become its realistic 2040 version: same geometry
 and window grid, renovated glossy white tile floor, seamless warm-white LED ceiling, construction
 pipes removed, right-side windows are clear smart glass, the old cashier window on the left is now
 a sleek security desk with a slim monitor and a small dome camera, thin golden oyu-ornek line along
@@ -207,7 +207,7 @@ generic background students in soft focus. [GIRL_A] searches her bag for a stude
 [STYLE] Close-up of [GIRL_A]'s face lit by a small turnstile screen. A thin horizontal cyan scanning
 line passes over her face (realistic face recognition, not hologram), screen shows green check and
 "Қош келдіңіз!". Whip-pan to the hall: the same scanning line continues across the whole hall,
-and behind it the space transforms into its 2045 version: tripod turnstiles become slim glass
+and behind it the space transforms into its 2040 version: tripod turnstiles become slim glass
 speed-gates with face recognition cameras, steel railings become low white barriers with soft LED
 edges, same walls, same clock, same slogan, same mural now gently backlit. Architecture identical
 to reference 03-hall. Duration 10s.
@@ -251,7 +251,7 @@ the hanger bars. Duration 7s.
 ```
 [STYLE] Close-up of [GIRL_A]'s hand reaching to a hanger; a soft circular cyan ripple (RFID signal
 visualization, subtle) spreads from the hand across the room; behind the ripple the cloakroom
-becomes its realistic 2045 version: the ceiling hanger bars turn into a clean automated overhead
+becomes its realistic 2040 version: the ceiling hanger bars turn into a clean automated overhead
 garment conveyor with small LED number markers, a green living plant wall on the left, modern
 upholstered benches with oak finish, small self-service terminals; same windows, same room shape
 and floor plan as reference 04-wardrobe. Camera pulls back to wide. Duration 9s.
@@ -286,7 +286,7 @@ an old faucet, rack focus to [GIRL_A] who turns the tap off with a sigh. Duratio
 **P5.2**
 ```
 [STYLE] Top-down shot of a water drop hitting the sink; a circular ripple expands and transforms the
-washroom into its realistic 2045 version: pipes hidden in clean wall panels, touchless sensor faucets,
+washroom into its realistic 2040 version: pipes hidden in clean wall panels, touchless sensor faucets,
 a smart mirror with subtle backlight, motion-activated warm lighting, the window with smart glass
 instead of blinds, the same Kazakh ornament border tile kept and refreshed. Same room layout and
 window position as reference 05-wc. Crane out to a wide shot. Duration 8s.
@@ -323,7 +323,7 @@ disappointed. Side angle, slow push-in to the sign. Duration 6s.
 **P6.2**
 ```
 [STYLE] A white sheet of paper flies across the lens as a wipe transition; after it the copy center
-(same partition shape and position as reference 06-copycenter) appears in its 2045 version: slim
+(same partition shape and position as reference 06-copycenter) appears in its 2040 version: slim
 white aluminum frames, clean glass with an integrated digital queue display, a self-service
 print terminal with QR code outside, modern quiet printers inside, warm lighting, small Kazakh
 ornament detail on the frame. Whip-pan then locked-off shot. Duration 7s.
@@ -368,7 +368,7 @@ natural light. Duration 8s.
 **P7.3**
 ```
 [STYLE] As [GIRL_A] steps on the first stair, a soft LED light wave runs up along the stair edges;
-behind it the staircase becomes its realistic 2045 version: same shape, same window and radiator,
+behind it the staircase becomes its realistic 2040 version: same shape, same window and radiator,
 steps covered with modern anti-slip surface keeping a refined red-and-blue color scheme, a thin
 light line on every step nosing, illuminated handrail, a minimal floor indicator "2 → 3" on the
 wall, small motion sensors on the ceiling. Crane-up following the girls. Duration 8s.
@@ -403,7 +403,7 @@ step in from the stairs. Symmetrical one-point perspective, slow dolly-in. Durat
 ```
 [STYLE] Locked-off symmetrical shot of the same corridor. Starting from the far window, small door
 displays next to each door light up one after another like dominoes; each lit section transforms
-into the realistic 2045 version: seamless light-grey floor, even warm ceiling light, a thin golden
+into the realistic 2040 version: seamless light-grey floor, even warm ceiling light, a thin golden
 Kazakh ornament line along both walls, modern doors with digital room plates. Same corridor length,
 door positions and end window as reference 08-floor-corridor. Duration 7s.
 ```
@@ -442,7 +442,7 @@ Wide shot from the door, slow dolly-in. Duration 8s.
 ```
 [STYLE] Close-up of [GIRL_A]'s hand touching the portrait wall; a thin golden Kazakh oyu-ornek line
 grows from her fingertips and spreads across walls, ceiling and tables; wherever the ornament
-passes the classroom becomes its realistic 2050 version: the portrait banners become a seamless
+passes the classroom becomes its realistic 2040 version: the portrait banners become a seamless
 interactive touch display wall showing the same historical figures, the central memorial stand
 becomes a large interactive display keeping the same portrait, title and biography with the golden
 ornament frame, tables become smart desks with integrated screens, windows become smart glass,
@@ -496,7 +496,7 @@ naturally. Duration 9s.
 [STYLE] Drone shot rising vertically from the two girls in front of the future university building,
 revealing solar panels on the roof, a green landscaped courtyard, the city of Kyzylorda at golden
 hour and the Syr Darya river in the distance. Midway, a vertical split-screen divides the frame:
-left half shows the present-day building, right half the 2050 renovation, then the right side
+left half shows the present-day building, right half the 2040 renovation, then the right side
 expands to full frame. Slow orbit. Duration 10s.
 ```
 
@@ -537,7 +537,7 @@ synth arpeggio, emotional climax at 3:40, ends with a solo kobyz note fading out
 
 ## 5. Өндіріс тізімі (чек-лист)
 
-- [ ] Әр 9 кеңістіктің ПОСЛЕ кадрын (статикалық сурет) алдымен жасау — ол видеоның **end frame**-і болады. Сурет генераторына: ДО фото + «same room, same camera angle, same architecture, realistic 2045 renovation: …» (әр сахнаның ПОСЛЕ сипаттамасы).
+- [ ] Әр 9 кеңістіктің ПОСЛЕ кадрын (статикалық сурет) алдымен жасау — ол видеоның **end frame**-і болады. Сурет генераторына: ДО фото + «same room, same camera angle, same architecture, realistic 2040 renovation: …» (әр сахнаның ПОСЛЕ сипаттамасы).
 - [ ] Екі кейіпкердің бірнеше бұрыштан түсірілген фотолары (алдынан, 3/4, бүйірінен, толық бой) — reference жинағы.
 - [ ] Диалогты жазу (тыныш бөлме, бір микрофон, бір қашықтық).
 - [ ] ДО кадрларын нақты түсіру (ұсынылады) немесе AI-мен генерациялау.
