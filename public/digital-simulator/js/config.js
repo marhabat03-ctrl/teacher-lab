@@ -53,7 +53,7 @@ KA.config = {
       ],
       portals: [
         { to: "lobby", uv: [0.48, 0.47], label: "Холлға (Face ID)" },
-        { to: "facade", uv: [0.10, 0.90], label: "Сыртқа" },
+        { to: "facade", uv: [0.18, 0.72], label: "Сыртқа" },
       ],
     },
     {
@@ -71,7 +71,7 @@ KA.config = {
       portals: [
         { to: "wardrobe", uv: [0.41, 0.42], label: "Тура — Smart гардероб" },
         { to: "library", uv: [0.12, 0.40], label: "Сол жақта — Көшірме орталығы" },
-        { to: "corridor", uv: [0.03, 0.80], label: "Кіреберіс дәлізіне" },
+        { to: "corridor", uv: [0.245, 0.83], label: "Кіреберіс дәлізіне" },
       ],
     },
     {
@@ -86,8 +86,8 @@ KA.config = {
         { id: "wardrobe.green", uv: [0.03, 0.30] },
       ],
       portals: [
-        { to: "wc", uv: [0.86, 0.72], label: "Оң жақта — Дәретхана" },
-        { to: "lobby", uv: [0.05, 0.90], label: "Холлға" },
+        { to: "wc", uv: [0.80, 0.64], label: "Оң жақта — Дәретхана" },
+        { to: "lobby", uv: [0.22, 0.90], label: "Холлға" },
       ],
     },
     {
@@ -100,7 +100,7 @@ KA.config = {
         { id: "wc.faucet", uv: [0.74, 0.56] },
         { id: "wc.blinds", uv: [0.33, 0.33] },
       ],
-      portals: [{ to: "wardrobe", uv: [0.06, 0.90], label: "Гардеробқа" }],
+      portals: [{ to: "wardrobe", uv: [0.30, 0.68], label: "Гардеробқа" }],
     },
     {
       id: "library", name: "Көшірме орталығы", floor: "1-қабат", icon: "🖨",
@@ -114,7 +114,7 @@ KA.config = {
       ],
       portals: [
         { to: "stairs", uv: [0.045, 0.43], label: "Дәлізбен оңға — баспалдақ" },
-        { to: "lobby", uv: [0.15, 0.90], label: "Холлға" },
+        { to: "lobby", uv: [0.18, 0.72], label: "Холлға" },
       ],
     },
     {
@@ -132,7 +132,7 @@ KA.config = {
       portals: [
         { to: "meeting", uv: [0.62, 0.50], label: "Жоғары — Оқу аудиториясы" },
         { to: "auditorium", uv: [0.62, 0.36], label: "Цифрлық аудитория 301" },
-        { to: "library", uv: [0.47, 0.93], label: "Төмен — Көшірме орталығы" },
+        { to: "library", uv: [0.42, 0.72], label: "Төмен — Көшірме орталығы" },
       ],
     },
     {
@@ -146,7 +146,7 @@ KA.config = {
         { id: "meeting.motto", uv: [0.69, 0.40] },
         { id: "meeting.blinds", uv: [0.57, 0.31] },
       ],
-      portals: [{ to: "stairs", uv: [0.03, 0.85], label: "Баспалдаққа" }],
+      portals: [{ to: "stairs", uv: [0.25, 0.82], label: "Баспалдаққа" }],
     },
     {
       /* Толық 3D модель (сурет емес): болашақтың цифрлық аудиториясы */
