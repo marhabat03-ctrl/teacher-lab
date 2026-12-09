@@ -81,24 +81,67 @@ async function post(provider: Compat, model: string, body: Record<string, unknow
   return res;
 }
 
+/** Google's 404 text names the replacement ("Please update your code to use models/X"). */
+function suggestedModel(detail: string): string | undefined {
+  return detail.match(/use\s+models\/([a-z0-9.\-]+)/i)?.[1];
+}
+
+/** Retired (404) models are skipped for the life of the server instance. */
+const dead = ((globalThis as unknown as { __tlGeminiDead?: Set<string> }).__tlGeminiDead ??= new Set<string>());
+
+/**
+ * Fallback order for a free key: Google's suggested replacement first, then Flash-Lite
+ * (largest free quota), then Flash, then the rest — newest version first within each group.
+ */
+function fallbackOrder(models: string[], suggested: string[]): string[] {
+  const group = (m: string) => (/flash-lite/.test(m) ? 0 : /flash/.test(m) ? 1 : 2);
+  const rest = [...models].sort((a, b) => group(a) - group(b)); // stable: keeps version order inside a group
+  return [...new Set([...suggested, ...rest])].filter((m) => !dead.has(m));
+}
+
+/** Sends to Gemini, walking through models until one answers. Returns the response and a log of failures. */
+async function geminiPost(body: Record<string, unknown>, maxTries = 8): Promise<{ res: Response; model: string; log: string[] }> {
+  const log: string[] = [];
+  const suggested: string[] = [];
+  const tried = new Set<string>();
+  let queue = [currentGeminiModel()].filter((m) => !dead.has(m));
+  let listed = false;
+  let last: { res: Response; model: string } | undefined;
+  while (tried.size < maxTries) {
+    if (!queue.length) {
+      if (listed) break;
+      listed = true;
+      queue = fallbackOrder((await listGeminiModels()).models, suggested).filter((m) => !tried.has(m));
+      continue;
+    }
+    const model = queue.shift()!;
+    if (tried.has(model)) continue;
+    tried.add(model);
+    const res = await post("gemini", model, body);
+    if (res.ok || !RETRY_NEXT.has(res.status)) {
+      if (res.ok) g.__tlGeminiModel = model;
+      return { res, model, log };
+    }
+    const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ");
+    log.push(`${model}: HTTP ${res.status} ${detail.slice(0, 160)}`);
+    console.warn(`[gemini] "${model}" answered ${res.status}`);
+    if (res.status === 404) {
+      dead.add(model);
+      const s = suggestedModel(detail);
+      if (s && !tried.has(s) && !dead.has(s)) {
+        suggested.push(s);
+        queue.unshift(s);
+      }
+    }
+    last = { res: new Response(detail, { status: res.status }), model };
+  }
+  if (last) return { ...last, log };
+  return { res: new Response("no models", { status: 503 }), model: currentGeminiModel(), log };
+}
+
 async function chat(provider: Compat, body: Record<string, unknown>): Promise<string> {
   const c = CONFIG[provider];
-  let model = provider === "gemini" ? currentGeminiModel() : c.model();
-  let res = await post(provider, model, body);
-  if (provider === "gemini" && RETRY_NEXT.has(res.status)) {
-    const tried = new Set([model]);
-    const { models } = await listGeminiModels();
-    for (const next of models) {
-      if (tried.size >= 4) break;
-      if (tried.has(next)) continue;
-      tried.add(next);
-      console.warn(`[gemini] "${model}" answered ${res.status}; trying "${next}"`);
-      model = next;
-      res = await post(provider, model, body);
-      if (!RETRY_NEXT.has(res.status)) break;
-    }
-    if (res.ok) g.__tlGeminiModel = model;
-  }
+  const res = provider === "gemini" ? (await geminiPost(body)).res : await post(provider, c.model(), body);
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     console.error(`[${provider}] HTTP ${res.status}:`, detail.slice(0, 300));
@@ -115,21 +158,10 @@ export async function geminiDiagnostics(): Promise<Record<string, unknown>> {
   const list = await listGeminiModels(true);
   const out: Record<string, unknown> = {
     models_status: list.status === 200 ? `ok, ${list.models.length} модель` : `ҚАТЕ: HTTP ${list.status}`,
-    top_models: list.models.slice(0, 5),
+    top_models: fallbackOrder(list.models, []).slice(0, 6),
   };
-  const candidates = [currentGeminiModel(), ...list.models.filter((m) => m !== currentGeminiModel())].slice(0, 4);
-  const results: string[] = [];
-  for (const m of candidates) {
-    const res = await post("gemini", m, { messages: [{ role: "user", content: "Say OK" }], max_tokens: 20 }).catch((e: Error) => ({ ok: false, status: 0, text: async () => e.message }) as unknown as Response);
-    if (res.ok) {
-      results.push(`${m}: жұмыс істейді`);
-      g.__tlGeminiModel = m;
-      break;
-    }
-    const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 220);
-    results.push(`${m}: HTTP ${res.status} ${detail}`);
-  }
-  out.test = results;
+  const { res, model, log } = await geminiPost({ messages: [{ role: "user", content: "Say OK" }], max_tokens: 20 }, 10);
+  out.test = [...log.map((l) => l.slice(0, 220)), res.ok ? `${model}: жұмыс істейді` : `ҚАТЕ: ешбір модель жауап бермеді (соңғысы HTTP ${res.status})`];
   out.active_model = currentGeminiModel();
   return out;
 }
