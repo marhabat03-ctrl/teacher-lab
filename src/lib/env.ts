@@ -22,7 +22,7 @@ export const env = {
   /** Optional: "claude" | "gemini" | "groq" | "openrouter" — which configured provider to try first. */
   aiProvider: (process.env.AI_PROVIDER ?? "").trim().toLowerCase(),
   geminiApiKey: (process.env.GEMINI_API_KEY ?? "").trim(),
-  geminiModel: (process.env.GEMINI_MODEL ?? "").trim() || "gemini-2.5-flash",
+  geminiModel: (process.env.GEMINI_MODEL ?? "").trim() || "gemini-3.5-flash-lite",
   groqApiKey: (process.env.GROQ_API_KEY ?? "").trim(),
   groqModel: (process.env.GROQ_MODEL ?? "").trim() || "llama-3.3-70b-versatile",
   openrouterApiKey: (process.env.OPENROUTER_API_KEY ?? "").trim(),
