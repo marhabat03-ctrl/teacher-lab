@@ -6,6 +6,7 @@ import { OrnamentBadge } from "@/components/reflection-board/ornaments";
 import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { boardsReady } from "@/lib/reflection-boards";
+import type { ReflectionBoard } from "@/types/db";
 
 export const metadata = { title: "Рефлексия тақтасы" };
 export const dynamic = "force-dynamic";
@@ -13,8 +14,18 @@ export const dynamic = "force-dynamic";
 export default async function ReflectionBoardsPage() {
   const user = await requireRole("teacher", "admin");
   const ready = await boardsReady();
-  const boards = ready ? await db.select("reflection_boards", { where: { owner_id: user.id }, order: { column: "created_at", ascending: false } }) : [];
-  const counts = ready ? await Promise.all(boards.map((b) => db.count("reflection_notes", { board_id: b.id }))) : [];
+  let boards: ReflectionBoard[] = [];
+  let counts: number[] = [];
+  let loadError = "";
+  if (ready) {
+    try {
+      boards = await db.select("reflection_boards", { where: { owner_id: user.id }, order: { column: "created_at", ascending: false } });
+      counts = await Promise.all(boards.map((b) => db.count("reflection_notes", { board_id: b.id })));
+    } catch (err) {
+      console.error("[reflection-board] list failed:", err);
+      loadError = err instanceof Error ? err.message : String(err);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -23,6 +34,7 @@ export default async function ReflectionBoardsPage() {
         title="Рефлексия тақтасы"
         description="Тақта құрып, QR кодын сыныпқа көрсетіңіз. Оқушылар тіркелусіз 20 ою-өрнектің бірін таңдап, пікір қалдырады. Әр пікір тақтаға ою болып түседі, оюды басқанда пікір ашылады."
       />
+      {loadError && <Notice tone="error" className="mb-6">Тақталарды жүктеу мүмкін болмады: {loadError}</Notice>}
       {!ready && (
         <Notice tone="warning" className="mb-6">
           Дерекқорда рефлексия тақтасының кестелері әлі жоқ. Supabase → SQL Editor ішінде <b>supabase/migrations/0004_reflection_boards.sql</b> файлын бір рет орындаңыз, содан кейін бетті жаңартыңыз.

@@ -35,6 +35,7 @@ export async function boardQrSvg(code: string): Promise<string> {
 export async function boardsReady(): Promise<boolean> {
   try {
     await db.select("reflection_boards", { limit: 1 });
+    await db.select("reflection_notes", { limit: 1 });
     return true;
   } catch (err) {
     console.error("[reflection-boards] table check failed:", err);
