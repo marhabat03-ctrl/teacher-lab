@@ -58,6 +58,9 @@ KA.Photo = (function () {
     uniform float uShaderFilter;
     uniform float uMix;
     uniform float uTime;
+    uniform float uRoomH;
+    uniform vec3 uAmbD;
+    uniform vec3 uAmbB;
     uniform mat4 uPhotoMat;
     varying vec3 vWorld;
 
@@ -68,33 +71,58 @@ KA.Photo = (function () {
     }
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
+    // k = 1 — цифрлық сурет, k = 0 — «қазіргі кез»
+    vec3 look(vec2 t, float k) {
+      vec3 d = texture2D(uDigital, t).rgb;
+      vec3 b = uShaderFilter > 0.5 ? oldLook(d) : texture2D(uBefore, t).rgb;
+      return mix(b, d, k);
+    }
+    // Сурет шегінен шыққанда — шетін айнадай қайталау (созылған жолақ болмайды)
+    vec2 mirrorUv(vec2 uv) { return clamp(1.0 - abs(1.0 - abs(uv)), 0.001, 0.999); }
+
     void main() {
       vec4 p = uPhotoMat * vec4(vWorld, 1.0);
-      vec3 fallback = vec3(0.027, 0.05, 0.1);
-      vec3 g = abs(fract(vWorld) - 0.5);
-      float grid = smoothstep(0.48, 0.5, max(g.x, max(g.y, g.z)));
-      fallback += vec3(0.0, 0.83, 1.0) * grid * 0.08;
-      if (p.w <= 0.0) { gl_FragColor = vec4(fallback, 1.0); return; }
+      float k0 = uMix;
+      vec3 amb = mix(uShaderFilter > 0.5 ? oldLook(uAmbD) : uAmbB, uAmbD, k0);
+      // Төменде (еден) сәл күңгірт, жоғарыда (төбе) сәл ашық — бөлменің жалпы реңі
+      float hy = clamp(vWorld.y / max(uRoomH, 0.1), 0.0, 1.0);
+      vec3 ambient = amb * (0.78 + 0.3 * hy);
+      if (p.w <= 0.0) { gl_FragColor = vec4(ambient, 1.0); return; }
+
       vec2 uv = p.xy / p.w * 0.5 + 0.5;
-      vec2 e = smoothstep(vec2(0.0), vec2(0.02), uv) * smoothstep(vec2(0.0), vec2(0.02), 1.0 - uv);
+      vec2 e = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - uv);
       float inside = e.x * e.y;
-      vec2 cuv = clamp(uv, 0.001, 0.999);
-      vec3 d = texture2D(uDigital, cuv).rgb;
-      vec3 b = uShaderFilter > 0.5 ? oldLook(d) : texture2D(uBefore, cuv).rgb;
 
       // Сканерлеу толқыны: сол жақтан оңға қарай «цифрландыру»
       float edge = uMix * 1.2 - 0.1;
       float n = (hash(floor(uv * vec2(60.0, 90.0)) + floor(uTime * 8.0)) - 0.5) * 0.03;
       float k = 1.0 - smoothstep(edge - 0.04, edge, uv.x + n);
-      vec3 col = mix(b, d, k);
       float inTransit = step(0.001, uMix) * step(uMix, 0.999);
-      col += vec3(0.0, 0.83, 1.0) * exp(-abs(uv.x + n - edge) * 55.0) * 0.9 * inTransit;
 
-      // Сурет шегінен тыс: шеткі пиксельдерді күңгірттеп жалғастыру
+      vec3 col = look(clamp(uv, 0.001, 0.999), k);
+
       vec2 o2 = max(-uv, uv - 1.0);
       float outside = max(max(o2.x, o2.y), 0.0);
-      vec3 ext = mix(col * 0.5, fallback, smoothstep(0.0, 0.45, outside));
-      gl_FragColor = vec4(mix(ext, col, inside), 1.0);
+      if (inside < 0.999) {
+        // Шеттен тыс: айналы шағылыс + шеттен алыстаған сайын күшейетін бұлдырлық
+        vec2 m = mirrorUv(uv);
+        float r = 0.006 + outside * 0.22;
+        vec3 acc = look(m, k);
+        for (int i = 1; i < 14; i++) {
+          float fi = float(i);
+          float ang = fi * 2.39996;
+          vec2 off = vec2(cos(ang), sin(ang)) * r * sqrt(fi / 13.0);
+          acc += look(mirrorUv(m + off), k);
+        }
+        vec3 ext = acc / 14.0;
+        float lum = dot(ext, vec3(0.299, 0.587, 0.114));
+        ext = mix(ext, vec3(lum), smoothstep(0.0, 0.6, outside) * 0.25);
+        ext *= mix(1.0, 0.85, smoothstep(0.0, 0.5, outside));
+        ext = mix(ext, ambient, smoothstep(0.35, 1.1, outside));
+        col = mix(ext, col, inside);
+      }
+      col += vec3(0.0, 0.83, 1.0) * exp(-abs(uv.x + n - edge) * 55.0) * 0.9 * inTransit * inside;
+      gl_FragColor = vec4(col, 1.0);
     }`;
 
   /* Бір локацияның фото-бөлмесі. setScene() әр локацияға қайта бапталады. */
@@ -104,12 +132,27 @@ KA.Photo = (function () {
     const uniforms = {
       uDigital: { value: null }, uBefore: { value: null }, uShaderFilter: { value: 1 },
       uMix: { value: 1 }, uTime: { value: 0 }, uPhotoMat: { value: new THREE.Matrix4() },
+      uRoomH: { value: 3 }, uAmbD: { value: new THREE.Color(0.5, 0.5, 0.5) }, uAmbB: { value: new THREE.Color(0.4, 0.4, 0.4) },
     };
     const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
     mesh.visible = false;
     scene.add(mesh);
     let R = { w: 10, h: 3, d: 10 }, cfg = null, start = null, bounds = null;
+    let pad = [0, 0, 0, 0]; // кеңейтілген (outpaint) суреттің қосымша шеттері: [сол, оң, жоғары, төмен]
+
+    /* Суреттің орташа түсі — бөлменің суретке түспеген жақтарына */
+    function avgColor(canvas) {
+      const c = document.createElement("canvas"); c.width = c.height = 8;
+      const ctx = c.getContext("2d"); ctx.drawImage(canvas, 0, 0, 8, 8);
+      const d = ctx.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      const n = d.length / 4 * 255;
+      return new THREE.Color(r / n, g / n, b / n);
+    }
+    // Түпнұсқа суреттегі uv ↔ кеңейтілген суреттегі uv
+    const toFull = (u, v) => [(pad[0] + u) / (1 + pad[0] + pad[1]), (pad[2] + v) / (1 + pad[2] + pad[3])];
+    const toCore = (u, v) => [u * (1 + pad[0] + pad[1]) - pad[0], v * (1 + pad[2] + pad[3]) - pad[2]];
 
     function makeTex(canvas) {
       const t = new THREE.CanvasTexture(canvas); // кодтаусыз: пиксель мәндері тікелей шығады
@@ -136,11 +179,18 @@ KA.Photo = (function () {
 
       if (uniforms.uBefore.value && uniforms.uBefore.value !== uniforms.uDigital.value) uniforms.uBefore.value.dispose();
       if (uniforms.uDigital.value) uniforms.uDigital.value.dispose();
-      const aspect = canvas.width / canvas.height;
+      pad = (sc.pad || [0, 0, 0, 0]).map(Number);
+      // Түпнұсқа (кеңейтілмеген) бөліктің арақатынасы — fov және vp соған қатысты
+      const aspect = (canvas.width / (1 + pad[0] + pad[1])) / (canvas.height / (1 + pad[2] + pad[3]));
       uniforms.uDigital.value = makeTex(canvas);
       const before = beforeCanvas || cssFiltered(canvas, KA.config.beforeCssFilter);
       uniforms.uShaderFilter.value = before ? 0 : 1;
       uniforms.uBefore.value = before ? makeTex(before) : uniforms.uDigital.value;
+      uniforms.uRoomH.value = R.h;
+      try {
+        uniforms.uAmbD.value = avgColor(canvas);
+        uniforms.uAmbB.value = before ? avgColor(before) : uniforms.uAmbD.value;
+      } catch (e) { /* file:// — орташа түс есептелмесе, сұр түс қалады */ }
 
       const o = orient(sc, aspect);
       photoCam.fov = sc.fov; photoCam.aspect = aspect;
@@ -148,6 +198,13 @@ KA.Photo = (function () {
       photoCam.rotation.set(o.pitch, o.yaw, 0);
       photoCam.updateMatrixWorld(true);
       photoCam.updateProjectionMatrix();
+      if (pad.some((x) => x > 0)) {
+        // Асимметриялы фрустум: түпнұсқа бөлік бұрынғы орнында, шеттері кеңейеді
+        const nr = photoCam.near, t0 = nr * Math.tan(THREE.MathUtils.degToRad(sc.fov) / 2), r0 = t0 * aspect;
+        photoCam.projectionMatrix.makePerspective(
+          -r0 * (1 + 2 * pad[0]), r0 * (1 + 2 * pad[1]), t0 * (1 + 2 * pad[2]), -t0 * (1 + 2 * pad[3]), nr, photoCam.far);
+        photoCam.projectionMatrixInverse.copy(photoCam.projectionMatrix).invert();
+      }
       uniforms.uPhotoMat.value.multiplyMatrices(photoCam.projectionMatrix, photoCam.matrixWorldInverse);
 
       start = { x: sc.cam[0], y: sc.cam[1], z: sc.cam[2], yaw: o.yaw, pitch: o.pitch };
@@ -161,6 +218,7 @@ KA.Photo = (function () {
 
     /* Суреттегі (u,v) нүктесінен бөлме бетіне сәуле жіберіп, 3D нүктесін табу */
     function uvToWorld(u, v) {
+      [u, v] = toFull(u, v);
       const ndc = new THREE.Vector3(u * 2 - 1, 1 - v * 2, 0.5).unproject(photoCam);
       const o = photoCam.position.clone(), dir = ndc.sub(o).normalize();
       const hw = R.w / 2, hd = R.d / 2;
@@ -173,7 +231,7 @@ KA.Photo = (function () {
 
     function worldToUv(p) {
       const v = new THREE.Vector4(p.x, p.y, p.z, 1).applyMatrix4(uniforms.uPhotoMat.value);
-      return [(v.x / v.w) * 0.5 + 0.5, 1 - ((v.y / v.w) * 0.5 + 0.5)];
+      return toCore((v.x / v.w) * 0.5 + 0.5, 1 - ((v.y / v.w) * 0.5 + 0.5));
     }
 
     return {
