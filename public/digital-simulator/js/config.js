@@ -79,7 +79,7 @@ KA.config = {
         { id: "corridor.led", uv: [0.85, 0.85] },
       ],
       portals: [
-        { to: "meeting", uv: [0.48, 0.47], label: "Мәжіліс залы" },
+        { to: "meeting", uv: [0.48, 0.47], label: "Оқу аудиториясы" },
         { to: "library", uv: [0.68, 0.40], label: "Көшірме орталығы" },
         { to: "lobby", uv: [0.10, 0.90], label: "Вестибюльге" },
       ],
@@ -116,7 +116,7 @@ KA.config = {
       ],
     },
     {
-      id: "meeting", name: "Мәжіліс залы", floor: "1-қабат", icon: "🤝",
+      id: "meeting", name: "Оқу аудиториясы", floor: "3-қабат", icon: "🎓",
       image: "meeting.jpg", fov: 56, vp: [0.45, 0.43],
       room: [16, 3.5, 14], cam: [0, 1.6, 5.5], walk: [3, 6, 0.5],
       spots: [
