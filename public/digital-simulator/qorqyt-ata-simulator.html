@@ -399,6 +399,7 @@ blockquote { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; text-ali
       </div>
       <button id="btnSound" class="icon-btn" title="Дыбыс (M)">🔊</button>
       <button id="btnHelp" class="icon-btn" title="Нұсқаулық (H)">?</button>
+      <button id="btnVR" class="icon-btn" title="VR режимі (Meta Quest)" hidden>🥽</button>
       <button id="btnFull" class="icon-btn" title="Толық экран">⛶</button>
     </div>
   </header>
@@ -473,6 +474,7 @@ blockquote { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; text-ali
       <p class="lead">Виртуалды тур: болашақтың цифрлық университетін аралап — кіреберістен бастап дәліз, холл, гардероб, дәретхана, көшірме орталығы, смарт баспалдақ, оқу аудиториясы мен цифрлық аудиторияға дейін — 35 инновациялық шешіммен танысыңыз.</p>
       <div class="intro-actions">
         <button id="btnStart" class="btn primary big">▶ Турды бастау</button>
+        <button id="btnVRStart" class="btn primary big" hidden>🥽 VR-да бастау</button>
       </div>
       <ul class="intro-tips">
         <li><kbd>W A S D</kbd> — жүру</li>
@@ -2277,6 +2279,7 @@ KA.Hotspots = function (camera, layer, handlers) {
   return {
     build, update,
     nearest: () => nearest,
+    items: () => items.slice(),
     spots: () => items.filter((i) => i.kind === "spot"),
     get: (id) => items.find((i) => i.kind === "spot" && i.cfg.id === id),
     markVisited(id) { const it = items.find((i) => i.kind === "spot" && i.cfg.id === id); if (it) it.el.classList.add("visited"); },
@@ -2552,6 +2555,304 @@ KA.UI = (function () {
 </script>
   <script>
 /* ==========================================================================
+ * VR режимі (WebXR): Meta Quest 3 және басқа VR көзілдіріктері.
+ *  · Бас қозғалысы — нақты бас бұру (6DoF);
+ *  · Сол стик — жүру, оң стик — 30°-қа бұрылу;
+ *  · Триггер — нүктені / порталды таңдау, ақпарат тақтасын жабу;
+ *  · A / X — «Қазіргі кез ↔ Цифрлық университет».
+ * ========================================================================== */
+window.KA = window.KA || {};
+
+KA.XR = function (renderer, scene, camera, api) {
+  const xr = renderer.xr;
+  xr.enabled = true;
+  xr.setReferenceSpaceType("local"); // бастапқы бас орны = суреттің түсірілген нүктесі
+
+  // Камера «риг» ішінде: VR-да оны жылжытып, бөлмеде жүреміз
+  const rig = new THREE.Group();
+  scene.add(rig);
+  rig.add(camera);
+
+  let session = null, start = null, bounds = null, items = [], markers = [];
+  let hovered = null, panel = null, panelFor = null, hint = null, needAlign = 0;
+  const prevBtn = {}; let turnLatch = false;
+
+  /* ---------------- Canvas мәтін құралдары ---------------- */
+  function wrap(ctx, text, maxW) {
+    const words = String(text).split(/\s+/), lines = []; let cur = "";
+    words.forEach((w) => { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function texFrom(cv) { const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+  const FONT = "Inter, 'Segoe UI', Roboto, Arial, sans-serif";
+
+  /* ---------------- Маркерлер (нүктелер мен порталдар) ---------------- */
+  function markerCanvas(it, idx, visited) {
+    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 256;
+    const c = cv.getContext("2d");
+    if (it.kind === "portal") {
+      c.font = `600 40px ${FONT}`;
+      const label = `➜ ${it.target.icon} ${it.cfg.label}`;
+      const lines = wrap(c, label, 440).slice(0, 2);
+      const h = 40 + lines.length * 50;
+      roundRect(c, 8, 128 - h / 2, 496, h, h / 2 > 40 ? 40 : h / 2);
+      c.fillStyle = "rgba(6,22,40,0.82)"; c.fill();
+      c.lineWidth = 6; c.strokeStyle = "#35e0ff"; c.stroke();
+      c.fillStyle = "#e9fbff"; c.textAlign = "center"; c.textBaseline = "middle";
+      lines.forEach((l, i) => c.fillText(l, 256, 128 - (lines.length - 1) * 25 + i * 50));
+    } else {
+      c.beginPath(); c.arc(256, 70, 54, 0, Math.PI * 2);
+      c.fillStyle = visited ? "rgba(40,200,140,0.92)" : "rgba(20,170,230,0.92)"; c.fill();
+      c.lineWidth = 8; c.strokeStyle = "#ffffff"; c.stroke();
+      c.fillStyle = "#fff"; c.font = `700 56px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(visited ? "✓" : String(idx + 1), 256, 72);
+      c.font = `600 34px ${FONT}`;
+      const lines = wrap(c, `${it.info.icon} ${it.info.short}`, 470).slice(0, 2);
+      const h = 18 + lines.length * 42;
+      roundRect(c, 16, 138, 480, h, 18); c.fillStyle = "rgba(6,22,40,0.78)"; c.fill();
+      c.fillStyle = "#e9fbff";
+      lines.forEach((l, i) => c.fillText(l, 256, 138 + 30 + i * 42));
+    }
+    return cv;
+  }
+  function clearMarkers() {
+    markers.forEach((m) => { scene.remove(m.sprite); m.sprite.material.map.dispose(); m.sprite.material.dispose(); });
+    markers = []; hovered = null;
+  }
+  function buildMarkers() {
+    clearMarkers();
+    let n = 0;
+    items.forEach((it) => {
+      const idx = it.kind === "spot" ? n++ : 0;
+      const mat = new THREE.SpriteMaterial({ map: texFrom(markerCanvas(it, idx, api.isVisited(it))), depthTest: false, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.renderOrder = 10;
+      sprite.position.copy(it.world);
+      sprite.visible = !!session;
+      scene.add(sprite);
+      markers.push({ it, idx, sprite });
+    });
+  }
+  function refreshMarker(it) {
+    const m = markers.find((x) => x.it === it); if (!m) return;
+    m.sprite.material.map.dispose();
+    m.sprite.material.map = texFrom(markerCanvas(it, m.idx, true));
+  }
+
+  /* ---------------- Ақпарат тақтасы ---------------- */
+  function closePanel() {
+    if (!panel) return;
+    scene.remove(panel); panel.material.map.dispose(); panel.material.dispose(); panel.geometry.dispose();
+    panel = null; panelFor = null;
+  }
+  function openPanel(it) {
+    closePanel();
+    const info = it.info;
+    const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 1280;
+    const c = cv.getContext("2d");
+    roundRect(c, 6, 6, 1012, 1268, 48); c.fillStyle = "rgba(7,16,32,0.94)"; c.fill();
+    c.lineWidth = 6; c.strokeStyle = "#35e0ff"; c.stroke();
+    let y = 90; c.textBaseline = "alphabetic"; c.fillStyle = "#7fe9ff"; c.font = `600 34px ${FONT}`;
+    c.fillText(`${api.sceneTitle()}`, 60, y); y += 70;
+    c.fillStyle = "#ffffff"; c.font = `700 54px ${FONT}`;
+    wrap(c, `${info.icon} ${info.title}`, 900).forEach((l) => { c.fillText(l, 60, y); y += 64; });
+    y += 20; c.fillStyle = "#7fe9ff"; c.font = `700 36px ${FONT}`; c.fillText("Негізгі мәні", 60, y); y += 54;
+    c.fillStyle = "#dfeaf5"; c.font = `400 36px ${FONT}`;
+    wrap(c, info.meaning, 900).forEach((l) => { c.fillText(l, 60, y); y += 48; });
+    y += 24; c.fillStyle = "#7fe9ff"; c.font = `700 36px ${FONT}`; c.fillText("Атқаратын қызметтері", 60, y); y += 54;
+    c.font = `400 34px ${FONT}`; c.fillStyle = "#dfeaf5";
+    (info.functions || []).forEach((f) => {
+      wrap(c, f, 860).forEach((l, i) => { if (y < 1150) c.fillText((i ? "   " : "•  ") + l, 60, y); y += 46; });
+      y += 8;
+    });
+    c.fillStyle = "#35e0ff"; c.font = `600 34px ${FONT}`; c.textAlign = "center";
+    c.fillText("Триггерді басыңыз — жабу", 512, 1225);
+    const mat = new THREE.MeshBasicMaterial({ map: texFrom(cv), transparent: true, depthTest: false, side: THREE.DoubleSide });
+    panel = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), mat);
+    panel.renderOrder = 20;
+    // Көз алдына, 1.1 м қашықтықта
+    const head = new THREE.Vector3(), q = new THREE.Quaternion(), fwd = new THREE.Vector3(0, 0, -1);
+    camera.getWorldPosition(head); camera.getWorldQuaternion(q);
+    fwd.applyQuaternion(q); fwd.y = 0; fwd.normalize();
+    panel.position.copy(head).addScaledVector(fwd, 1.1); panel.position.y = head.y - 0.05;
+    panel.lookAt(head.x, panel.position.y, head.z);
+    scene.add(panel); panelFor = it;
+  }
+
+  /* ---------------- Сол қолдағы нұсқаулық ---------------- */
+  function makeHint() {
+    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 300;
+    const c = cv.getContext("2d");
+    roundRect(c, 4, 4, 504, 292, 28); c.fillStyle = "rgba(7,16,32,0.9)"; c.fill();
+    c.lineWidth = 4; c.strokeStyle = "#35e0ff"; c.stroke();
+    c.fillStyle = "#fff"; c.font = `700 32px ${FONT}`; c.fillText("Басқару", 28, 50);
+    c.font = `400 27px ${FONT}`; c.fillStyle = "#dfeaf5";
+    ["Сол стик — жүру", "Оң стик — бұрылу", "Триггер — таңдау / өту", "A / X — Қазіргі кез ↔ Цифрлық", "B / Y — бастапқы нүкте"]
+      .forEach((t, i) => c.fillText(t, 28, 100 + i * 40));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.094), new THREE.MeshBasicMaterial({ map: texFrom(cv), transparent: true, depthTest: false }));
+    m.renderOrder = 30; m.position.set(0, 0.06, -0.06); m.rotation.x = -0.9;
+    return m;
+  }
+
+  /* ---------------- Контроллерлер ---------------- */
+  const ctrls = [0, 1].map((i) => {
+    const g = xr.getController(i);
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.85, depthTest: false }));
+    line.scale.z = 4; line.renderOrder = 40; g.add(line);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }));
+    dot.renderOrder = 41; g.add(dot);
+    g.userData = { line, dot, hand: "" };
+    g.addEventListener("connected", (e) => {
+      g.userData.hand = e.data.handedness;
+      if (e.data.handedness === "left" && !hint) { hint = makeHint(); g.add(hint); }
+    });
+    g.addEventListener("disconnected", () => { if (hint && hint.parent === g) { g.remove(hint); hint = null; } });
+    g.addEventListener("select", () => onSelect(g));
+    rig.add(g);
+    return g;
+  });
+
+  const tmpO = new THREE.Vector3(), tmpD = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+  function rayOf(g) {
+    g.getWorldPosition(tmpO); g.getWorldQuaternion(tmpQ);
+    tmpD.set(0, 0, -1).applyQuaternion(tmpQ).normalize();
+    return { o: tmpO.clone(), d: tmpD.clone() };
+  }
+  function pick(g) {
+    const r = rayOf(g); let best = null, bestA = 0.09; // ≈ 5°
+    markers.forEach((m) => {
+      tmpV.copy(m.sprite.position).sub(r.o);
+      const dist = tmpV.length();
+      const a = Math.acos(THREE.MathUtils.clamp(tmpV.normalize().dot(r.d), -1, 1));
+      const tol = Math.max(bestA, Math.atan(m.sprite.scale.y * 0.45 / dist));
+      if (a < tol && (!best || a < best.a)) best = { m, a };
+    });
+    return best && best.m;
+  }
+  function onSelect(g) {
+    if (!session || api.isBusy()) return;
+    if (panel) { closePanel(); return; }
+    const m = pick(g);
+    if (!m) return;
+    if (m.it.kind === "portal") api.onPortal(m.it);
+    else { api.onSpot(m.it); refreshMarker(m.it); openPanel(m.it); }
+  }
+
+  /* ---------------- Бөлмеге орналастыру ---------------- */
+  // Қазіргі бас орнын локацияның бастапқы нүктесіне (сурет түсірілген жерге) сәйкестендіру
+  function align() {
+    if (!start) return;
+    const hp = camera.position; // XR-да — бастың «local» кеңістіктегі орны
+    const e = new THREE.Euler().setFromQuaternion(camera.quaternion, "YXZ");
+    const yaw = start.yaw - e.y;
+    rig.rotation.set(0, yaw, 0);
+    const off = new THREE.Vector3(hp.x, hp.y, hp.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    rig.position.set(start.x - off.x, start.y - off.y, start.z - off.z);
+    needAlign = 0;
+  }
+  function headWorld(out) { return camera.getWorldPosition(out); }
+
+  /* ---------------- Сыртқы API ---------------- */
+  function setScene(st, b, its) {
+    start = st; bounds = b; items = its || [];
+    closePanel();
+    buildMarkers();
+    if (session) needAlign = 1;
+  }
+
+  function update(dt) {
+    if (!session) return;
+    if (needAlign) { needAlign--; if (needAlign === 0) align(); }
+    // Маркер өлшемі: қашықтыққа қарай тұрақты бұрыштық өлшем
+    const head = headWorld(new THREE.Vector3());
+    markers.forEach((m) => {
+      const d = Math.max(0.6, head.distanceTo(m.sprite.position));
+      const k = (m === hovered ? 1.2 : 1) * d * 0.11;
+      m.sprite.scale.set(k * 2, k, 1);
+    });
+    // Сәулелер және ховер
+    hovered = null;
+    ctrls.forEach((g) => {
+      const m = panel ? null : pick(g);
+      if (m) hovered = m;
+      g.userData.line.material.color.setHex(m ? 0xffffff : 0x35e0ff);
+      const len = m ? head.distanceTo(m.sprite.position) : 4;
+      g.userData.line.scale.z = len;
+      g.userData.dot.position.set(0, 0, -len);
+    });
+    // Геймпад: стиктер мен батырмалар
+    (session.inputSources || []).forEach((src) => {
+      const gp = src.gamepad; if (!gp) return;
+      const hand = src.handedness;
+      const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0] || 0;
+      const ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] || 0;
+      if (hand === "left" && !api.isBusy() && !panel) move(ax, ay, dt);
+      if (hand === "right") {
+        if (Math.abs(ax) > 0.7 && !turnLatch) { turnLatch = true; snapTurn(ax > 0 ? -Math.PI / 6 : Math.PI / 6); }
+        else if (Math.abs(ax) < 0.3) turnLatch = false;
+      }
+      const b4 = gp.buttons[4] && gp.buttons[4].pressed, b5 = gp.buttons[5] && gp.buttons[5].pressed;
+      const k4 = hand + "4", k5 = hand + "5";
+      if (b4 && !prevBtn[k4]) api.toggleEra();
+      if (b5 && !prevBtn[k5]) { closePanel(); needAlign = 1; }
+      prevBtn[k4] = b4; prevBtn[k5] = b5;
+    });
+  }
+
+  function move(ax, ay, dt) {
+    if (Math.abs(ax) < 0.15 && Math.abs(ay) < 0.15) return;
+    const q = new THREE.Quaternion(); camera.getWorldQuaternion(q);
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); f.y = 0; f.normalize();
+    const r = new THREE.Vector3(-f.z, 0, f.x);
+    const speed = 1.6;
+    const step = new THREE.Vector3().addScaledVector(f, -ay * speed * dt).addScaledVector(r, ax * speed * dt);
+    const head = headWorld(new THREE.Vector3());
+    const nx = bounds ? THREE.MathUtils.clamp(head.x + step.x, bounds.minX, bounds.maxX) : head.x + step.x;
+    const nz = bounds ? THREE.MathUtils.clamp(head.z + step.z, bounds.minZ, bounds.maxZ) : head.z + step.z;
+    rig.position.x += nx - head.x; rig.position.z += nz - head.z;
+  }
+  function snapTurn(a) {
+    const head = headWorld(new THREE.Vector3());
+    rig.position.sub(head).applyAxisAngle(new THREE.Vector3(0, 1, 0), a).add(head);
+    rig.rotation.y += a;
+  }
+
+  async function enter() {
+    if (session || !navigator.xr) return false;
+    try {
+      session = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor", "bounded-floor"] });
+    } catch (e) { session = null; return false; }
+    try { await xr.setSession(session); }
+    catch (e) { console.warn("[KA] XR:", e); try { session.end(); } catch (_) {} session = null; return false; }
+    document.body.classList.add("in-vr");
+    markers.forEach((m) => (m.sprite.visible = true));
+    needAlign = 3; // алғашқы кадрларда бас орны әлі жаңармаған
+    session.addEventListener("end", () => {
+      session = null; closePanel();
+      document.body.classList.remove("in-vr");
+      markers.forEach((m) => (m.sprite.visible = false));
+      rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+      if (api.onExit) api.onExit();
+    });
+    return true;
+  }
+
+  async function supported() {
+    try { return !!(navigator.xr && (await navigator.xr.isSessionSupported("immersive-vr"))); } catch (e) { return false; }
+  }
+
+  return { _markers: () => markers, _rig: rig, enter, supported, setScene, update, closePanel, get presenting() { return !!session; } };
+};
+
+</script>
+  <script>
+/* ==========================================================================
  * Негізгі логика: локациялар (виртуалды тур), өтулер, квест, HUD, суреттер
  * ========================================================================== */
 window.KA = window.KA || {};
@@ -2593,6 +2894,26 @@ window.KA = window.KA || {};
     onPortal: (it) => usePortal(it),
   });
 
+  /* ---------------- VR (Meta Quest 3) ---------------- */
+  const vr = KA.XR(renderer, scene, camera, {
+    isBusy: () => app.busy,
+    isVisited: (it) => app.visited.has(it.cfg.id),
+    sceneTitle: () => (app.scene ? `${app.scene.icon} ${app.scene.name}` : ""),
+    toggleEra: () => setEra(app.mixTarget < 0.5),
+    onSpot: (it) => {
+      KA.Audio.open();
+      if (app.mixTarget < 0.5) setEra(true);
+      markVisited(it.cfg.id);
+    },
+    onPortal: (it) => { KA.Audio.click(); goTo(it.cfg.to, { pushHistory: true, from: app.scene.id }); },
+    onExit: () => resize(),
+  });
+  KA.vr = vr;
+  function startOf() {
+    const st = controls.state;
+    return { x: st.pos.x, y: st.pos.y, z: st.pos.z, yaw: st.yaw, pitch: 0 };
+  }
+
   const app = {
     scene: null, imageAspect: 16 / 9, busy: false,
     history: [],
@@ -2604,6 +2925,7 @@ window.KA = window.KA || {};
 
   /* ---------------- Көру бұрышы ---------------- */
   function resize() {
+    if (renderer.xr.isPresenting) return;
     const w = window.innerWidth, h = window.innerHeight, sa = w / h;
     renderer.setSize(w, h, false);
     camera.aspect = sa;
@@ -2686,6 +3008,7 @@ window.KA = window.KA || {};
       controls.setWorld(world.bounds, world.colliders);
       app.scene = sc;
       hotspots.build(sc, (s) => new THREE.Vector3().fromArray(s.pos), app.visited);
+      vr.setScene(startOf(), world.bounds, hotspots.items());
     } else {
       const img = await getImage(sc);
       if (!img) {
@@ -2702,6 +3025,7 @@ window.KA = window.KA || {};
         controls.setWorld(r.bounds, []);
         app.scene = sc;
         hotspots.build(sc, (s) => photo.uvToWorld(s.uv[0], s.uv[1]), app.visited);
+        vr.setScene(r.start, r.bounds, hotspots.items());
       }
     }
     if (ok) {
@@ -2824,12 +3148,7 @@ window.KA = window.KA || {};
     await controls.flyTo(view.pos, view.look, 0.9);
     if (app.current !== id) return;
     KA.Audio.open();
-    if (!app.visited.has(id)) {
-      app.visited.add(id);
-      hotspots.markVisited(id);
-      KA.UI.setProgress(app.visited.size, TOTAL);
-      updateLocationUI();
-    }
+    markVisited(id);
     const sc = app.scene;
     const nt = nextTarget(id);
     const label = nt.type === "spot" ? "Келесі нысанға өту →" : nt.type === "cert" ? "Сертификатты алу 🏅" : `Келесі локация: ${byId(nt.id).name} →`;
@@ -2843,6 +3162,14 @@ window.KA = window.KA || {};
         else goTo(nt.id, { pushHistory: true, from: sc.id });
       },
     });
+  }
+
+  function markVisited(id) {
+    if (app.visited.has(id)) return;
+    app.visited.add(id);
+    hotspots.markVisited(id);
+    KA.UI.setProgress(app.visited.size, TOTAL);
+    updateLocationUI();
   }
 
   function closeSpot(skipCert) {
@@ -2999,6 +3326,21 @@ window.KA = window.KA || {};
     } else enterSim();
   }
   $("#btnStart").onclick = start;
+  /* VR батырмалары: тек WebXR қолдайтын құрылғыда (Meta Quest Browser) көрінеді */
+  async function startVR() {
+    KA.Audio.unlock();
+    if (!app.started) enterSim();
+    if (app.current) closeSpot(true);
+    const ok = await vr.enter();
+    if (!ok) KA.UI.toast("VR режимін ашу мүмкін болмады. Сайтты Meta Quest Browser-де https:// арқылы ашыңыз.", 5000);
+  }
+  vr.supported().then((ok) => {
+    if (!ok) return;
+    $("#btnVRStart").hidden = false;
+    $("#btnVR").hidden = false;
+  });
+  $("#btnVRStart").onclick = startVR;
+  $("#btnVR").onclick = startVR;
   $("#btnSkip").onclick = enterSim;
 
   /* ---------------- Негізгі цикл ---------------- */
@@ -3013,7 +3355,7 @@ window.KA = window.KA || {};
       const step = dt * 0.8 * Math.sign(app.mixTarget - app.mix);
       applyMix(Math.abs(app.mixTarget - app.mix) < Math.abs(step) ? app.mixTarget : app.mix + step);
     }
-    controls.update(dt);
+    if (renderer.xr.isPresenting) vr.update(dt); else controls.update(dt);
     if (world.group.visible) world.update(t, dt);
     photo.update(t);
     hotspots.update();
@@ -3029,9 +3371,8 @@ window.KA = window.KA || {};
       $("#btnInteract").disabled = !near;
     }
     renderer.render(scene, camera);
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  renderer.setAnimationLoop(frame); // VR кезінде көзілдіріктің кадр жиілігімен
 })();
 
 </script>

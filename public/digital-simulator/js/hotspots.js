@@ -76,6 +76,7 @@ KA.Hotspots = function (camera, layer, handlers) {
   return {
     build, update,
     nearest: () => nearest,
+    items: () => items.slice(),
     spots: () => items.filter((i) => i.kind === "spot"),
     get: (id) => items.find((i) => i.kind === "spot" && i.cfg.id === id),
     markVisited(id) { const it = items.find((i) => i.kind === "spot" && i.cfg.id === id); if (it) it.el.classList.add("visited"); },

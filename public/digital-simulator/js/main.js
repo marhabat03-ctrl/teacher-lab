@@ -40,6 +40,26 @@ window.KA = window.KA || {};
     onPortal: (it) => usePortal(it),
   });
 
+  /* ---------------- VR (Meta Quest 3) ---------------- */
+  const vr = KA.XR(renderer, scene, camera, {
+    isBusy: () => app.busy,
+    isVisited: (it) => app.visited.has(it.cfg.id),
+    sceneTitle: () => (app.scene ? `${app.scene.icon} ${app.scene.name}` : ""),
+    toggleEra: () => setEra(app.mixTarget < 0.5),
+    onSpot: (it) => {
+      KA.Audio.open();
+      if (app.mixTarget < 0.5) setEra(true);
+      markVisited(it.cfg.id);
+    },
+    onPortal: (it) => { KA.Audio.click(); goTo(it.cfg.to, { pushHistory: true, from: app.scene.id }); },
+    onExit: () => resize(),
+  });
+  KA.vr = vr;
+  function startOf() {
+    const st = controls.state;
+    return { x: st.pos.x, y: st.pos.y, z: st.pos.z, yaw: st.yaw, pitch: 0 };
+  }
+
   const app = {
     scene: null, imageAspect: 16 / 9, busy: false,
     history: [],
@@ -51,6 +71,7 @@ window.KA = window.KA || {};
 
   /* ---------------- Көру бұрышы ---------------- */
   function resize() {
+    if (renderer.xr.isPresenting) return;
     const w = window.innerWidth, h = window.innerHeight, sa = w / h;
     renderer.setSize(w, h, false);
     camera.aspect = sa;
@@ -133,6 +154,7 @@ window.KA = window.KA || {};
       controls.setWorld(world.bounds, world.colliders);
       app.scene = sc;
       hotspots.build(sc, (s) => new THREE.Vector3().fromArray(s.pos), app.visited);
+      vr.setScene(startOf(), world.bounds, hotspots.items());
     } else {
       const img = await getImage(sc);
       if (!img) {
@@ -149,6 +171,7 @@ window.KA = window.KA || {};
         controls.setWorld(r.bounds, []);
         app.scene = sc;
         hotspots.build(sc, (s) => photo.uvToWorld(s.uv[0], s.uv[1]), app.visited);
+        vr.setScene(r.start, r.bounds, hotspots.items());
       }
     }
     if (ok) {
@@ -271,12 +294,7 @@ window.KA = window.KA || {};
     await controls.flyTo(view.pos, view.look, 0.9);
     if (app.current !== id) return;
     KA.Audio.open();
-    if (!app.visited.has(id)) {
-      app.visited.add(id);
-      hotspots.markVisited(id);
-      KA.UI.setProgress(app.visited.size, TOTAL);
-      updateLocationUI();
-    }
+    markVisited(id);
     const sc = app.scene;
     const nt = nextTarget(id);
     const label = nt.type === "spot" ? "Келесі нысанға өту →" : nt.type === "cert" ? "Сертификатты алу 🏅" : `Келесі локация: ${byId(nt.id).name} →`;
@@ -290,6 +308,14 @@ window.KA = window.KA || {};
         else goTo(nt.id, { pushHistory: true, from: sc.id });
       },
     });
+  }
+
+  function markVisited(id) {
+    if (app.visited.has(id)) return;
+    app.visited.add(id);
+    hotspots.markVisited(id);
+    KA.UI.setProgress(app.visited.size, TOTAL);
+    updateLocationUI();
   }
 
   function closeSpot(skipCert) {
@@ -446,6 +472,21 @@ window.KA = window.KA || {};
     } else enterSim();
   }
   $("#btnStart").onclick = start;
+  /* VR батырмалары: тек WebXR қолдайтын құрылғыда (Meta Quest Browser) көрінеді */
+  async function startVR() {
+    KA.Audio.unlock();
+    if (!app.started) enterSim();
+    if (app.current) closeSpot(true);
+    const ok = await vr.enter();
+    if (!ok) KA.UI.toast("VR режимін ашу мүмкін болмады. Сайтты Meta Quest Browser-де https:// арқылы ашыңыз.", 5000);
+  }
+  vr.supported().then((ok) => {
+    if (!ok) return;
+    $("#btnVRStart").hidden = false;
+    $("#btnVR").hidden = false;
+  });
+  $("#btnVRStart").onclick = startVR;
+  $("#btnVR").onclick = startVR;
   $("#btnSkip").onclick = enterSim;
 
   /* ---------------- Негізгі цикл ---------------- */
@@ -460,7 +501,7 @@ window.KA = window.KA || {};
       const step = dt * 0.8 * Math.sign(app.mixTarget - app.mix);
       applyMix(Math.abs(app.mixTarget - app.mix) < Math.abs(step) ? app.mixTarget : app.mix + step);
     }
-    controls.update(dt);
+    if (renderer.xr.isPresenting) vr.update(dt); else controls.update(dt);
     if (world.group.visible) world.update(t, dt);
     photo.update(t);
     hotspots.update();
@@ -476,7 +517,6 @@ window.KA = window.KA || {};
       $("#btnInteract").disabled = !near;
     }
     renderer.render(scene, camera);
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  renderer.setAnimationLoop(frame); // VR кезінде көзілдіріктің кадр жиілігімен
 })();
