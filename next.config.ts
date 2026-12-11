@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
     // demo mode receives direct uploads through /api/uploads (Supabase mode uploads straight to storage)
     middlewareClientMaxBodySize: "55mb",
   },
+  // «Көкшетау» 360° VR tour: a separate Vite app (kokshetau-vr/) built into public/kokshetau.
+  async rewrites() {
+    return [
+      { source: "/kokshetau", destination: "/kokshetau/index.html" },
+      { source: "/kokshetau/", destination: "/kokshetau/index.html" },
+    ];
+  },
   async headers() {
     return [
       {
