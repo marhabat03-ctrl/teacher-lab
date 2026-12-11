@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
     // demo mode receives direct uploads through /api/uploads (Supabase mode uploads straight to storage)
     middlewareClientMaxBodySize: "55mb",
   },
+  async redirects() {
+    // «/digital-simulator» деп терілсе де симулятор дұрыс ашылуы үшін (салыстырмалы жолдар index.html-ге қатысты)
+    return [
+      { source: "/digital-simulator", destination: "/digital-simulator/index.html", permanent: false },
+      { source: "/campus", destination: "/digital-simulator/index.html", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {
