@@ -2798,8 +2798,8 @@ KA.XR = function (renderer, scene, camera, api) {
 
   /* ---------------- Белгілерді қол жететін жерге жинау ----------------
    * Тар бөлмеде (кіші Guardian шекарасы) жүрмей-ақ белгілерге қол созып тигізуге болады:
-   * әр белгі өз нысанының бағытында, айналаңызда ~0.6 м қашықтықта, кеуде биіктігінде тұрады. */
-  const NEAR = { spot: 0.6, portal: 0.72, gap: 0.42 };
+   * әр белгі өз нысанының бағытында, айналаңызда 45–50 см қашықтықта, кеуде биіктігінде тұрады. */
+  const NEAR = { spot: 0.45, portal: 0.5, gap: 0.55 };
   let anchor = null;
   function layoutNear(snap) {
     const head = headWorld(new THREE.Vector3());
@@ -2809,7 +2809,7 @@ KA.XR = function (renderer, scene, camera, api) {
       const hd = Math.max(0.3, Math.hypot(dx, dz));
       return { m, az: Math.atan2(dx, dz), elev: Math.atan2(m.it.world.y - head.y, hd) };
     }).sort((a, b) => a.az - b.az);
-    // Бір-біріне тым жақын бағыттарды ажырату (кемінде ~24°)
+    // Бір-біріне тым жақын бағыттарды ажырату (кемінде ~31°)
     for (let pass = 0; pass < 12; pass++) {
       for (let i = 1; i < list.length; i++) {
         const d = list[i].az - list[i - 1].az;
@@ -2819,7 +2819,7 @@ KA.XR = function (renderer, scene, camera, api) {
     list.forEach(({ m, az, elev }) => {
       const portal = m.it.kind === "portal";
       const r = portal ? NEAR.portal : NEAR.spot;
-      const y = head.y + (portal ? -0.55 : -0.25 + THREE.MathUtils.clamp(elev * 0.35, -0.2, 0.22));
+      const y = head.y + (portal ? -0.5 : -0.25 + THREE.MathUtils.clamp(elev * 0.3, -0.15, 0.18));
       m.target.set(head.x + Math.sin(az) * r, y, head.z + Math.cos(az) * r);
       if (snap) m.sprite.position.copy(m.target);
     });
@@ -2842,7 +2842,7 @@ KA.XR = function (renderer, scene, camera, api) {
     const kLerp = Math.min(1, dt * 6);
     markers.forEach((m) => {
       m.sprite.position.lerp(m.target, kLerp);
-      const k = (m === hovered ? 1.15 : 1) * (m.it.kind === "portal" ? 0.12 : 0.13);
+      const k = (m === hovered ? 1.15 : 1) * (m.it.kind === "portal" ? 0.1 : 0.11);
       m.sprite.scale.set(k * 2, k, 1);
       const a = m.line.geometry.attributes.position;
       a.setXYZ(0, m.sprite.position.x, m.sprite.position.y - k * 0.2, m.sprite.position.z); a.needsUpdate = true;
