@@ -4,17 +4,19 @@ import type {
   CaseStudy, ClassroomScenario, ClassroomTurn, DiagnosticItem, EvaluationCriterion, KeyTerm, SimulationBot,
   SimulationMessage, SimulationScenario,
 } from "@/types/db";
-import { AIUnavailableError, structuredCall, textCall } from "./claude";
+import { AIUnavailableError, structuredCall, textCall } from "./provider";
 import * as P from "./prompts";
 import {
-  caseAnalysisSchema, classroomFeedbackSchema, classroomReactionSchema, openScoresSchema, simEvaluationSchema, simReplySchema,
+  caseAnalysisSchema, classroomFeedbackSchema, classroomReactionSchema, generatedQuestionsSchema, openScoresSchema, simEvaluationSchema, simReplySchema,
+  type GeneratedQuestions,
 } from "./schemas";
+import { demoGenerateQuestions } from "./demo/questions";
 import { demoSimulationReply } from "./demo/simulation";
 import { demoEvaluateSimulation } from "./demo/evaluate";
 import { demoAnalyzeCase, demoAssistantReply, demoClassroomFeedback, demoClassroomReaction, demoScoreOpen } from "./demo/others";
 
 /**
- * AI service facade. With ANTHROPIC_API_KEY set, calls Claude server-side; otherwise
+ * AI service facade. With an AI key set (Claude, Gemini, Groq or OpenRouter), calls it server-side; otherwise
  * (or if the API call fails) uses the clearly-labelled rule-based demo engine.
  * Every result carries `mode` so the UI can label it honestly.
  */
@@ -27,7 +29,7 @@ async function run<T>(ai: () => Promise<T>, demo: () => T): Promise<WithMode<T>>
     return { data: await ai(), mode: "ai" };
   } catch (err) {
     const msg = err instanceof AIUnavailableError ? err.message : "AI қызметі қолжетімсіз.";
-    return { data: demo(), mode: "demo", notice: `${msg} Уақытша демо-режим қолданылды.` };
+    return { data: demo(), mode: "demo", notice: `${msg} Жауап уақытша қарапайым режимде дайындалды.` };
   }
 }
 
@@ -76,7 +78,7 @@ export function classroomReaction(s: ClassroomScenario, topic: string, objective
       messages: [{ role: "user", content: `Сабақ барысы:\n${P.classroomTranscript(transcript, s) || "(басталды)"}\n\nАғымдағы белсенділік: ${JSON.stringify(engagement)}\n\nМұғалімнің жаңа нұсқаулығы: ${instruction}` }],
       schema: classroomReactionSchema, effort: "low",
     }),
-    () => demoClassroomReaction(s, engagement, instruction, turn),
+    () => demoClassroomReaction(s, engagement, instruction, turn, topic),
   );
 }
 
@@ -101,4 +103,28 @@ export function scoreOpenAnswers(items: DiagnosticItem[], answers: Record<string
     }),
     () => demoScoreOpen(items, answers),
   );
+}
+
+/** Drops malformed items (wrong correct index, duplicate options) from generated questions. */
+function cleanQuestions(q: GeneratedQuestions, count: number): GeneratedQuestions {
+  return {
+    questions: q.questions
+      .map((x) => ({ ...x, question: x.question.trim(), options: x.options.map((o) => o.trim()).filter(Boolean) }))
+      .filter((x) => x.question && x.options.length >= 2 && new Set(x.options).size === x.options.length && x.correct >= 0 && x.correct < x.options.length)
+      .slice(0, count),
+  };
+}
+
+/** Multiple-choice questions from a lecture text (AI), or from its key terms (demo). */
+export async function generateQuestions(source: { title: string; content: string; terms: KeyTerm[] }, count: number) {
+  const text = source.content.slice(0, 30_000);
+  const res = await run(
+    () => structuredCall({
+      system: P.questionGenPrompt(count),
+      messages: [{ role: "user", content: `ТАҚЫРЫП: ${source.title}\n\n${source.terms.length ? `НЕГІЗГІ ТЕРМИНДЕР:\n${source.terms.map((t) => `- ${t.term}: ${t.definition}`).join("\n")}\n\n` : ""}МӘТІН:\n${text}` }],
+      schema: generatedQuestionsSchema, effort: "medium", maxTokens: 6000,
+    }),
+    () => demoGenerateQuestions(source.terms, text, count, Date.now() % 7),
+  );
+  return { ...res, data: cleanQuestions(res.data, count) };
 }

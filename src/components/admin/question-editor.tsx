@@ -8,13 +8,14 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Notice } from "@/components/ui/misc";
 import { QUESTION_TYPE_LABELS } from "@/lib/constants";
 import type { QuestionType } from "@/types/db";
+import { GenerateQuestionsButton } from "./generate-questions";
 
 /* Form-friendly representation of every question type (all strings), converted to JSON on save. */
 type EQ = { type: QuestionType; prompt: string; explanation: string; points: string; a: string; b: string; c: string; d: string; e: string; g?: string };
 
 const GAME_OPTIONS: Partial<Record<QuestionType, [string, string][]>> = {
-  single_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс (барлық сұраққа бірдей қойыңыз)"], ["asyq", "🦴 Асық ату (барлық сұраққа бірдей қойыңыз)"]],
-  scenario_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс"], ["asyq", "🦴 Асық ату"]],
+  single_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс (барлық сұраққа бірдей қойыңыз)"], ["asyq", "🦴 Асық ату (барлық сұраққа бірдей қойыңыз)"], ["altybakan", "🌙 Алтыбақан (барлық сұраққа бірдей қойыңыз)"], ["aksuiek", "✨ Ақсүйек (барлық сұраққа бірдей қойыңыз)"]],
+  scenario_choice: [["", "Кәдімгі сұрақ"], ["arqan", "🪢 Арқан тартыс"], ["asyq", "🦴 Асық ату"], ["altybakan", "🌙 Алтыбақан"], ["aksuiek", "✨ Ақсүйек"]],
   matching: [["", "Кәдімгі сәйкестендіру"], ["memory", "🃏 Жұп тап (есте сақтау ойыны)"], ["categories", "🧺 Топтарға сұрыпта (оң жақ — себет атауы)"]],
   fill_blank: [["", "Бос орынды толтыру"], ["word", "🔤 Сөз құрастыр (мәтін — анықтама, жауап — бір сөз)"]],
 };
@@ -97,17 +98,17 @@ export function QuestionEditor({ assignmentId, initial }: { assignmentId: string
       {items.map((q, i) => {
         const h = HELP[q.type];
         return (
-          <div key={i} className="rounded-xl border border-[#e6e0d2]">
+          <div key={i} className="rounded-xl border border-line">
             <div className="flex items-center gap-2 px-4 py-2.5">
               <button type="button" onClick={() => setOpen(open === i ? null : i)} className="flex-1 truncate text-left text-[13.5px] font-semibold">
                 <span className="mr-2 text-gold-600">{i + 1}.</span>{q.prompt || "Жаңа сұрақ"} <span className="ml-2 text-[11.5px] font-medium text-ink-muted">{QUESTION_TYPE_LABELS[q.type]}</span>
               </button>
               <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="rounded p-1 text-ink-muted hover:bg-canvas disabled:opacity-30" aria-label="Жоғары"><ChevronUp className="h-4 w-4" /></button>
               <button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="rounded p-1 text-ink-muted hover:bg-canvas disabled:opacity-30" aria-label="Төмен"><ChevronDown className="h-4 w-4" /></button>
-              <button type="button" onClick={() => setItems((l) => l.filter((_, j) => j !== i))} className="rounded p-1 text-[#9b3b2f] hover:bg-canvas" aria-label="Жою"><Trash2 className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setItems((l) => l.filter((_, j) => j !== i))} className="rounded p-1 text-danger hover:bg-canvas" aria-label="Жою"><Trash2 className="h-4 w-4" /></button>
             </div>
             {open === i && (
-              <div className="grid gap-3 border-t border-[#efeadf] bg-canvas/30 p-4 sm:grid-cols-2">
+              <div className="grid gap-3 border-t border-line-soft bg-canvas/30 p-4 sm:grid-cols-2">
                 <Field label="Сұрақ мәтіні" className="sm:col-span-2"><Textarea rows={2} value={q.prompt} onChange={(e) => up(i, "prompt", e.target.value)} /></Field>
                 {GAME_OPTIONS[q.type] && (
                   <Field label="Ойын режимі" className="sm:col-span-2">
@@ -136,6 +137,12 @@ export function QuestionEditor({ assignmentId, initial }: { assignmentId: string
         </Field>
         <Button type="button" variant="outline" onClick={() => { setItems((l) => [...l, blank(newType)]); setOpen(items.length); }}><Plus className="h-4 w-4" /> Сұрақ қосу</Button>
       </div>
+      <GenerateQuestionsButton body={() => ({ assignmentId })} onResult={(qs) => {
+        // New questions join the game mode the existing ones use (e.g. all «Арқан тартыс»).
+        const game = items.find((q) => q.type === "single_choice")?.g ?? "";
+        setItems((l) => [...l, ...qs.map((q): EQ => ({ type: "single_choice", prompt: q.question, explanation: q.explanation, points: "1", a: q.options.join("\n"), b: String(q.correct + 1), c: "", d: "", e: "", g: game }))]);
+        setOpen(null);
+      }} />
       {msg.error && <Notice tone="error">{msg.error}</Notice>}
       {msg.ok && <Notice tone="success">{msg.ok}</Notice>}
       <Button disabled={pending} onClick={() => start(async () => setMsg(await saveQuestions(assignmentId, JSON.stringify(items.map(toJson)))))}>

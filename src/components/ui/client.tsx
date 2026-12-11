@@ -38,28 +38,30 @@ export function QueryTabs({ tabs, param = "tab", className }: { tabs: { value: s
   const sp = useSearchParams();
   const active = sp.get(param) ?? tabs[0]?.value;
   return (
-    <div className={cn("scrollbar-thin -mx-1 flex gap-1 overflow-x-auto px-1 pb-1", className)} role="tablist">
-      {tabs.map((t) => {
-        const next = new URLSearchParams(sp.toString());
-        next.set(param, t.value);
-        const isActive = active === t.value;
-        return (
-          <Link
-            key={t.value}
-            role="tab"
-            aria-selected={isActive}
-            href={`${pathname}?${next.toString()}`}
-            scroll={false}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition",
-              isActive ? "bg-forest text-white" : "bg-white text-ink-muted hover:text-ink border border-[#e6e0d2]",
-            )}
-          >
-            {t.label}
-            {t.count !== undefined && <span className={cn("rounded-full px-1.5 text-[11px]", isActive ? "bg-white/20" : "bg-surface")}>{t.count}</span>}
-          </Link>
-        );
-      })}
+    <div className={cn("no-scrollbar -mx-1 overflow-x-auto px-1", className)}>
+      <div className="inline-flex min-w-max gap-1 rounded-2xl border border-line bg-card/80 p-1 shadow-sm" role="tablist">
+        {tabs.map((t) => {
+          const next = new URLSearchParams(sp.toString());
+          next.set(param, t.value);
+          const isActive = active === t.value;
+          return (
+            <Link
+              key={t.value}
+              role="tab"
+              aria-selected={isActive}
+              href={`${pathname}?${next.toString()}`}
+              scroll={false}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-all duration-200",
+                isActive ? "bg-forest text-onpri shadow-sm" : "text-ink-muted hover:bg-ivory hover:text-ink",
+              )}
+            >
+              {t.label}
+              {t.count !== undefined && <span className={cn("num rounded-full px-1.5 text-[11px]", isActive ? "bg-onpri/15 text-gold-200" : "bg-surface")}>{t.count}</span>}
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }

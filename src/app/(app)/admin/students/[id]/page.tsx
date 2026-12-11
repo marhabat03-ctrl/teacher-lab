@@ -29,14 +29,14 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
   ]);
   const latest = hist.final ?? hist.intermediate ?? hist.initial;
   const series = [
-    hist.initial && { key: "s0", label: "Бастапқы", color: "#B99A60", values: hist.initial.competency_scores },
-    latest && latest !== hist.initial && { key: "s1", label: "Соңғы", color: "#244538", values: latest.competency_scores },
+    hist.initial && { key: "s0", label: "Бастапқы", color: "rgb(var(--c-gold))", values: hist.initial.competency_scores },
+    latest && latest !== hist.initial && { key: "s1", label: "Соңғы", color: "rgb(var(--c-forest))", values: latest.competency_scores },
   ].filter(Boolean) as { key: string; label: string; color: string; values: Record<string, number> }[];
   const reflections = attempts.filter((a) => assignments.find((x) => x.id === a.assignment_id)?.activity_type === "reflection");
 
   return (
     <div className="space-y-6">
-      <Link href="/admin/students" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted hover:text-forest"><ArrowLeft className="h-4 w-4" /> Студенттер</Link>
+      <Link href="/admin/students" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> Студенттер</Link>
       <Card><CardBody className="flex items-center gap-4 p-6"><Avatar name={profile.full_name} color={profile.avatar_color} size={56} /><div><h1 className="text-[22px] font-bold">{profile.full_name}</h1><p className="text-[13px] text-ink-muted">{profile.email} · {o.level.current.title}</p></div></CardBody></Card>
       <div className="grid gap-4 sm:grid-cols-4">
         <StatCard label="XP" value={o.level.xp} icon={Sparkles} accent="gold" />
@@ -48,13 +48,13 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
         <Card><CardHeader><div><CardTitle>Құзыреттер</CardTitle><CardDescription>{hist.results.map((r) => `${STAGE_LABELS[r.stage]}: ${r.total}%`).join(" · ") || "Диагностика жоқ"}</CardDescription></div></CardHeader>
           <CardBody>{series.length ? <CompetencyRadar data={radarData(series.map((s) => ({ label: s.label, values: s.values })), COMPETENCIES)} series={series} /> : <p className="text-[13px] text-ink-muted">Нәтиже жоқ.</p>}</CardBody></Card>
         <Card><CardHeader><CardTitle>AI симуляциялар</CardTitle></CardHeader><CardBody>
-          {o.simulations.length === 0 ? <p className="text-[13px] text-ink-muted">Жоқ.</p> : <ul className="divide-y divide-[#f1ede4]">{o.simulations.map((s) => { const e = o.evaluations.find((x) => x.session_id === s.id); return (
-            <li key={s.id} className="flex justify-between gap-3 py-2 text-[13px]"><Link href={`/ai-lab/session/${s.id}`} className="font-medium hover:text-forest">{scenarios.find((x) => x.id === s.scenario_id)?.title}</Link><span className="shrink-0">{e ? <b className="text-forest">{e.total}</b> : <Badge tone="gold">{s.status === "active" ? "Жалғасуда" : "—"}</Badge>} · {formatDate(s.started_at)}</span></li>); })}</ul>}
+          {o.simulations.length === 0 ? <p className="text-[13px] text-ink-muted">Жоқ.</p> : <ul className="divide-y divide-line-soft">{o.simulations.map((s) => { const e = o.evaluations.find((x) => x.session_id === s.id); return (
+            <li key={s.id} className="flex justify-between gap-3 py-2 text-[13px]"><Link href={`/ai-lab/session/${s.id}`} className="font-medium hover:text-brand">{scenarios.find((x) => x.id === s.scenario_id)?.title}</Link><span className="shrink-0">{e ? <b className="text-brand">{e.total}</b> : <Badge tone="gold">{s.status === "active" ? "Жалғасуда" : "—"}</Badge>} · {formatDate(s.started_at)}</span></li>); })}</ul>}
         </CardBody></Card>
       </div>
       <Card><CardHeader><div><CardTitle>Кейс жауаптары</CardTitle><CardDescription>Жауапты оқып, пікір қалдырыңыз</CardDescription></div></CardHeader><CardBody className="space-y-4">
         {cases.length === 0 ? <p className="text-[13px] text-ink-muted">Жоқ.</p> : cases.map((c) => (
-          <div key={c.id} className="rounded-xl border border-[#efeadf] p-4">
+          <div key={c.id} className="rounded-xl border border-line-soft p-4">
             <div className="flex justify-between gap-3"><p className="text-[13.5px] font-semibold">{caseList.find((x) => x.id === c.case_id)?.title}</p><span className="text-[13px]"><b>{c.score}%</b> · {formatDateTime(c.created_at)}</span></div>
             <p className="mt-2 whitespace-pre-line rounded-lg bg-canvas p-3 text-[13px]">{c.answer}</p>
             <FeedbackForm kind="case" id={c.id} initial={c.teacher_feedback} />
@@ -62,8 +62,8 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
         ))}
       </CardBody></Card>
       <Card><CardHeader><div><CardTitle>Тапсырмалар</CardTitle><CardDescription>Рефлексия жауаптарына пікір қалдыруға болады</CardDescription></div></CardHeader><CardBody>
-        {attempts.length === 0 ? <p className="text-[13px] text-ink-muted">Жоқ.</p> : <ul className="divide-y divide-[#f1ede4]">{attempts.map((a) => (
-          <li key={a.id} className="flex justify-between gap-3 py-2 text-[13px]"><span>{assignments.find((x) => x.id === a.assignment_id)?.title}</span><span className="shrink-0"><b className={a.passed ? "text-forest" : ""}>{a.score}%</b> · {formatDate(a.submitted_at)}</span></li>))}</ul>}
+        {attempts.length === 0 ? <p className="text-[13px] text-ink-muted">Жоқ.</p> : <ul className="divide-y divide-line-soft">{attempts.map((a) => (
+          <li key={a.id} className="flex justify-between gap-3 py-2 text-[13px]"><span>{assignments.find((x) => x.id === a.assignment_id)?.title}</span><span className="shrink-0"><b className={a.passed ? "text-brand" : ""}>{a.score}%</b> · {formatDate(a.submitted_at)}</span></li>))}</ul>}
         {reflections.map((a) => (
           <div key={a.id} className="mt-4 rounded-xl border border-gold-200 bg-gold-50/40 p-4">
             <p className="text-[13px] font-semibold">Рефлексия: {assignments.find((x) => x.id === a.assignment_id)?.title}</p>

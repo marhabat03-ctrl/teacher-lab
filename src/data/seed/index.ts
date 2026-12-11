@@ -5,7 +5,7 @@ import { DEFAULT_LEVELS } from "@/lib/scoring/levels";
 import type { CompetencyKey, TableMap } from "@/types/db";
 import { assignments, A_IDS } from "./assignments";
 import { caseDefaults, cases, CASE_IDS } from "./cases";
-import { DEMO_PASSWORD, daysAgo, sid } from "./ids";
+import { CONTENT_VERSION, DEMO_PASSWORD, daysAgo, sid } from "./ids";
 import { courses, lectures, L } from "./lectures";
 import { heritage, resources } from "./library";
 import { achievements, classroomScenarios, diagnostics } from "./practice";
@@ -78,10 +78,12 @@ export function buildSeed(): Rows & { demo_credentials: { id: string; email: str
     classroom_scenarios: classroomScenarios.map((c) => stamp({ ...c, status: "published" as const, author_id: TEACHER_ID })),
     classroom_sessions: [],
     notifications: [],
+    reflection_boards: [],
+    reflection_notes: [],
     app_settings: [
       { key: "levels", value: DEFAULT_LEVELS, updated_at: now },
       { key: "weekly_missions", value: DEFAULT_MISSIONS, updated_at: now },
-      { key: "content_version", value: 2, updated_at: now },
+      { key: "content_version", value: CONTENT_VERSION, updated_at: now },
     ],
   };
 
@@ -127,7 +129,7 @@ export function buildSeed(): Rows & { demo_credentials: { id: string; email: str
         rows.case_submissions.push({
           id: sid(`csub:${uid}:${c.id}`), case_id: c.id, user_id: uid, created_at: at, score, teacher_feedback: null,
           answer: "Алдымен мәселенің себебін анықтау үшін оқушымен және ата-анамен жеке сөйлесемін. Содан кейін нақты қадамдардан тұратын жоспар ұсынамын: сыныпта тұрақты ережелер енгізу, позитивті ынталандыру, қажет болса мектеп психологымен кеңесу. Нәтижесін екі аптадан кейін бірге талдаймыз.",
-          analysis: { scores: caseDefaults.rubric.map((r) => ({ criterion: r.criterion, score: Math.round((r.max_score * score) / 100), max_score: r.max_score, comment: "Критерий ішінара ашылған." })), summary: "Демо-талдау: жауап негізгі критерийлерді қамтиды, бірақ теориялық негіздемені күшейту қажет.", strengths: ["Шешім қадамдарға бөлінген."], improvements: ["Педагогикалық ұғымдармен дәлелдеңіз."], mode: "demo" },
+          analysis: { scores: caseDefaults.rubric.map((r) => ({ criterion: r.criterion, score: Math.round((r.max_score * score) / 100), max_score: r.max_score, comment: "Критерий ішінара ашылған." })), summary: "Талдау: жауап негізгі критерийлерді қамтиды, бірақ теориялық негіздемені күшейту қажет.", strengths: ["Шешім қадамдарға бөлінген."], improvements: ["Педагогикалық ұғымдармен дәлелдеңіз."], mode: "demo" },
         });
         rows.student_xp.push({ id: sid(`xp:c:${uid}:${c.id}`), user_id: uid, amount: Math.round(score * 0.6), source_type: "case", source_id: c.id, reason: `Жағдаят: ${c.title}`, created_at: at });
       }

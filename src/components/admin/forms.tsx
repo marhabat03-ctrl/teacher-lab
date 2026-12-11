@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
+import { MAX_UPLOAD, MAX_UPLOAD_MB, UPLOAD_ACCEPT, useDirectUpload } from "@/components/uploads/direct-upload";
+import { UploadStatus } from "@/components/uploads/upload-status";
 import { assignToGroup, attemptFeedback, caseFeedback, createGroup, uploadLectureAttachment, uploadResourceFile, type ActionState } from "@/lib/actions/admin-extra";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/client";
@@ -12,15 +14,30 @@ function Msg({ s }: { s: ActionState }) {
 
 export function UploadForm({ kind, id }: { kind: "lecture" | "resource"; id: string }) {
   const fn = kind === "lecture" ? uploadLectureAttachment : uploadResourceFile;
-  const [s, action] = useActionState<ActionState, FormData>(fn.bind(null, id), {});
+  const [s, action, saving] = useActionState<ActionState, FormData>(fn.bind(null, id), {});
+  const upload = useDirectUpload(kind === "lecture" ? "lectures" : "resources");
+  const [file, setFile] = useState<File | null>(null);
   return (
-    <form action={action} className="space-y-3">
+    <form
+      action={async (fd) => {
+        if (!file) return;
+        const uploads = await upload.run([file]);
+        if (uploads === null) return;
+        fd.delete("file");
+        fd.set("uploads", uploads);
+        startTransition(() => action(fd));
+      }}
+      className="space-y-3"
+    >
       <Msg s={s} />
+      {upload.error && <Notice tone="error">{upload.error}</Notice>}
+      {file && file.size > MAX_UPLOAD && <Notice tone="error">Файл {MAX_UPLOAD_MB} МБ-тан үлкен.</Notice>}
       <div className="flex flex-wrap items-center gap-3">
-        <input type="file" name="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.mp4" className="text-[13px] file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:text-[13px] file:font-semibold" aria-label="Файл" />
-        <SubmitButton size="sm" pendingText="Жүктелуде...">Жүктеу</SubmitButton>
+        <input type="file" name="file" required accept={UPLOAD_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-[13px] file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:text-[13px] file:font-semibold" aria-label="Файл" />
+        <SubmitButton size="sm" disabled={saving || (!!file && file.size > MAX_UPLOAD)} pendingText="Жүктелуде...">Жүктеу</SubmitButton>
       </div>
-      <p className="text-[12px] text-ink-muted">PDF, DOC(X), PPT(X), PNG, JPG, MP4 — 15 МБ-қа дейін.</p>
+      <UploadStatus progress={upload.progress} saving={saving} />
+      <p className="text-[12px] text-ink-muted">PDF, DOC(X), PPT(X), PNG, JPG, MP4 — {MAX_UPLOAD_MB} МБ-қа дейін.</p>
     </form>
   );
 }
@@ -45,7 +62,7 @@ export function FeedbackForm({ kind, id, initial }: { kind: "attempt" | "case"; 
     <form action={action} className="mt-2 space-y-2">
       <input type="hidden" name="id" value={id} />
       <Textarea name="feedback" rows={2} defaultValue={initial ?? ""} placeholder="Студентке пікір..." maxLength={2000} className="min-h-[64px]" aria-label="Пікір" />
-      <div className="flex items-center gap-2"><SubmitButton size="sm" variant="outline">Пікірді сақтау</SubmitButton>{s.ok && <span className="text-[12px] text-forest">{s.ok}</span>}{s.error && <span className="text-[12px] text-[#9b3b2f]">{s.error}</span>}</div>
+      <div className="flex items-center gap-2"><SubmitButton size="sm" variant="outline">Пікірді сақтау</SubmitButton>{s.ok && <span className="text-[12px] text-brand">{s.ok}</span>}{s.error && <span className="text-[12px] text-danger">{s.error}</span>}</div>
     </form>
   );
 }

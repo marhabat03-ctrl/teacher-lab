@@ -17,15 +17,15 @@ export function GameMusic() {
   if (!VIDEO_ID) return null;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="fixed bottom-20 right-3 z-40 inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1.5 text-[12px] font-bold text-white shadow-lift sm:bottom-4">
+      <button type="button" onClick={() => setOpen(true)} className="fixed bottom-[76px] right-2 z-40 inline-flex items-center gap-1 rounded-full bg-forest px-2.5 py-1 text-[11.5px] font-bold text-white shadow-lift sm:bottom-4 sm:right-3">
         <Music className="h-4 w-4" /> Әуенді қосу
       </button>
     );
   }
   const src = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&loop=1&playlist=${VIDEO_ID}&playsinline=1&rel=0&modestbranding=1&controls=1`;
-  // Compact player: small enough not to cover the answers, still visible as YouTube requires.
+  // Compact player: on phones about 104×58 px so it barely covers the answers; larger on desktop.
   return (
-    <div className="fixed bottom-20 right-3 z-40 w-[150px] overflow-hidden rounded-xl border-2 border-white bg-black shadow-lift sm:bottom-4">
+    <div className="fixed bottom-[76px] right-2 z-40 w-[104px] overflow-hidden rounded-lg border border-white bg-black shadow-lift sm:bottom-4 sm:right-3 sm:w-[150px] sm:rounded-xl sm:border-2">
       <iframe
         src={src}
         title="Ойын әуені (YouTube)"

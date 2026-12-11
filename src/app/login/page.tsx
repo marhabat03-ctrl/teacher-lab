@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const maxDuration = 60;
 
-export const metadata: Metadata = { title: "Кіру" };
+export const metadata: Metadata = { title: "Кіру", alternates: { canonical: "/login" } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   await ensureSeeded();

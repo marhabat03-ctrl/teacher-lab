@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Eye, FileText, Pencil, Plus } from "lucide-react";
+import { Copy, Eye, FileText, Pencil, Plus } from "lucide-react";
+import { SubmitButton } from "@/components/ui/client";
+import { duplicateAssignment, duplicateLecture } from "@/lib/actions/admin";
 import { PageHeader, EmptyState, Notice } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -30,17 +32,17 @@ export default async function ContentList({ params, searchParams }: { params: Pr
       {archived && <Notice tone="warning" className="mb-4">Жазбаға байланысты студент нәтижелері бар болғандықтан, ол жойылмай мұрағатталды.</Notice>}
       <div className="mb-4 flex flex-wrap gap-2">
         {[undefined, "published", "draft", "archived"].map((s) => (
-          <Link key={s ?? "all"} href={s ? `${def.path}?status=${s}` : def.path} className={`rounded-full border px-3 py-1 text-[12.5px] font-semibold ${status === s ? "border-gold bg-gold-50 text-gold-700" : "border-[#e6e0d2] bg-white text-ink-muted"}`}>{s ? STATUS_LABELS[s as ContentStatus] : "Барлығы"} ({(rows as unknown as Record<string, unknown>[]).filter((r) => !s || r.status === s).length})</Link>
+          <Link key={s ?? "all"} href={s ? `${def.path}?status=${s}` : def.path} className={`chip ${status === s ? "chip-active" : "chip-idle"}`}>{s ? STATUS_LABELS[s as ContentStatus] : "Барлығы"} ({(rows as unknown as Record<string, unknown>[]).filter((r) => !s || r.status === s).length})</Link>
         ))}
       </div>
       {items.length === 0 ? <EmptyState icon={FileText} title="Жазбалар жоқ" description="Жаңа жазба құрып бастаңыз." /> : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-[13.5px]">
-              <thead className="bg-canvas/70 text-[12px] uppercase tracking-wider text-ink-muted">
+              <thead className="border-b border-line bg-ivory-50 text-[10.5px] uppercase tracking-eyebrow text-ink-muted">
                 <tr><th className="px-5 py-3 font-semibold">Атауы</th><th className="px-3 py-3 font-semibold">Күйі</th><th className="px-3 py-3 font-semibold">Автор</th><th className="px-3 py-3 font-semibold">Жаңартылды</th><th className="px-5 py-3" /></tr>
               </thead>
-              <tbody className="divide-y divide-[#f1ede4]">
+              <tbody className="divide-y divide-line-soft [&>tr]:transition-colors [&>tr:hover]:bg-ivory-50/70">
                 {items.map((r) => {
                   const owner = r[def.ownerField] as string | null;
                   const editable = canManage(user, owner);
@@ -53,7 +55,13 @@ export default async function ContentList({ params, searchParams }: { params: Pr
                       <td className="px-5 py-3">
                         <div className="flex justify-end gap-1.5">
                           {def.publicPath && r.status === "published" && <Link href={def.publicPath(String(r.id))} className="rounded-lg p-2 text-ink-muted hover:bg-canvas" aria-label="Қарау"><Eye className="h-4 w-4" /></Link>}
-                          {editable ? <Link href={`${def.path}/${r.id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-forest hover:bg-forest-50"><Pencil className="h-3.5 w-3.5" /> Өңдеу</Link> : <span className="px-2.5 py-1.5 text-[12px] text-ink-muted">Тек оқу</span>}
+                          {(entity === "assignments" || entity === "lectures") && (r.status === "published" || editable) && (
+                            <form action={entity === "lectures" ? duplicateLecture : duplicateAssignment}>
+                              <input type="hidden" name="id" value={String(r.id)} />
+                              <SubmitButton size="sm" variant="ghost" className="text-[12.5px]" title={entity === "lectures" ? "Лекцияның өз көшірмесін өз пәніңізге жасап, оны өңдеу" : "Ойынның өз көшірмесін жасап, оны өңдеу"}><Copy className="h-3.5 w-3.5" /> Шаблон ретінде алу</SubmitButton>
+                            </form>
+                          )}
+                          {editable ? <Link href={`${def.path}/${r.id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-brand hover:bg-forest-50"><Pencil className="h-3.5 w-3.5" /> Өңдеу</Link> : <span className="px-2.5 py-1.5 text-[12px] text-ink-muted">Тек оқу</span>}
                         </div>
                       </td>
                     </tr>

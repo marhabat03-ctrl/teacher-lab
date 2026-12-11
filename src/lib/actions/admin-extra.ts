@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { assertUser, canManage, canManageCourse, managedGroupIds, managedStudentIds } from "@/lib/auth/guards";
-import { deleteFile, saveFile, UploadError } from "@/lib/storage";
+import { claimUpload, deleteFile, readUploadRefs, UploadError } from "@/lib/storage";
 import { firstError } from "@/lib/validations";
 import { DEFAULT_LEVELS } from "@/lib/scoring/levels";
 import type { AssignmentQuestion, Role } from "@/types/db";
@@ -18,7 +18,9 @@ export async function uploadLectureAttachment(lectureId: string, _p: ActionState
   const lecture = await db.findOne("lectures", { id: lectureId });
   if (!lecture || !canManage(user, lecture.author_id) || !(await canManageCourse(user, lecture.course_id))) return { error: "Рұқсат жоқ." };
   try {
-    const f = await saveFile("lectures", formData.get("file") as File);
+    const [ref] = readUploadRefs(formData, 1);
+    if (!ref) return { error: "Файл таңдалмаған." };
+    const f = await claimUpload("lectures", user.id, ref);
     await db.insert("lecture_attachments", { lecture_id: lectureId, file_name: f.name, file_path: f.path, mime_type: f.type, size_bytes: f.size });
   } catch (err) {
     return { error: err instanceof UploadError ? err.message : "Файлды жүктеу сәтсіз аяқталды." };
@@ -44,7 +46,9 @@ export async function uploadResourceFile(resourceId: string, _p: ActionState, fo
   const res = await db.findOne("methodology_resources", { id: resourceId });
   if (!res || !canManage(user, res.author_id)) return { error: "Рұқсат жоқ." };
   try {
-    const f = await saveFile("resources", formData.get("file") as File);
+    const [ref] = readUploadRefs(formData, 1);
+    if (!ref) return { error: "Файл таңдалмаған." };
+    const f = await claimUpload("resources", user.id, ref);
     await deleteFile(res.file_path);
     await db.update("methodology_resources", { id: resourceId }, { file_path: f.path, file_name: f.name, file_size: f.size });
   } catch (err) {
@@ -71,8 +75,8 @@ const strArr = (min: number) => z.array(str).min(min).max(30);
 const base = { prompt: z.string().trim().min(3, "Сұрақ мәтіні тым қысқа.").max(2000), explanation: z.string().max(2000).default(""), points: z.coerce.number().int().min(1).max(20).default(1) };
 
 const questionSchema = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("single_choice"), payload: z.object({ options: strArr(2), game: z.enum(["arqan", "asyq"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
-  z.object({ ...base, type: z.literal("scenario_choice"), payload: z.object({ options: strArr(2), feedback: z.array(z.string().max(1000)).max(30).default([]), game: z.enum(["arqan", "asyq"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
+  z.object({ ...base, type: z.literal("single_choice"), payload: z.object({ options: strArr(2), game: z.enum(["arqan", "asyq", "altybakan", "aksuiek"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
+  z.object({ ...base, type: z.literal("scenario_choice"), payload: z.object({ options: strArr(2), feedback: z.array(z.string().max(1000)).max(30).default([]), game: z.enum(["arqan", "asyq", "altybakan", "aksuiek"]).optional() }), answer: z.object({ correct: z.number().int().min(0) }) }),
   z.object({ ...base, type: z.literal("multi_choice"), payload: z.object({ options: strArr(2) }), answer: z.object({ correct: z.array(z.number().int().min(0)).min(1) }) }),
   z.object({ ...base, type: z.literal("matching"), payload: z.object({ left: strArr(2), right: strArr(2), mode: z.enum(["memory", "categories"]).optional() }), answer: z.object({}).default({}) }),
   z.object({ ...base, type: z.literal("ordering"), payload: z.object({ items: strArr(2) }), answer: z.object({}).default({}) }),
@@ -269,5 +273,52 @@ export async function saveSettings(_p: ActionState, formData: FormData): Promise
 export async function resetLevels() {
   await assertUser("admin");
   await db.update("app_settings", { key: "levels" }, { value: DEFAULT_LEVELS });
+  revalidatePath("/", "layout");
+}
+
+/* ───────── Main menu (labels, order, visibility) ───────── */
+
+const navSchema = z.object({
+  items: z.record(z.string(), z.object({
+    label: z.string().trim().max(40, "Мәзір атауы 40 таңбадан аспауы керек.").optional(),
+    short: z.string().trim().max(12, "Телефондағы қысқа атау 12 таңбадан аспауы керек.").optional(),
+    hidden: z.boolean().optional(),
+    position: z.number().int().min(1).max(99).optional(),
+  })),
+  groups: z.record(z.string(), z.string().trim().max(30, "Топ атауы 30 таңбадан аспауы керек.")),
+});
+
+export async function saveNavSettings(_p: ActionState, formData: FormData): Promise<ActionState> {
+  await assertUser("admin");
+  const { NAV_ITEMS, NAV_GROUP_LABELS } = await import("@/components/navigation/nav-items");
+  const { NAV_LOCKED } = await import("@/lib/nav-config");
+  const items: Record<string, unknown> = {};
+  for (const item of NAV_ITEMS) {
+    const label = String(formData.get(`label:${item.href}`) ?? "").trim();
+    const short = String(formData.get(`short:${item.href}`) ?? "").trim();
+    const position = Number(formData.get(`position:${item.href}`));
+    items[item.href] = {
+      ...(label && label !== item.label ? { label } : {}),
+      ...(short && short !== item.short ? { short } : {}),
+      ...(!NAV_LOCKED.includes(item.href) && formData.get(`hidden:${item.href}`) === "on" ? { hidden: true } : {}),
+      ...(Number.isInteger(position) && position > 0 ? { position } : {}),
+    };
+  }
+  const groups: Record<string, string> = {};
+  for (const [g, def] of Object.entries(NAV_GROUP_LABELS)) {
+    const v = String(formData.get(`group:${g}`) ?? "").trim();
+    if (v && v !== def) groups[g] = v;
+  }
+  const parsed = navSchema.safeParse({ items, groups });
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (await db.findOne("app_settings", { key: "nav" })) await db.update("app_settings", { key: "nav" }, { value: parsed.data });
+  else await db.insert("app_settings", { key: "nav", value: parsed.data });
+  revalidatePath("/", "layout");
+  return { ok: "Мәзір сақталды." };
+}
+
+export async function resetNavSettings() {
+  await assertUser("admin");
+  if (await db.findOne("app_settings", { key: "nav" })) await db.update("app_settings", { key: "nav" }, { value: { items: {}, groups: {} } });
   revalidatePath("/", "layout");
 }

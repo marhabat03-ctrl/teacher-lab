@@ -19,10 +19,10 @@ import { startSimulation } from "@/lib/actions/simulations";
 import { formatDate } from "@/lib/utils";
 import { formatSize, fileUrl } from "@/lib/storage";
 
-export default async function EditContent({ params, searchParams }: { params: Promise<{ entity: string; id: string }>; searchParams: Promise<{ created?: string }> }) {
+export default async function EditContent({ params, searchParams }: { params: Promise<{ entity: string; id: string }>; searchParams: Promise<{ created?: string; copied?: string; needCourse?: string }> }) {
   const user = await requireRole("teacher", "admin");
   const { entity, id } = await params;
-  const { created } = await searchParams;
+  const { created, copied, needCourse } = await searchParams;
   const def = ENTITIES[entity];
   if (!def) notFound();
   const isNew = id === "new";
@@ -31,17 +31,20 @@ export default async function EditContent({ params, searchParams }: { params: Pr
   if (row && !canManage(user, (row[def.ownerField] as string) ?? null)) {
     return <Notice tone="error">Бұл жазбаны өзгертуге рұқсатыңыз жоқ.</Notice>;
   }
-  const options = await loadOptions();
+  const options = await loadOptions(user);
   const initial = row ?? def.defaults;
   const title = row ? String(row[def.titleField]) : `Жаңа ${def.label.toLowerCase()}`;
 
   return (
     <div className="space-y-6">
-      <Link href={def.path} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted hover:text-forest"><ArrowLeft className="h-4 w-4" /> {def.plural}</Link>
+      <Link href={def.path} className="inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1.5 pl-1.5 pr-3.5 text-[12.5px] font-semibold text-ink-muted shadow-sm transition hover:border-gold-200 hover:text-brand"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ivory"><ArrowLeft className="h-3.5 w-3.5" /></span> {def.plural}</Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[24px] font-bold">{title}</h1>
         {row && def.publicPath && row.status === "published" && <LinkButton href={def.publicPath(id)} variant="outline" size="sm"><Eye className="h-3.5 w-3.5" /> Студент ретінде қарау</LinkButton>}
       </div>
+      {needCourse && <Notice tone="info">Лекцияны көшіру үшін алдымен өз пәніңізді құрыңыз. Ол тек сіздің топтарыңыздағы студенттерге көрінеді.</Notice>}
+      {entity === "courses" && isNew && user.role === "teacher" && !needCourse && <Notice tone="info">Бұл пән және оның лекциялары тек сіздің топтарыңыздағы студенттерге көрінеді.</Notice>}
+      {copied && <Notice tone="success">Шаблоннан өз көшірмеңіз жасалды (жоба күйінде). Атауын, сұрақтарын өзгертіп, дайын болғанда «Жарияланған» күйін таңдап сақтаңыз. Түпнұсқа өзгермейді.</Notice>}
       {created && <Notice tone="success">Жазба құрылды. {entity === "assignments" ? "Енді төменде сұрақтарды қосыңыз." : ""}</Notice>}
 
       <Card><CardBody className="p-6 sm:p-7"><EntityForm entity={entity} id={isNew ? null : id} initial={initial} options={options} status={row ? String(row.status) : "draft"} /></CardBody></Card>
@@ -53,9 +56,9 @@ export default async function EditContent({ params, searchParams }: { params: Pr
           <CardHeader><div><CardTitle>Ресурс файлы</CardTitle><CardDescription>Студенттер жүктеп ала алатын файл</CardDescription></div></CardHeader>
           <CardBody className="space-y-4">
             {row.file_path ? (
-              <div className="flex items-center gap-3 rounded-xl border border-[#efeadf] p-3">
-                <FileText className="h-5 w-5 text-[#9b3b2f]" />
-                <a href={fileUrl(String(row.file_path), String(row.file_name))} className="flex-1 truncate text-[13px] font-semibold hover:text-forest">{String(row.file_name)} <span className="text-ink-muted">({formatSize(Number(row.file_size))})</span></a>
+              <div className="flex items-center gap-3 rounded-xl border border-line-soft p-3">
+                <FileText className="h-5 w-5 text-danger" />
+                <a href={fileUrl(String(row.file_path), String(row.file_name))} className="flex-1 truncate text-[13px] font-semibold hover:text-brand">{String(row.file_name)} <span className="text-ink-muted">({formatSize(Number(row.file_size))})</span></a>
                 <form action={removeResourceFile}><input type="hidden" name="id" value={id} /><SubmitButton size="sm" variant="ghost"><Trash2 className="h-3.5 w-3.5" /></SubmitButton></form>
               </div>
             ) : <p className="text-[13px] text-ink-muted">Файл жүктелмеген.</p>}
@@ -73,7 +76,7 @@ export default async function EditContent({ params, searchParams }: { params: Pr
       )}
 
       {row && (
-        <Card className="border-[#ecc9c2]">
+        <Card className="border-danger-200">
           <CardHeader><div><CardTitle>Жою</CardTitle><CardDescription>Студент нәтижелері бар болса, жазба жойылмай мұрағатталады.</CardDescription></div></CardHeader>
           <CardBody>
             <form action={deleteEntity.bind(null, entity, id)}><ConfirmSubmit label="Жою" size="sm" variant="outline" /></form>
@@ -93,9 +96,9 @@ async function LectureAttachments({ lectureId }: { lectureId: string }) {
         {atts.length === 0 ? <p className="text-[13px] text-ink-muted">Тіркеме жоқ.</p> : (
           <ul className="space-y-2">
             {atts.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 rounded-xl border border-[#efeadf] p-3">
-                <FileText className="h-5 w-5 text-[#9b3b2f]" />
-                <a href={fileUrl(a.file_path, a.file_name)} className="flex-1 truncate text-[13px] font-semibold hover:text-forest">{a.file_name} <span className="text-ink-muted">({formatSize(a.size_bytes)})</span></a>
+              <li key={a.id} className="flex items-center gap-3 rounded-xl border border-line-soft p-3">
+                <FileText className="h-5 w-5 text-danger" />
+                <a href={fileUrl(a.file_path, a.file_name)} className="flex-1 truncate text-[13px] font-semibold hover:text-brand">{a.file_name} <span className="text-ink-muted">({formatSize(a.size_bytes)})</span></a>
                 <form action={deleteLectureAttachment}><input type="hidden" name="id" value={a.id} /><SubmitButton size="sm" variant="ghost" aria-label="Жою"><Trash2 className="h-3.5 w-3.5" /></SubmitButton></form>
               </li>
             ))}

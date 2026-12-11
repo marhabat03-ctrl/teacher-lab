@@ -3,15 +3,16 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import type { ClientOption, ClientQuestion } from "@/lib/scoring/grade";
-import { Select, Textarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/form";
 import { cn, wordCount } from "@/lib/utils";
 import { CategoriesQuestion, MemoryGame, WordQuestion } from "./games";
+import { ReflectionSheet } from "./reflection-sheet";
 
 type Props<T> = { q: ClientQuestion; value: T | undefined; onChange: (v: T) => void; disabled?: boolean };
 
 const optionCls = (selected: boolean) =>
   cn("flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left text-[14px] transition",
-    selected ? "border-forest bg-forest-50 shadow-sm" : "border-[#e6e0d2] bg-white hover:border-sage");
+    selected ? "border-forest bg-forest-50 shadow-sm ring-1 ring-forest/10" : "border-line bg-card hover:border-gold-200 hover:bg-ivory-50");
 
 export function ChoiceQuestion({ q, value, onChange, disabled, multi }: Props<number | number[]> & { multi?: boolean }) {
   const options = q.payload.options as string[];
@@ -30,7 +31,7 @@ export function ChoiceQuestion({ q, value, onChange, disabled, multi }: Props<nu
             onChange([...next].sort());
           }}
         >
-          <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border-2 text-[11px] font-bold", multi ? "rounded-md" : "rounded-full", selected.has(i) ? "border-forest bg-forest text-white" : "border-[#cfc8b8]")}>
+          <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border-2 text-[11px] font-bold", multi ? "rounded-md" : "rounded-full", selected.has(i) ? "border-forest bg-forest text-white" : "border-line-strong")}>
             {selected.has(i) ? "✓" : ""}
           </span>
           <span>{o}</span>
@@ -47,8 +48,8 @@ export function MatchingQuestion({ q, value, onChange, disabled }: Props<string[
   return (
     <div className="space-y-3">
       {left.map((l, i) => (
-        <div key={i} className="grid items-center gap-2 rounded-xl border border-[#efeadf] bg-white p-3 sm:grid-cols-[1fr_1.4fr]">
-          <p className="text-[14px] font-semibold text-forest">{l}</p>
+        <div key={i} className="grid items-center gap-2 rounded-xl border border-line-soft bg-card p-3 sm:grid-cols-[1fr_1.4fr]">
+          <p className="text-[14px] font-semibold text-brand">{l}</p>
           <Select aria-label={`${l} үшін сәйкестік`} disabled={disabled} value={current[i]} onChange={(e) => onChange(current.map((v, j) => (j === i ? e.target.value : v)))}>
             <option value="">— Таңдаңыз —</option>
             {right.map((r) => <option key={r.id} value={r.id} disabled={current.includes(r.id) && current[i] !== r.id}>{r.text}</option>)}
@@ -70,8 +71,8 @@ export function LessonBuilderQuestion({ q, value, onChange, disabled }: Props<st
         {stages.map((s, i) => (
           <li key={i} className="relative">
             <span className="absolute -left-[29px] top-3 flex h-6 w-6 items-center justify-center rounded-full bg-gold text-[11px] font-bold text-white">{i + 1}</span>
-            <div className="rounded-xl border border-[#efeadf] bg-white p-3">
-              <p className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-forest">{s}</p>
+            <div className="rounded-xl border border-line-soft bg-card p-3">
+              <p className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-brand">{s}</p>
               <Select aria-label={`${s} кезеңі`} disabled={disabled} value={current[i]} onChange={(e) => onChange(current.map((v, j) => (j === i ? e.target.value : v)))}>
                 <option value="">— Әрекетті таңдаңыз —</option>
                 {options.map((o) => <option key={o.id} value={o.id} disabled={current.includes(o.id) && current[i] !== o.id}>{o.text}</option>)}
@@ -105,10 +106,10 @@ export function OrderingQuestion({ q, value, onChange, disabled }: Props<string[
           onDragStart={() => setDragging(i)}
           onDragOver={(e) => e.preventDefault()}
           onDrop={() => { if (dragging !== null) move(dragging, i); setDragging(null); }}
-          className={cn("flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5 text-[14px] transition", dragging === i ? "border-gold opacity-60" : "border-[#e6e0d2]", !disabled && "cursor-grab active:cursor-grabbing")}
+          className={cn("flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-[14px] transition", dragging === i ? "border-gold opacity-60" : "border-line", !disabled && "cursor-grab active:cursor-grabbing")}
         >
           <GripVertical className="h-4 w-4 shrink-0 text-ink-muted" />
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-canvas text-[12px] font-bold text-forest">{i + 1}</span>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-canvas text-[12px] font-bold text-brand">{i + 1}</span>
           <span className="flex-1">{byId[id]}</span>
           <span className="flex gap-1">
             <button type="button" disabled={disabled || i === 0} onClick={() => move(i, i - 1)} className="rounded-md p-1.5 text-ink-muted hover:bg-canvas disabled:opacity-30" aria-label="Жоғары жылжыту"><ArrowUp className="h-4 w-4" /></button>
@@ -127,7 +128,7 @@ export function FindMistakeQuestion({ q, value, onChange, disabled }: Props<numb
   return (
     <div>
       <p className="mb-3 text-[12.5px] text-ink-muted">Қате бар {count > 1 ? `${count} фрагментті` : "фрагментті"} басып белгілеңіз.</p>
-      <div className="rounded-2xl border border-[#efeadf] bg-white p-4 leading-8">
+      <div className="rounded-2xl border border-line-soft bg-card p-4 leading-8">
         {segments.map((s, i) => (
           <button
             key={i} type="button" disabled={disabled} aria-pressed={selected.has(i)}
@@ -137,7 +138,7 @@ export function FindMistakeQuestion({ q, value, onChange, disabled }: Props<numb
               else { if (count === 1) next.clear(); next.add(i); }
               onChange([...next]);
             }}
-            className={cn("mr-1 rounded-md px-1.5 py-0.5 text-left text-[14.5px] transition", selected.has(i) ? "bg-[#f6dcd5] text-[#7a2d23] underline decoration-[#c9867b] decoration-wavy" : "hover:bg-gold-50")}
+            className={cn("mr-1 rounded-md px-1.5 py-0.5 text-left text-[14.5px] transition", selected.has(i) ? "bg-danger-100 text-danger-700 underline decoration-danger-400 decoration-wavy" : "hover:bg-gold-50")}
           >
             {s}
           </button>
@@ -156,7 +157,7 @@ export function FillBlankQuestion({ q, value, onChange, disabled }: Props<string
   let idx = -1;
   return (
     <div className="space-y-4">
-      <p className="rounded-2xl border border-[#efeadf] bg-white p-4 text-[15px] leading-[2.4]">
+      <p className="rounded-2xl border border-line-soft bg-card p-4 text-[15px] leading-[2.4]">
         {parts.map((p, i) => {
           if (!/^\{\{\d+\}\}$/.test(p)) return <span key={i}>{p}</span>;
           idx++;
@@ -165,7 +166,7 @@ export function FillBlankQuestion({ q, value, onChange, disabled }: Props<string
             <input
               key={i} disabled={disabled} aria-label={`${k + 1}-бос орын`} value={current[k] ?? ""}
               onChange={(e) => onChange(current.map((v, j) => (j === k ? e.target.value : v)))}
-              className="mx-1 inline-block w-36 rounded-lg border-b-2 border-gold bg-gold-50/60 px-2 py-0.5 text-center text-[14.5px] font-semibold text-forest focus:outline-none focus:ring-2 focus:ring-gold-200"
+              className="mx-1 inline-block w-36 rounded-lg border-b-2 border-gold bg-gold-50/60 px-2 py-0.5 text-center text-[14.5px] font-semibold text-brand focus:outline-none focus:ring-2 focus:ring-gold-200"
             />
           );
         })}
@@ -178,7 +179,7 @@ export function FillBlankQuestion({ q, value, onChange, disabled }: Props<string
               <button key={w} type="button" disabled={disabled} onClick={() => {
                 const empty = current.findIndex((c) => !c);
                 if (empty >= 0) onChange(current.map((v, j) => (j === empty ? w : v)));
-              }} className="rounded-full border border-[#e6e0d2] bg-white px-3 py-1 text-[13px] font-medium hover:border-gold hover:bg-gold-50">{w}</button>
+              }} className="rounded-full border border-line bg-card px-3 py-1 text-[13px] font-medium hover:border-gold hover:bg-gold-50">{w}</button>
             ))}
           </div>
         </div>
@@ -234,7 +235,7 @@ export function CrosswordQuestion({ q, value, onChange, disabled }: Props<string
                 <input
                   disabled={disabled} maxLength={1} aria-label={`Ұяшық ${r + 1}-${c + 1}`} value={letter(r, c)}
                   onChange={(e) => setLetter(r, c, e.target.value.slice(-1).toLocaleUpperCase("kk-KZ"))}
-                  className="h-[2.15rem] w-[2.15rem] rounded-md border border-[#cfc8b8] bg-white text-center text-[15px] font-bold uppercase text-forest focus:border-forest focus:outline-none focus:ring-2 focus:ring-sage-100"
+                  className="h-[2.15rem] w-[2.15rem] rounded-md border border-line-strong bg-card text-center text-[15px] font-bold uppercase text-brand focus:border-forest focus:outline-none focus:ring-2 focus:ring-sage-100"
                 />
               </span>
             );
@@ -259,8 +260,8 @@ export function ReflectionQuestion({ q, value, onChange, disabled }: Props<strin
       {guiding.length > 0 && (
         <ul className="list-disc space-y-1 rounded-xl bg-canvas px-8 py-3 text-[13.5px] text-ink-muted marker:text-gold">{guiding.map((g) => <li key={g}>{g}</li>)}</ul>
       )}
-      <Textarea disabled={disabled} rows={8} value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="Ойыңызды еркін жазыңыз..." aria-label="Рефлексия мәтіні" maxLength={6000} />
-      <p className={cn("text-right text-[12px] font-semibold", n >= min ? "text-forest" : "text-ink-muted")}>{n} / {min} сөз</p>
+      <ReflectionSheet value={value ?? ""} onChange={onChange} disabled={disabled} />
+      <p className={cn("text-right text-[12px] font-semibold", n >= min ? "text-brand" : "text-ink-muted")}>{n} / {min} сөз</p>
     </div>
   );
 }

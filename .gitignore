@@ -7,3 +7,7 @@ out
 *.tsbuildinfo
 next-env.d.ts
 teacher-lab.zip
+
+# copied from node_modules at build time
+public/mediapipe/*
+!public/mediapipe/detector-worker.js

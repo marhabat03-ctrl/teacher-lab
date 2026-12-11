@@ -1,15 +1,16 @@
 import { cn } from "@/lib/utils";
 
-type Tone = "neutral" | "green" | "gold" | "sage" | "red" | "outline";
+type Tone = "neutral" | "green" | "gold" | "sage" | "red" | "outline" | "dark";
 const tones: Record<Tone, string> = {
   neutral: "bg-surface text-ink",
-  green: "bg-forest-50 text-forest",
-  gold: "bg-gold-50 text-gold-700",
-  sage: "bg-sage-50 text-sage-600",
-  red: "bg-[#f6e7e4] text-[#9b3b2f]",
-  outline: "border border-[#e0dacb] text-ink-muted",
+  green: "bg-forest-50 text-brand ring-1 ring-inset ring-forest/10",
+  gold: "bg-gold-50 text-gold-700 ring-1 ring-inset ring-gold/25",
+  sage: "bg-sage-100 text-brand",
+  red: "bg-danger-50 text-danger ring-1 ring-inset ring-danger/15",
+  outline: "border border-line-strong bg-card/60 text-ink-muted",
+  dark: "bg-forest text-onpri",
 };
 
 export function Badge({ tone = "neutral", className, ...p }: React.HTMLAttributes<HTMLSpanElement> & { tone?: Tone }) {
-  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", tones[tone], className)} {...p} />;
+  return <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11.5px] font-semibold leading-tight", tones[tone], className)} {...p} />;
 }

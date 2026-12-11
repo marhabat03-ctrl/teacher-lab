@@ -2,7 +2,10 @@ import "server-only";
 import { buildSeed, DEMO_PASSWORD, seedUsers } from "@/data/seed";
 import { isSupabaseConfigured } from "@/lib/env";
 import { db } from "@/lib/db";
-import { A_IDS, GAME_ASSIGNMENT_IDS } from "@/data/seed/assignments";
+import { A_IDS, GAME_ASSIGNMENT_IDS, SCENE_GAME_ASSIGNMENT_IDS, STATS_GAME_ASSIGNMENT_IDS } from "@/data/seed/assignments";
+import { CONTENT_VERSION } from "@/data/seed/ids";
+import { AGE_L } from "@/data/seed/age-psychology";
+import { AGE_PSY_DESCRIPTION, AGE_PSY_TITLE, C, L, PEDAGOGY_DESCRIPTION } from "@/data/seed/lectures";
 import { getServiceClient } from "./server";
 
 /**
@@ -49,19 +52,13 @@ async function run() {
   console.log("[bootstrap] Demo data loaded.");
 }
 
-export const CONTENT_VERSION = 2;
+export { CONTENT_VERSION };
 
-/**
- * Additive content updates for existing installations: inserts new built-in
- * content (by stable id) exactly once per version, never overwriting edits and
- * never re-creating items an instructor deleted after the update.
- */
-async function syncContent() {
-  const row = await db.findOne("app_settings", { key: "content_version" });
-  const current = Number(row?.value ?? 1);
-  if (current >= CONTENT_VERSION) return;
-  const seed = buildSeed();
-  const ids = GAME_ASSIGNMENT_IDS.map((k) => A_IDS[k]);
+/** v2–v4: built-in games, only those introduced after the installed version (inserted once, by stable id). */
+async function addGames(seed: ReturnType<typeof buildSeed>, current: number) {
+  const keys = [...(current < 2 ? GAME_ASSIGNMENT_IDS : []), ...(current < 3 ? SCENE_GAME_ASSIGNMENT_IDS : []), ...(current < 4 ? STATS_GAME_ASSIGNMENT_IDS : [])];
+  const ids = keys.map((k) => A_IDS[k]);
+  if (!ids.length) return "+0 assignments";
   const existing = new Set((await db.select("assignments", { where: { id: ids } })).map((a) => a.id));
   const missing = ids.filter((id) => !existing.has(id));
   if (missing.length) {
@@ -69,9 +66,80 @@ async function syncContent() {
     await db.insert("assignments", seed.assignments.filter((a) => missing.includes(a.id as string)).map((a) => ({ ...a, author_id: null })) as never);
     await db.insert("assignment_questions", seed.assignment_questions.filter((q) => missing.includes(q.assignment_id as string)) as never);
   }
+  return `+${missing.length} assignments`;
+}
+
+/**
+ * v5: «Педагогиканың жалпы негіздері», «Дидактика», «Тәрбие теориясы» are merged into «Педагогика»
+ * (their lectures, games and enrollments move over, then the empty courses are removed);
+ * «Педагогикалық психология» becomes «Жас ерекшелік психологиясы» with 4 new lectures.
+ */
+async function mergeCourses(seed: ReturnType<typeof buildSeed>) {
+  const notes: string[] = [];
+  const pedagogy = await db.findOne("courses", { id: C.pedagogy });
+  if (pedagogy) {
+    const order = [L.pedagogySubject, L.teacherProfession, L.personality, L.upbringingMethods, L.didacticPrinciples, L.assessment];
+    let pos = Math.max(0, ...(await db.select("lectures", { where: { course_id: C.pedagogy } })).map((l) => l.position));
+    for (const oldId of [C.foundations, C.upbringing, C.didactics]) {
+      const old = await db.findOne("courses", { id: oldId });
+      if (!old) continue;
+      const lectures = (await db.select("lectures", { where: { course_id: oldId }, order: { column: "position" } }))
+        .sort((x, y) => (order.indexOf(x.id) + 1 || 99) - (order.indexOf(y.id) + 1 || 99) || x.position - y.position);
+      for (const l of lectures) await db.update("lectures", { id: l.id }, { course_id: C.pedagogy, position: ++pos });
+      await db.update("assignments", { course_id: oldId }, { course_id: C.pedagogy });
+      const enrolled = new Set((await db.select("enrollments", { where: { course_id: C.pedagogy } })).map((e) => e.user_id));
+      const toAdd = (await db.select("enrollments", { where: { course_id: oldId } })).filter((e) => !enrolled.has(e.user_id));
+      if (toAdd.length) await db.insert("enrollments", toAdd.map((e) => ({ user_id: e.user_id, course_id: C.pedagogy })) as never);
+      await db.remove("enrollments", { course_id: oldId });
+      await db.remove("courses", { id: oldId });
+      notes.push(`${old.title} → Педагогика (${lectures.length} лекция)`);
+    }
+    if (notes.length && pedagogy.description === "Педагогика ғылымының пәні, міндеттері, категориялары және бастауыш сынып мұғалімінің кәсіби қызметі.") {
+      await db.update("courses", { id: C.pedagogy }, { description: PEDAGOGY_DESCRIPTION });
+    }
+  }
+  const psy = await db.findOne("courses", { id: C.psychology });
+  if (psy) {
+    if (psy.title === "Педагогикалық психология") await db.update("courses", { id: C.psychology }, { title: AGE_PSY_TITLE, description: AGE_PSY_DESCRIPTION });
+    const ids = Object.values(AGE_L);
+    const have = new Set((await db.select("lectures", { where: { id: ids } })).map((l) => l.id));
+    const add = seed.lectures.filter((l) => ids.includes(l.id as string) && !have.has(l.id as string));
+    // Built-in demo authors may not exist in this installation.
+    if (add.length) await db.insert("lectures", add.map((l) => ({ ...l, author_id: null })) as never);
+    const child = await db.findOne("lectures", { id: L.childAge });
+    if (child && child.course_id === C.psychology) await db.update("lectures", { id: L.childAge }, { position: 4 });
+    notes.push(`+${add.length} lectures (age psychology)`);
+  }
+  return notes.join("; ");
+}
+
+/**
+ * v6: the built-in subjects become shared (no owner): every group sees them and only an
+ * administrator edits them, while each teacher's own subjects stay within that teacher's groups.
+ */
+async function shareBuiltInCourses(seed: ReturnType<typeof buildSeed>) {
+  const ids = seed.courses.map((c) => c.id as string);
+  const owned = (await db.select("courses", { where: { id: ids } })).filter((c) => c.owner_id);
+  for (const c of owned) await db.update("courses", { id: c.id }, { owner_id: null });
+  return `${owned.length} built-in courses shared`;
+}
+
+/**
+ * Content updates for existing installations, applied once per version in order. They add built-in
+ * content by stable id and never overwrite an instructor's edits.
+ */
+async function syncContent() {
+  const row = await db.findOne("app_settings", { key: "content_version" });
+  const current = Number(row?.value ?? 1);
+  if (current >= CONTENT_VERSION) return;
+  const seed = buildSeed();
+  const log: string[] = [];
+  if (current < 4) log.push(await addGames(seed, current));
+  if (current < 5) log.push(await mergeCourses(seed));
+  if (current < 6) log.push(await shareBuiltInCourses(seed));
   if (row) await db.update("app_settings", { key: "content_version" }, { value: CONTENT_VERSION });
   else await db.insert("app_settings", { key: "content_version", value: CONTENT_VERSION });
-  console.log(`[bootstrap] content updated to v${CONTENT_VERSION} (+${missing.length} assignments)`);
+  console.log(`[bootstrap] content updated to v${CONTENT_VERSION}: ${log.join("; ")}`);
 }
 
 export function ensureSeeded(): Promise<void> {

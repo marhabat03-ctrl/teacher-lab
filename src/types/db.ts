@@ -518,6 +518,26 @@ export interface AppSetting {
   updated_at: string;
 }
 
+/** A reflection board: visitors scan its QR code and leave an anonymous comment with an ornament. */
+export interface ReflectionBoard {
+  id: string;
+  code: string;
+  title: string;
+  prompt: string;
+  owner_id: string;
+  is_open: boolean;
+  created_at: string;
+}
+
+export interface ReflectionNote {
+  id: string;
+  board_id: string;
+  ornament: number;
+  author_name: string;
+  text: string;
+  created_at: string;
+}
+
 export interface TableMap {
   profiles: Profile;
   user_roles: UserRole;
@@ -550,6 +570,8 @@ export interface TableMap {
   classroom_sessions: ClassroomSession;
   notifications: Notification;
   app_settings: AppSetting;
+  reflection_boards: ReflectionBoard;
+  reflection_notes: ReflectionNote;
 }
 
 export type TableName = keyof TableMap;

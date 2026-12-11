@@ -1,45 +1,44 @@
 import { cn } from "@/lib/utils";
+import { KeregeBand } from "./ornament";
+
+/** Round SVG coordinates so server and client render identical attribute strings. */
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * TEACHER LAB mark: a rhombus (a classic element of Kazakh ornament) holding a stylised
- * "қошқар мүйіз" (ram's horn) curl pair, which also reads as an open book / two pages.
+ * TEACHER LAB mark: a shanyrak ring (the crown of the yurt — a symbol of home and shared
+ * knowledge) framing a rhombus with a «қошқар мүйіз» (ram's horn) curl pair, which also
+ * reads as an open book.
  */
 export function LogoMark({ size = 36, className, inverted = false }: { size?: number; className?: string; inverted?: boolean }) {
-  const bg = inverted ? "#F5F1E8" : "#244538";
-  const fg = inverted ? "#244538" : "#F5F1E8";
+  const bg = inverted ? "rgb(var(--c-onpri))" : "rgb(var(--c-forest))";
+  const fg = inverted ? "rgb(var(--c-forest))" : "rgb(var(--c-onpri))";
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
-      <rect x="4" y="4" width="40" height="40" rx="12" fill={bg} />
-      <path d="M24 9.5 L38.5 24 L24 38.5 L9.5 24 Z" fill="none" stroke="#B99A60" strokeWidth="1.6" />
-      <path d="M24 31 V20.5 M24 20.5 C24 16.5 19.5 15 17.5 17.5 C15.8 19.6 17.6 22.4 20 21.4 M24 20.5 C24 16.5 28.5 15 30.5 17.5 C32.2 19.6 30.4 22.4 28 21.4" fill="none" stroke={fg} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="24" cy="33.5" r="1.6" fill="#B99A60" />
+      <rect x="2" y="2" width="44" height="44" rx="13" fill={bg} />
+      <circle cx="24" cy="24" r="16.5" fill="none" stroke="rgb(var(--c-gold))" strokeWidth="1" strokeOpacity="0.85" />
+      {Array.from({ length: 12 }).map((_, i) => {
+        const a = (i * 30 * Math.PI) / 180;
+        return <line key={i} x1={r2(24 + Math.cos(a) * 16.5)} y1={r2(24 + Math.sin(a) * 16.5)} x2={r2(24 + Math.cos(a) * 19)} y2={r2(24 + Math.sin(a) * 19)} stroke="rgb(var(--c-gold))" strokeWidth="1" strokeOpacity="0.7" strokeLinecap="round" />;
+      })}
+      <path d="M24 31.5 V21.5 M24 21.5 C24 17 19.2 15.6 17.3 18.2 C15.7 20.4 17.6 23.1 19.9 22.1 M24 21.5 C24 17 28.8 15.6 30.7 18.2 C32.3 20.4 30.4 23.1 28.1 22.1" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M24 30 L26.3 32.3 L24 34.6 L21.7 32.3 Z" fill="rgb(var(--c-gold))" />
     </svg>
   );
 }
 
-export function Logo({ className, inverted = false, subtitle = false }: { className?: string; inverted?: boolean; subtitle?: boolean }) {
+export function Logo({ className, inverted = false, subtitle = false, size = 36 }: { className?: string; inverted?: boolean; subtitle?: boolean; size?: number }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark inverted={inverted} />
+    <span className={cn("inline-flex items-center gap-3", className)}>
+      <LogoMark inverted={inverted} size={size} />
       <span className="leading-none">
-        <span className={cn("block text-[15px] font-extrabold tracking-[0.14em]", inverted ? "text-white" : "text-forest")}>TEACHER LAB</span>
-        {subtitle && <span className={cn("mt-1 block text-[10.5px] font-medium", inverted ? "text-white/70" : "text-ink-muted")}>Педагогтің цифрлық зертханасы</span>}
+        <span className={cn("block text-[14.5px] font-extrabold tracking-[0.2em]", inverted ? "text-onpri" : "text-brand")}>TEACHER<span className="text-gold"> · </span>LAB</span>
+        {subtitle && <span className={cn("mt-1.5 block text-[10.5px] font-medium tracking-wide", inverted ? "text-onpri/65" : "text-ink-muted")}>Педагогтің цифрлық зертханасы</span>}
       </span>
     </span>
   );
 }
 
-/** Decorative geometric ornament band (subtle, used sparingly). */
+/** Decorative kerege (lattice) band — subtle, used sparingly. */
 export function OrnamentBand({ className }: { className?: string }) {
-  return (
-    <svg className={cn("h-3 w-full", className)} viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <pattern id="tl-band" width="24" height="12" patternUnits="userSpaceOnUse">
-          <path d="M0 6 L6 0 L12 6 L6 12 Z M12 6 L18 0 L24 6 L18 12 Z" fill="none" stroke="#B99A60" strokeOpacity="0.5" strokeWidth="0.9" />
-          <circle cx="12" cy="6" r="1" fill="#B99A60" fillOpacity="0.6" />
-        </pattern>
-      </defs>
-      <rect width="240" height="12" fill="url(#tl-band)" />
-    </svg>
-  );
+  return <KeregeBand className={cn("h-3", className)} />;
 }

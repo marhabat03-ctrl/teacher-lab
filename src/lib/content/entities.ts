@@ -42,11 +42,11 @@ export const ENTITIES: Record<string, EntityDef> = {
   courses: {
     key: "courses", table: "courses", label: "Пән", plural: "Пәндер (курстар)", path: "/admin/content/courses", publicPath: (id) => `/lectures/course/${id}`,
     titleField: "title", hasStatus: true, ownerField: "owner_id",
-    defaults: { color: "#244538", position: 10 },
+    defaults: { color: "#203D32", position: 10 },
     fields: [
       { name: "title", label: "Пән атауы", type: "text", required: true, maxLength: 150 },
       { name: "description", label: "Сипаттама", type: "textarea", required: true, maxLength: 600, rows: 3 },
-      { name: "color", label: "Түсі (HEX)", type: "text", required: true, maxLength: 7, hint: "Мысалы: #244538" },
+      { name: "color", label: "Түсі (HEX)", type: "text", required: true, maxLength: 7, hint: "Мысалы: #203D32" },
       { name: "position", label: "Реттік нөмірі", type: "number", min: 0, max: 999 },
     ],
   },
@@ -75,7 +75,7 @@ export const ENTITIES: Record<string, EntityDef> = {
     ],
   },
   assignments: {
-    key: "assignments", table: "assignments", label: "Тапсырма", plural: "Ойын тапсырмалары", path: "/admin/content/assignments", publicPath: (id) => `/gamification/${id}`,
+    key: "assignments", table: "assignments", label: "Тапсырма", plural: "Геймификация тапсырмалары", path: "/admin/content/assignments", publicPath: (id) => `/gamification/${id}`,
     titleField: "title", hasStatus: true, ownerField: "author_id", courseScoped: true,
     defaults: { xp_reward: 50, pass_threshold: 0.6, difficulty: "medium", activity_type: "quiz" },
     fields: [
@@ -118,7 +118,7 @@ export const ENTITIES: Record<string, EntityDef> = {
   bots: {
     key: "bots", table: "simulation_bots", label: "Бот", plural: "Симуляция боттары", path: "/admin/content/bots",
     titleField: "name", hasStatus: true, ownerField: "author_id",
-    defaults: { kind: "parent", avatar_color: "#B99A60" },
+    defaults: { kind: "parent", avatar_color: "#B69A63" },
     fields: [
       { name: "name", label: "Бот атауы", type: "text", required: true, maxLength: 100 },
       { name: "kind", label: "Бот рөлінің түрі", type: "select", required: true, optionsFrom: "botKinds" },

@@ -44,3 +44,13 @@ export const openScoresSchema = z.object({
   items: z.array(z.object({ id: z.string(), score: z.number().int().min(0).max(4), comment: z.string() })),
 });
 export type OpenScoresOutput = z.infer<typeof openScoresSchema>;
+
+export const generatedQuestionsSchema = z.object({
+  questions: z.array(z.object({
+    question: z.string().describe("A clear multiple-choice question in Kazakh."),
+    options: z.array(z.string()).min(3).max(5).describe("Answer options in Kazakh; exactly one is correct."),
+    correct: z.number().int().min(0).describe("0-based index of the correct option."),
+    explanation: z.string().describe("One short sentence in Kazakh explaining why the answer is correct."),
+  })),
+});
+export type GeneratedQuestions = z.infer<typeof generatedQuestionsSchema>;

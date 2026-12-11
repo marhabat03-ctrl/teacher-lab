@@ -1,6 +1,7 @@
 import type { CaseStudy, ClassroomPupil, ClassroomScenario, ClassroomTurn, DiagnosticItem, KeyTerm } from "@/types/db";
 import { normalize } from "@/lib/scoring/grade";
 import { wordCount } from "@/lib/utils";
+import { arithmeticAnswer, lessonPack } from "./classroom-lines";
 import type { CaseAnalysisOutput, ClassroomFeedbackOutput, ClassroomReactionOutput, OpenScoresOutput } from "../schemas";
 
 /* ───────────────────────── Shared helpers ───────────────────────── */
@@ -97,14 +98,14 @@ const TOPICS: { keys: string[]; answer: string }[] = [
 
 export function demoAssistantReply(question: string, glossary: KeyTerm[]): string {
   const t = normalize(question);
-  const label = "_Демо-режим: жауап дайын әдістемелік материалдар негізінде берілді (AI қосылмаған)._";
+  const label = "_Жауап платформадағы әдістемелік материалдар негізінде дайындалды._";
   const terms = glossary.filter((g) => t.includes(normalize(g.term)) || normalize(g.term).split(" ").some((w) => w.length > 5 && t.includes(w)));
   if (terms.length) {
     return `${terms.slice(0, 3).map((g) => `**${g.term}** — ${g.definition}`).join("\n\n")}\n\n${label}`;
   }
   const topic = TOPICS.find((x) => x.keys.some((k) => t.includes(k)));
   if (topic) return `${topic.answer}\n\n${label}`;
-  return `Сұрағыңызды нақтылап көріңіз. Демо-режимде мен мына тақырыптар бойынша көмектесе аламын:
+  return `Сұрағыңызды нақтылап көріңіз. Мен мына тақырыптар бойынша көмектесе аламын:
 - педагогикалық терминдер (мысалы: «дидактика», «саралау», «рефлексия»);
 - қысқа мерзімді сабақ жоспары;
 - оқыту әдістері мен стратегиялар;
@@ -146,7 +147,7 @@ export function demoAnalyzeCase(c: CaseStudy, answer: string): CaseAnalysisOutpu
   if (has(t, ["себебі", "өйткені", "сондықтан"])) strengths.push("Шешімдер себеп-салдарлық байланыспен дәлелденген."); else improvements.push("Неліктен дәл осы шешімді таңдағаныңызды дәлелдеңіз (себебі..., өйткені...).");
   return {
     scores,
-    summary: `Демо-талдау: жауап рубрика критерийлерімен ${Math.round(pct * 100)}% сәйкес келеді. Бағалау кілт сөздердің сәйкестігі, жауаптың көлемі мен құрылымы бойынша автоматты түрде жүргізілді. Ұсынылған шешіммен салыстырып, өз жауабыңызды талдаңыз.`,
+    summary: `Талдау: жауап рубрика критерийлерімен ${Math.round(pct * 100)}% сәйкес келеді. Бағалау кілт сөздердің сәйкестігі, жауаптың көлемі мен құрылымы бойынша автоматты түрде жүргізілді. Ұсынылған шешіммен салыстырып, өз жауабыңызды талдаңыз.`,
     strengths: strengths.length ? strengths : ["Жауап жіберілді — енді ұсынылған шешіммен салыстырып көріңіз."],
     improvements,
   };
@@ -225,7 +226,142 @@ function profileDelta(p: ClassroomPupil["profile"], f: InstructionFeatures): num
   return d;
 }
 
-export function demoClassroomReaction(s: ClassroomScenario, engagement: Record<string, number>, instruction: string, turn: number): ClassroomReactionOutput {
+/* Conversational moves a teacher makes that are not task instructions:
+   greetings, goodbyes, "how are you", "is it clear?", naming a pupil,
+   announcing the topic. Pupils answer these directly instead of being
+   scored as a (too short) instruction. */
+type Move = "greeting" | "farewell" | "mood" | "check" | "topic" | "named" | null;
+
+const GREET = ["сәлеметсіз", "сәлеметсіңдер", "сәлем", "армысыңдар", "армысыздар", "қайырлы таң", "қайырлы күн", "салем", "здравствуйте"];
+const BYE = ["сау болыңдар", "сау болыңыздар", "келесі сабаққа дейін", "сабақ аяқталды", "сабағымыз аяқталды", "көріскенше", "үзіліске шығ"];
+const MOOD = ["қалайсыңдар", "қалайсың", "көңіл-күй", "көңіл күй", "жағдай қалай", "жақсы ма"];
+const CHECK = ["түсінікті ме", "түсіндіңдер ме", "түсіндің бе", "сұрақ бар ма", "сұрақтарың бар ма", "бәрі түсінікті"];
+const TOPIC = ["тақырыбы", "тақырыбымыз", "бүгін біз", "бүгінгі сабақ", "бүгін өтеміз", "танысамыз", "үйренеміз"];
+
+function detectMove(t: string, named: ClassroomPupil | undefined): Move {
+  if (has(t, GREET)) return "greeting";
+  if (has(t, BYE)) return "farewell";
+  if (has(t, MOOD)) return "mood";
+  if (has(t, CHECK)) return "check";
+  if (named) return "named";
+  if (has(t, TOPIC)) return "topic";
+  return null;
+}
+
+const pick = <T,>(arr: T[], n: number): T => arr[((n % arr.length) + arr.length) % arr.length];
+
+const GREETING_LINES: Record<ClassroomPupil["profile"], string[]> = {
+  active: ["(бірінші болып орнынан атып тұрады) Сәлеметсіз бе, апай!", "(қатты дауыспен) Сәлеметсіз бе!"],
+  shy: ["(ақырын орнынан тұрып) Сәлеметсіз бе...", "(жымиып, басын изейді) Сәлеметсіз бе."],
+  distracted: ["(кешірек тұрып, басқаларға қарап) Сә-сәлеметсіз бе!", "(сөмкесін жөндеп жатып) Сәлеметсіз бе!"],
+  fast: ["Сәлеметсіз бе! Бүгін не өтеміз?", "Сәлеметсіз бе, апай! Бүгін қызық бола ма?"],
+  needs_explanation: ["(басқалармен бірге) Сәлеметсіз бе!", "Сәлеметсіз бе, апай!"],
+  instruction_difficulty: ["(айналасына қарап, басқалармен бірге тұрады) Сәлеметсіз бе!", "(сәл кешігіп) Сәлеметсіз бе."],
+};
+const FAREWELL_LINES: Record<ClassroomPupil["profile"], string[]> = {
+  active: ["Сау болыңыз, апай! Ертең тағы ойнаймыз ба?", "Рахмет, апай! Сау болыңыз!"],
+  shy: ["(ақырын) Сау болыңыз... Рахмет.", "(қол бұлғап) Сау болыңыз."],
+  distracted: ["(бірінші болып есікке қарай жүреді) Сау болыңыз!", "Ура, үзіліс! Сау болыңыз!"],
+  fast: ["Сау болыңыз! Үйде тағы бір мысал жасап келемін.", "Рахмет, апай, қызық болды!"],
+  needs_explanation: ["Сау болыңыз! Енді түсіндім, рахмет.", "Рахмет, апай!"],
+  instruction_difficulty: ["Сау болыңыз! Үй тапсырмасы не еді?", "(дәптерін жинап) Сау болыңыз."],
+};
+const MOOD_LINES: Record<ClassroomPupil["profile"], string[]> = {
+  active: ["Жақсы! Өте жақсы!", "Керемет, апай!"],
+  shy: ["(ақырын) Жақсы...", "(басын изейді)"],
+  distracted: ["Ұйқым келіп тұр...", "Жақсы, бірақ үзіліс қашан?"],
+  fast: ["Жақсы! Тезірек бастайықшы.", "Жақсы, мен дайынмын!"],
+  needs_explanation: ["Жақсы.", "Жаман емес."],
+  instruction_difficulty: ["(басқаларға қарап) Жақсы.", "Жақсы."],
+};
+const CHECK_LINES: Record<ClassroomPupil["profile"], { up: string[]; down: string[] }> = {
+  active: { up: ["Иә, түсінікті! Бастайық!"], down: ["Иә-иә, түсінікті! (бірақ тыңдамай қалған сияқты)"] },
+  shy: { up: ["(басын изеп, жазуға кіріседі)"], down: ["(үндемей, көршісіне қарайды)"] },
+  distracted: { up: ["Иә! Мен бірінші жасаймын!"], down: ["(басын көтеріп) Ә? Не істейміз?"] },
+  fast: { up: ["Түсінікті. Мен бітірсем, тағы тапсырма бересіз бе?"], down: ["Түсінікті, бұл оңай ғой."] },
+  needs_explanation: { up: ["Иә, мысалдан кейін түсіндім."], down: ["Апай, мен түсінбедім... Тағы бір мысал айтыңызшы."] },
+  instruction_difficulty: { up: ["(тақтаға қарап) Иә, алдымен осыны жасаймыз."], down: ["(қолын ақырын көтереді) Апай, не істеу керек еді?"] },
+};
+function topicLines(topic: string): Record<ClassroomPupil["profile"], string[]> {
+  return {
+    active: [`«${topic}»! Мен бұл туралы бір нәрсе білемін!`, "Қызық екен! Мен айтайыншы!"],
+    shy: ["(дәптеріне тақырыпты мұқият жазады)", "(ақырын) Қызық екен..."],
+    distracted: ["(басын көтеріп) Ойын болады ма?", "(тақтаға қарай бұрылады) Бұл не?"],
+    fast: [`«${topic}» туралы кітаптан оқығанмын!`, "Бұл қиын тақырып па?"],
+    needs_explanation: ["Ол не деген сөз, апай?", "Бұл қалай болады, мысал айтасыз ба?"],
+    instruction_difficulty: ["(тақырыпты тақтадан көшіріп жаза бастайды)", "Апай, қай бетті ашамыз?"],
+  };
+}
+const NAMED_LINES: Record<ClassroomPupil["profile"], { question: string[]; task: string[] }> = {
+  active: { question: ["(орнынан атып тұрып) Мен білемін! Менің ойымша...", "Иә, апай! Мен айтайын!"], task: ["Жарайды, апай! Мен қазір жасаймын!", "Мен бірінші бітіремін!"] },
+  shy: { question: ["(ақырын, қызарып) Мен... мен ойлаймын... дұрыс па?", "(сәл үндемей тұрып, ақырын жауап береді)"], task: ["(басын изеп, ақырын кіріседі)", "(ақырын) Жарайды, апай."] },
+  distracted: { question: ["(селт етіп) Ә? Мен бе? Сұрағыңызды қайталайсыз ба?", "(орнынан тұрып) Мен... ойланып көрейін."], task: ["(енді назар аударып) Жарайды, жасаймын!", "Мен бе? Жақсы!"] },
+  fast: { question: ["Оңай ғой! Жауабы мынадай...", "Иә, мен тағы бір мысал да айта аламын!"], task: ["Бітірдім! Тағы не істейін?", "Жарайды, мен басқаларға да көмектесейін бе?"] },
+  needs_explanation: { question: ["Мм... мен әлі нақты білмеймін, мысал айтасыз ба?", "Менің ойымша... бірақ сенімді емеспін."], task: ["Қалай бастау керек? Үлгі көрсетесіз бе?", "Жарайды, бірақ бірінші мысалды бірге жасайықшы."] },
+  instruction_difficulty: { question: ["(не сұрағанын түсінбей) Апай, тағы бір рет айтасыз ба?", "(тақтаға қарап) Мен... білмеймін."], task: ["Алдымен не істеймін?", "(көршісіне қарап, содан кейін бастайды)"] },
+};
+
+function conversational(s: ClassroomScenario, engagement: Record<string, number>, instruction: string, turn: number, topic: string): ClassroomReactionOutput | null {
+  const t = normalize(instruction);
+  const words = t.split(" ");
+  const named = s.pupils.find((p) => { const n = normalize(p.name.split(" ")[0]); return words.some((w) => w.startsWith(n)); });
+  const move = detectMove(t, named);
+  if (!move) return null;
+  const f = instructionFeatures(instruction, s.pupils);
+  const eng = (p: ClassroomPupil, d: number) => Math.max(0, Math.min(100, Math.round((engagement[p.id] ?? 60) + d)));
+  const all = s.pupils;
+  const some = (n: number) => [...all].sort((a, b) => ((a.id.charCodeAt(1) + turn) % 5) - ((b.id.charCodeAt(1) + turn) % 5)).slice(0, n);
+
+  switch (move) {
+    case "greeting": {
+      const rest = has(t, TOPIC) ? topicLines(topic) : null;
+      return {
+        narrator: "Оқушылар орындарынан тұрып, мұғаліммен амандасты.",
+        reactions: some(Math.min(4, all.length)).map((p, i) => ({ pupil_id: p.id, content: rest && i === 0 ? pick(rest[p.profile], turn) : pick(GREETING_LINES[p.profile], turn + i), engagement: eng(p, 3) })),
+      };
+    }
+    case "farewell":
+      return { narrator: "Қоңырау соғылды, оқушылар мұғаліммен қоштасып, заттарын жинай бастады.", reactions: some(Math.min(4, all.length)).map((p, i) => ({ pupil_id: p.id, content: pick(FAREWELL_LINES[p.profile], turn + i), engagement: eng(p, 1) })) };
+    case "mood":
+      return { narrator: "Сыныпта жылы көңіл-күй орнады.", reactions: some(Math.min(4, all.length)).map((p, i) => ({ pupil_id: p.id, content: pick(MOOD_LINES[p.profile], turn + i), engagement: eng(p, 3) })) };
+    case "check": {
+      const clear = f.steps || f.visual || f.explanation;
+      const rs = all.map((p) => {
+        const up = clear || p.profile === "fast" || p.profile === "active";
+        return { p, up, d: up ? 2 : -3 };
+      });
+      const speak = [...rs].sort((a, b) => Number(a.up) - Number(b.up)).slice(0, Math.min(4, all.length));
+      const confused = rs.filter((r) => !r.up).length;
+      return {
+        narrator: confused ? "Бірнеше оқушы әлі де түсінбей отыр — нұсқаулықты қадаммен немесе мысалмен қайталап көріңіз." : "Оқушылар түсінгенін білдіріп, жұмысқа кірісті.",
+        reactions: speak.map(({ p, up, d }, i) => ({ pupil_id: p.id, content: pick(up ? CHECK_LINES[p.profile].up : CHECK_LINES[p.profile].down, turn + i), engagement: eng(p, d) })),
+      };
+    }
+    case "topic": {
+      const lines = topicLines(topic);
+      return { narrator: "Оқушылар жаңа тақырыпқа қызығушылықпен қарады.", reactions: some(Math.min(3, all.length)).map((p, i) => ({ pupil_id: p.id, content: pick(lines[p.profile], turn + i), engagement: eng(p, 2) })) };
+    }
+    case "named": {
+      const p = named!;
+      const kind = f.question ? "question" : "task";
+      const d = profileDelta(p.profile, f) + 6 + (f.praise ? 4 : 0); // being addressed personally draws a pupil in
+      const sum = arithmeticAnswer(instruction, p.profile);
+      const answer = f.question ? [...lessonPack(s.subject, topic).answer[p.profile], ...NAMED_LINES[p.profile].question] : NAMED_LINES[p.profile][kind];
+      const reactions = [{ pupil_id: p.id, content: sum ?? pick(answer, turn), engagement: eng(p, d) }];
+      const other = all.find((x) => x.id !== p.id && x.profile === "active");
+      if (other && f.question) reactions.push({ pupil_id: other.id, content: "(қолын көтеріп) Апай, мен де білемін!", engagement: eng(other, 0) });
+      return {
+        narrator: d >= 0 ? `${p.name.split(" ")[0]} мұғалімнің өзіне жүгінгеніне назар аударып, жауап беруге тырысты.` : `${p.name.split(" ")[0]} абдырап қалды, сынып оған қарап тұр.`,
+        reactions,
+      };
+    }
+  }
+  return null;
+}
+
+export function demoClassroomReaction(s: ClassroomScenario, engagement: Record<string, number>, instruction: string, turn: number, topic = s.topic): ClassroomReactionOutput {
+  const talk = conversational(s, engagement, instruction, turn, topic);
+  if (talk) return talk;
   const f = instructionFeatures(instruction, s.pupils);
   const changes = s.pupils.map((p) => {
     const d = profileDelta(p.profile, f);
@@ -234,9 +370,20 @@ export function demoClassroomReaction(s: ClassroomScenario, engagement: Record<s
   });
   // Pupils with the strongest reaction speak; always at least 3.
   const speakers = [...changes].sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || ((a.p.id + turn).length % 2) - 0.5).slice(0, Math.min(4, s.pupils.length));
+  // Lines follow the lesson topic; a question gets answers, a worked example gets (sometimes wrong) results.
+  const pack = lessonPack(s.subject, topic);
+  const used = new Set<string>();
   const reactions = speakers.map(({ p, d, value }, i) => {
-    const lines = d >= 0 ? PUPIL_LINES[p.profile].up : PUPIL_LINES[p.profile].down;
-    return { pupil_id: p.id, content: lines[(turn + i) % lines.length], engagement: value };
+    const topical = f.question ? pack.answer[p.profile] : d >= 0 ? pack.up[p.profile] : pack.down[p.profile];
+    const general = d >= 0 ? PUPIL_LINES[p.profile].up : PUPIL_LINES[p.profile].down;
+    // mostly topic lines; every third reaction to a task is a general classroom line for variety
+    const first = (turn + i) % 3 === 2 && !f.question ? general : topical;
+    const pool = [...first.slice((turn + i) % first.length), ...first.slice(0, (turn + i) % first.length), ...(first === general ? topical : general)];
+    const sum = arithmeticAnswer(instruction, p.profile);
+    let content = sum && !used.has(sum) ? sum : pool[0];
+    for (let j = 1; used.has(content) && j < pool.length; j++) content = pool[j];
+    used.add(content);
+    return { pupil_id: p.id, content, engagement: value };
   });
   const avgDelta = changes.reduce((a, b) => a + b.d, 0) / Math.max(1, changes.length);
   const narrator = f.harsh
@@ -271,7 +418,7 @@ export function demoClassroomFeedback(
   const score = Math.round(Math.max(0, Math.min(100, avgEng * 0.7 + Math.min(turns, 6) * 3 + (any("question") ? 5 : 0) - (any("harsh") ? 10 : 0))));
   return {
     score,
-    summary: `Демо-талдау: сабақ ${turns} нұсқаулықтан тұрды. Сыныптың орташа белсенділігі — ${Math.round(avgEng)}%. Бағалау оқушылардың реакциясы мен нұсқаулықтардың ерекшеліктері (қадамдар, көрнекілік, саралау, кері байланыс) бойынша ережеге негізделген.`,
+    summary: `Талдау: сабақ ${turns} нұсқаулықтан тұрды. Сыныптың орташа белсенділігі — ${Math.round(avgEng)}%. Бағалау оқушылардың реакциясы мен нұсқаулықтардың ерекшеліктері (қадамдар, көрнекілік, саралау, кері байланыс) бойынша ережеге негізделген.`,
     strengths: strengths.length ? strengths : ["Сабақты соңына дейін өткіздіңіз."],
     improvements,
     objective_alignment: objectives.length
