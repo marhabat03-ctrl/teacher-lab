@@ -6,6 +6,17 @@ window.KA = window.KA || {};
 (function () {
   const $ = (s) => document.querySelector(s);
   const CFG = KA.config;
+  /* «?only=<id>» — тек бір бөлмені ашу (мысалы, ?only=meeting — оқу аудиториясы).
+   * Басқа бөлмелерге өтетін порталдар жасырылады. */
+  const ONLY = new URLSearchParams(location.search).get("only");
+  const onlyScene = ONLY && CFG.scenes.find((s) => s.id === ONLY);
+  if (onlyScene) {
+    CFG.scenes = [Object.assign({}, onlyScene, { portals: [] })];
+    CFG.firstScene = onlyScene.id;
+    document.body.classList.add("single-room");
+    const lead = document.querySelector(".intro-card .lead");
+    if (lead) lead.textContent = `Виртуалды тур: ${onlyScene.icon} ${onlyScene.name}. Нүктелерді басып, бөлмедегі цифрлық технологияларды зерттеңіз.`;
+  }
   const SCENES = CFG.scenes;
   const byId = (id) => SCENES.find((s) => s.id === id);
   const TOTAL = SCENES.reduce((n, s) => n + s.spots.length, 0);
@@ -456,7 +467,7 @@ window.KA = window.KA || {};
     document.body.classList.add("running");
     app.started = true;
     if (!app.busy) controls.setEnabled(true);
-    setTimeout(() => KA.UI.toast("Жарқыраған нүктелерді басып технологияларды зерттеңіз, ➜ белгілері арқылы келесі бөлмеге өтіңіз!", 4200), 500);
+    setTimeout(() => KA.UI.toast(onlyScene ? "Жарқыраған нүктелерді басып, бөлмедегі технологияларды зерттеңіз!" : "Жарқыраған нүктелерді басып технологияларды зерттеңіз, ➜ белгілері арқылы келесі бөлмеге өтіңіз!", 4200), 500);
     preloadAll();
   }
   function start() {

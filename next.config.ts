@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/digital-simulator", destination: "/digital-simulator/index.html", permanent: false },
       { source: "/campus", destination: "/digital-simulator/index.html", permanent: false },
+      { source: "/campus2", destination: "/digital-simulator/index.html?only=meeting", permanent: false },
     ];
   },
   async headers() {
