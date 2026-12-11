@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BookOpen, ClipboardList, Gem, House, Library, LogOut, Menu, MessagesSquare, Puzzle, Radar, School, ShieldCheck, UserRound, X,
+  BookOpen, Building2, ClipboardList, Gem, House, Library, LogOut, Menu, MessagesSquare, Puzzle, Radar, School, ShieldCheck, UserRound, X,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/misc";
@@ -16,7 +16,7 @@ import { NAV_ITEMS } from "./nav-items";
 
 const ICONS = {
   home: House, book: BookOpen, puzzle: Puzzle, lab: MessagesSquare, cases: ClipboardList, library: Library,
-  heritage: Gem, school: School, radar: Radar, user: UserRound, admin: ShieldCheck,
+  heritage: Gem, school: School, campus: Building2, radar: Radar, user: UserRound, admin: ShieldCheck,
 } as const;
 
 export interface SidebarUser { fullName: string; role: Role; avatarColor: string | null; groupName: string | null }
