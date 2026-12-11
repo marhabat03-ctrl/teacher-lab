@@ -65,7 +65,10 @@ KA.XR = function (renderer, scene, camera, api) {
     return cv;
   }
   function clearMarkers() {
-    markers.forEach((m) => { scene.remove(m.sprite); m.sprite.material.map.dispose(); m.sprite.material.dispose(); });
+    markers.forEach((m) => {
+      scene.remove(m.sprite); m.sprite.material.map.dispose(); m.sprite.material.dispose();
+      scene.remove(m.line); m.line.geometry.dispose(); m.line.material.dispose();
+    });
     markers = []; hovered = null;
   }
   function buildMarkers() {
@@ -79,7 +82,12 @@ KA.XR = function (renderer, scene, camera, api) {
       sprite.position.copy(it.world);
       sprite.visible = !!session;
       scene.add(sprite);
-      markers.push({ it, idx, sprite });
+      // Жақындатылған белгіден нақты нысанға дейінгі жіңішке сызық
+      const lg = new THREE.BufferGeometry().setFromPoints([sprite.position.clone(), it.world.clone()]);
+      const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: it.kind === "portal" ? 0x9ff3ff : 0x35e0ff, transparent: true, opacity: 0.35, depthTest: false }));
+      line.renderOrder = 9; line.visible = !!session; line.frustumCulled = false;
+      scene.add(line);
+      markers.push({ it, idx, sprite, line, target: it.world.clone(), touch: {} });
     });
   }
   function refreshMarker(it) {
@@ -115,7 +123,7 @@ KA.XR = function (renderer, scene, camera, api) {
       y += 8;
     });
     c.fillStyle = "#35e0ff"; c.font = `600 34px ${FONT}`; c.textAlign = "center";
-    c.fillText("Триггерді басыңыз — жабу", 512, 1225);
+    c.fillText("Белгіге қайта тигізіңіз немесе триггерді басыңыз — жабу", 512, 1225);
     const mat = new THREE.MeshBasicMaterial({ map: texFrom(cv), transparent: true, depthTest: false, side: THREE.DoubleSide });
     panel = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), mat);
     panel.renderOrder = 20;
@@ -123,7 +131,7 @@ KA.XR = function (renderer, scene, camera, api) {
     const head = new THREE.Vector3(), q = new THREE.Quaternion(), fwd = new THREE.Vector3(0, 0, -1);
     camera.getWorldPosition(head); camera.getWorldQuaternion(q);
     fwd.applyQuaternion(q); fwd.y = 0; fwd.normalize();
-    panel.position.copy(head).addScaledVector(fwd, 1.1); panel.position.y = head.y - 0.05;
+    panel.position.copy(head).addScaledVector(fwd, 0.9); panel.position.y = head.y + 0.02;
     panel.lookAt(head.x, panel.position.y, head.z);
     scene.add(panel); panelFor = it;
   }
@@ -136,7 +144,7 @@ KA.XR = function (renderer, scene, camera, api) {
     c.lineWidth = 4; c.strokeStyle = "#35e0ff"; c.stroke();
     c.fillStyle = "#fff"; c.font = `700 32px ${FONT}`; c.fillText("Басқару", 28, 50);
     c.font = `400 27px ${FONT}`; c.fillStyle = "#dfeaf5";
-    ["Сол стик — жүру", "Оң стик — бұрылу", "Триггер — таңдау / өту", "A / X — Қазіргі кез ↔ Цифрлық", "B / Y — бастапқы нүкте"]
+    ["Белгіге тигізу — ашу / өту", "Сол стик — жүру · Оң стик — бұрылу", "Триггер — алыстан таңдау", "A / X — Қазіргі кез ↔ Цифрлық", "B / Y — бастапқы нүкте"]
       .forEach((t, i) => c.fillText(t, 28, 100 + i * 40));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.094), new THREE.MeshBasicMaterial({ map: texFrom(cv), transparent: true, depthTest: false }));
     m.renderOrder = 30; m.position.set(0, 0.06, -0.06); m.rotation.x = -0.9;
@@ -179,13 +187,41 @@ KA.XR = function (renderer, scene, camera, api) {
     });
     return best && best.m;
   }
+  /* Контроллерді белгіге тигізу — ашу / өту */
+  let touchCool = 0;
+  function haptic(hand) {
+    (session.inputSources || []).forEach((src) => {
+      const h = src.gamepad && src.gamepad.hapticActuators && src.gamepad.hapticActuators[0];
+      if (src.handedness === hand && h && h.pulse) h.pulse(0.6, 60);
+    });
+  }
+  function touchCheck() {
+    if (api.isBusy()) return;
+    const now = performance.now(), p = new THREE.Vector3();
+    ctrls.forEach((g, ci) => {
+      g.getWorldPosition(p);
+      markers.forEach((m) => {
+        const inside = p.distanceTo(m.sprite.position) < (m.it.kind === "portal" ? 0.11 : 0.1);
+        if (inside && !m.touch[ci] && now > touchCool) {
+          touchCool = now + 900;
+          haptic(g.userData.hand);
+          activate(m);
+        }
+        m.touch[ci] = inside;
+      });
+    });
+  }
+  function activate(m) {
+    if (m.it.kind === "portal") { closePanel(); api.onPortal(m.it); return; }
+    if (panel && panelFor === m.it) { closePanel(); return; }
+    api.onSpot(m.it); refreshMarker(m.it); openPanel(m.it);
+  }
+
   function onSelect(g) {
     if (!session || api.isBusy()) return;
     if (panel) { closePanel(); return; }
     const m = pick(g);
-    if (!m) return;
-    if (m.it.kind === "portal") api.onPortal(m.it);
-    else { api.onSpot(m.it); refreshMarker(m.it); openPanel(m.it); }
+    if (m) activate(m);
   }
 
   /* ---------------- Бөлмеге орналастыру ---------------- */
@@ -199,8 +235,39 @@ KA.XR = function (renderer, scene, camera, api) {
     const off = new THREE.Vector3(hp.x, hp.y, hp.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     rig.position.set(start.x - off.x, start.y - off.y, start.z - off.z);
     needAlign = 0;
+    rig.updateMatrixWorld(true);
+    layoutNear(true);
   }
   function headWorld(out) { return camera.getWorldPosition(out); }
+
+  /* ---------------- Белгілерді қол жететін жерге жинау ----------------
+   * Тар бөлмеде (кіші Guardian шекарасы) жүрмей-ақ белгілерге қол созып тигізуге болады:
+   * әр белгі өз нысанының бағытында, айналаңызда ~0.6 м қашықтықта, кеуде биіктігінде тұрады. */
+  const NEAR = { spot: 0.6, portal: 0.72, gap: 0.42 };
+  let anchor = null;
+  function layoutNear(snap) {
+    const head = headWorld(new THREE.Vector3());
+    anchor = head.clone();
+    const list = markers.map((m) => {
+      const dx = m.it.world.x - head.x, dz = m.it.world.z - head.z;
+      const hd = Math.max(0.3, Math.hypot(dx, dz));
+      return { m, az: Math.atan2(dx, dz), elev: Math.atan2(m.it.world.y - head.y, hd) };
+    }).sort((a, b) => a.az - b.az);
+    // Бір-біріне тым жақын бағыттарды ажырату (кемінде ~24°)
+    for (let pass = 0; pass < 12; pass++) {
+      for (let i = 1; i < list.length; i++) {
+        const d = list[i].az - list[i - 1].az;
+        if (d < NEAR.gap) { const push = (NEAR.gap - d) / 2; list[i - 1].az -= push; list[i].az += push; }
+      }
+    }
+    list.forEach(({ m, az, elev }) => {
+      const portal = m.it.kind === "portal";
+      const r = portal ? NEAR.portal : NEAR.spot;
+      const y = head.y + (portal ? -0.55 : -0.25 + THREE.MathUtils.clamp(elev * 0.35, -0.2, 0.22));
+      m.target.set(head.x + Math.sin(az) * r, y, head.z + Math.cos(az) * r);
+      if (snap) m.sprite.position.copy(m.target);
+    });
+  }
 
   /* ---------------- Сыртқы API ---------------- */
   function setScene(st, b, its) {
@@ -213,20 +280,25 @@ KA.XR = function (renderer, scene, camera, api) {
   function update(dt) {
     if (!session) return;
     if (needAlign) { needAlign--; if (needAlign === 0) align(); }
-    // Маркер өлшемі: қашықтыққа қарай тұрақты бұрыштық өлшем
     const head = headWorld(new THREE.Vector3());
+    // Стикпен жүрсеңіз, белгілер сізбен бірге жылжиды (еңкейгенде — орнында қалады)
+    if (anchor && Math.hypot(head.x - anchor.x, head.z - anchor.z) > 0.45) layoutNear(false);
+    const kLerp = Math.min(1, dt * 6);
     markers.forEach((m) => {
-      const d = Math.max(0.6, head.distanceTo(m.sprite.position));
-      const k = (m === hovered ? 1.2 : 1) * d * 0.11;
+      m.sprite.position.lerp(m.target, kLerp);
+      const k = (m === hovered ? 1.15 : 1) * (m.it.kind === "portal" ? 0.12 : 0.13);
       m.sprite.scale.set(k * 2, k, 1);
+      const a = m.line.geometry.attributes.position;
+      a.setXYZ(0, m.sprite.position.x, m.sprite.position.y - k * 0.2, m.sprite.position.z); a.needsUpdate = true;
     });
+    touchCheck();
     // Сәулелер және ховер
     hovered = null;
     ctrls.forEach((g) => {
       const m = panel ? null : pick(g);
       if (m) hovered = m;
       g.userData.line.material.color.setHex(m ? 0xffffff : 0x35e0ff);
-      const len = m ? head.distanceTo(m.sprite.position) : 4;
+      const len = m ? g.getWorldPosition(tmpV).distanceTo(m.sprite.position) : 4;
       g.userData.line.scale.z = len;
       g.userData.dot.position.set(0, 0, -len);
     });
@@ -275,12 +347,12 @@ KA.XR = function (renderer, scene, camera, api) {
     try { await xr.setSession(session); }
     catch (e) { console.warn("[KA] XR:", e); try { session.end(); } catch (_) {} session = null; return false; }
     document.body.classList.add("in-vr");
-    markers.forEach((m) => (m.sprite.visible = true));
+    markers.forEach((m) => { m.sprite.visible = true; m.line.visible = true; });
     needAlign = 3; // алғашқы кадрларда бас орны әлі жаңармаған
     session.addEventListener("end", () => {
       session = null; closePanel();
       document.body.classList.remove("in-vr");
-      markers.forEach((m) => (m.sprite.visible = false));
+      markers.forEach((m) => { m.sprite.visible = false; m.line.visible = false; });
       rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
       if (api.onExit) api.onExit();
     });
