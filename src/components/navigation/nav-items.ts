@@ -31,6 +31,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/case-studies", label: "Педагогикалық жағдаяттар", icon: "cases", group: "practice" },
   { href: "/virtual-classroom", label: "Виртуалды сынып", icon: "school", group: "practice" },
   { href: "/vr-school", label: "VR мектеп", icon: "vr", group: "practice" },
+  { href: "/digital-campus", label: "Цифрлық кампус", icon: "campus", group: "practice" },
+  { href: "/digital-campus-2", label: "Цифрлық кампус 2", icon: "campus", group: "practice" },
   { href: "/picker", label: "Оқушы таңдау", icon: "picker", group: "practice", roles: ["teacher", "admin"] },
   { href: "/diagnostics", label: "Педагогикалық диагностика", icon: "radar", group: "growth" },
   { href: "/profile", label: "Жеке кабинет", icon: "user", group: "growth" },
