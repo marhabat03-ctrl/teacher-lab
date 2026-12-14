@@ -35,12 +35,17 @@ const nextConfig: NextConfig = {
       },
       {
         // Сайттың беттерін басқа сайттар ішіне салуға болмайды
-        source: "/((?!digital-simulator/).*)",
+        source: "/((?!digital-simulator/|kokshetau).*)",
         headers: [{ key: "X-Frame-Options", value: "DENY" }],
       },
       {
         // Цифрлық кампус симуляторы «/digital-campus» бетінің ішінде (iframe) ашылады
         source: "/digital-simulator/:path*",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+      {
+        // «Көкшетау» VR саяхаты «/vr-kokshetau» бетінің ішінде (iframe) ашылады
+        source: "/kokshetau/:path*",
         headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
     ];
