@@ -16,6 +16,7 @@ import { ACTIVITY_LABELS, DIFFICULTY_LABELS } from "@/lib/constants";
 import { getLevels, levelInfo, missionProgress } from "@/lib/scoring/progress";
 import { levelFor } from "@/lib/scoring/levels";
 import { cn } from "@/lib/utils";
+import { OrnamentBadge } from "@/components/reflection-board/ornaments";
 import type { ActivityType } from "@/types/db";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -66,6 +67,19 @@ export default async function GamificationPage({ searchParams }: { searchParams:
 
       {tab === "tasks" && (
         <>
+          <Link href="/gamification/oyu-cards" className="group relative mb-6 flex flex-col gap-4 overflow-hidden rounded-2xl border border-[#e3d5b8] bg-[#F7F0E1] p-5 shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-gold hover:shadow-lift sm:flex-row sm:items-center sm:p-6">
+            <div className="flex shrink-0 -space-x-4">
+              {[0, 15, 7, 13].map((id, i) => (
+                <OrnamentBadge key={id} id={id} size={60} className={cn("rounded-full shadow-sm transition duration-500", i % 2 ? "group-hover:-translate-y-1 group-hover:rotate-12" : "group-hover:translate-y-1 group-hover:-rotate-12")} />
+              ))}
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="rounded-full bg-forest px-2.5 py-1 text-[11px] font-bold text-onpri">Сынып ойыны · жаңа</span>
+              <h2 className="mt-2 text-[17px] font-bold text-[#1F3A5F]">Ою-өрнек карточкалары</h2>
+              <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">Оқушы ою-өрнек карточкасын таңдайды — сұрақ ашылады. «Қабылданды» басылғанда карточка жоғалып, келесі оқушы шығады. Проекторға ыңғайлы.</p>
+            </div>
+            <span className="shrink-0 font-semibold text-brand transition group-hover:translate-x-1">Ойнау →</span>
+          </Link>
           <div className="mb-5 flex flex-wrap gap-2">
             <Link href="/gamification?tab=tasks" className={cn("chip", !type ? "chip-active" : "chip-idle")}>Барлығы</Link>
             {types.map((t) => (
