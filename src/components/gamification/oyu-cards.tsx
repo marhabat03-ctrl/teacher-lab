@@ -196,7 +196,7 @@ export function OyuCardsGame({ canEdit }: { canEdit: boolean }) {
           <div className="mx-auto flex w-fit gap-2">
             {[0, 7, 15].map((id) => <OrnamentBadge key={id} id={id} size={64} />)}
           </div>
-          <h3 className="mt-5 text-[26px] font-bold sm:text-[30px]">Барлық карточка ашылды!</h3>
+          <h3 className="mt-5 text-[26px] font-bold text-onpri sm:text-[30px]">Барлық карточка ашылды!</h3>
           <p className="mt-2 text-onpri/75">{total} сұрақтың барлығына жауап берілді. Жарайсыңдар!</p>
           <Button variant="gold" size="lg" className="mt-6" onClick={() => setGame(newGame(total))}>
             <RotateCcw className="h-4 w-4" /> Қайта ойнау
